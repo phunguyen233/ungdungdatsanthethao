@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NGƯỜI 1 – Chi tiết sân -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_the"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView android:id="@+id/tvTenSan" style="@style/GiaTri" android:textSize="20sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvTrangThai" style="@style/NhanTrangThai" android:layout_marginTop="6dp" />
+
+            <TextView style="@style/NhanTruong" android:text="Loại sân" />
+            <TextView android:id="@+id/tvLoaiSan" style="@style/GiaTri" />
+
+            <TextView style="@style/NhanTruong" android:text="Giá thuê" />
+            <TextView android:id="@+id/tvGiaThue" style="@style/GiaTri" android:textColor="@color/xanh_chinh" />
+
+            <TextView style="@style/NhanTruong" android:text="Địa chỉ" />
+            <TextView android:id="@+id/tvDiaChi" style="@style/GiaTri" />
+
+            <TextView style="@style/NhanTruong" android:text="Mô tả" />
+            <TextView android:id="@+id/tvMoTa" style="@style/GiaTri" />
+        </LinearLayout>
+
+        <!-- Điểm nối sang Phân hệ 2 -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDatSanNay"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="16dp"
+            android:text="Đặt sân này" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSua"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:text="Sửa" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnXoa"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_weight="1"
+                android:text="Xoá"
+                android:textColor="@color/mau_do" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

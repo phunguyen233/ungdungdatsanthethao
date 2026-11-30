@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NGƯỜI 2 – Đặt lịch sân -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <!-- 1. Chọn sân -->
+        <TextView style="@style/NhanTruong" android:layout_marginTop="0dp" android:text="1. Chọn sân" />
+        <Spinner android:id="@+id/spSan" android:layout_width="match_parent" android:layout_height="48dp" />
+        <TextView android:id="@+id/tvGiaSan" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/xanh_chinh" />
+
+        <!-- 2. Chọn ngày -->
+        <TextView style="@style/NhanTruong" android:text="2. Chọn ngày" />
+        <TextView android:id="@+id/tvNgay" style="@style/O_Chon" android:hint="Bấm để chọn ngày" />
+
+        <!-- 3. Chọn giờ -->
+        <TextView style="@style/NhanTruong" android:text="3. Giờ bắt đầu – giờ kết thúc" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvGioBatDau"
+                style="@style/O_Chon"
+                android:layout_width="0dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:hint="Bắt đầu" />
+
+            <TextView
+                android:id="@+id/tvGioKetThuc"
+                style="@style/O_Chon"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:hint="Kết thúc" />
+        </LinearLayout>
+
+        <!-- Các khung giờ đã có người đặt (để khách tránh) -->
+        <TextView
+            android:id="@+id/tvLichDaDat"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="@color/cam"
+            android:textSize="13sp" />
+
+        <!-- 4. Thông tin khách hàng -->
+        <TextView style="@style/NhanTruong" android:text="4. Thông tin khách hàng" />
+        <EditText android:id="@+id/edtTenKhach" style="@style/O_Chon" android:hint="Họ tên *" android:inputType="textPersonName|textCapWords" />
+        <EditText android:id="@+id/edtSdtKhach" style="@style/O_Chon" android:layout_marginTop="8dp" android:hint="Số điện thoại *" android:inputType="phone" />
+        <EditText android:id="@+id/edtGhiChu" style="@style/O_Chon" android:layout_marginTop="8dp" android:hint="Ghi chú" android:inputType="text" />
+
+        <!-- 5. Tổng tiền -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_the"
+            android:orientation="vertical"
+            android:padding="12dp">
+
+            <TextView android:id="@+id/tvThoiLuong" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/chu_phu" />
+
+            <TextView
+                android:id="@+id/tvTongTien"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Tổng tiền: 0 đ"
+                android:textColor="@color/xanh_chinh"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- 6. Xác nhận -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnXacNhanDat"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="16dp"
+            android:text="Xác nhận đặt sân" />
+    </LinearLayout>
+</ScrollView>

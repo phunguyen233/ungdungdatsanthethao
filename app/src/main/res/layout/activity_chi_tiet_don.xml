@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NGƯỜI 3 – Chi tiết đơn đặt -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_the"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView android:id="@+id/tvMaDon" style="@style/GiaTri" android:textSize="20sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvTrangThai" style="@style/NhanTrangThai" android:layout_marginTop="6dp" />
+
+            <TextView style="@style/NhanTruong" android:text="Sân" />
+            <TextView android:id="@+id/tvTenSan" style="@style/GiaTri" />
+
+            <TextView style="@style/NhanTruong" android:text="Ngày – giờ" />
+            <TextView android:id="@+id/tvThoiGian" style="@style/GiaTri" />
+
+            <TextView style="@style/NhanTruong" android:text="Khách hàng" />
+            <TextView android:id="@+id/tvKhachHang" style="@style/GiaTri" />
+
+            <TextView style="@style/NhanTruong" android:text="Ghi chú" />
+            <TextView android:id="@+id/tvGhiChu" style="@style/GiaTri" />
+
+            <TextView style="@style/NhanTruong" android:text="Đơn giá × thời lượng" />
+            <TextView android:id="@+id/tvDonGia" style="@style/GiaTri" />
+
+            <TextView style="@style/NhanTruong" android:text="Tổng tiền" />
+            <TextView android:id="@+id/tvTongTien" style="@style/GiaTri" android:textColor="@color/xanh_chinh" android:textSize="20sp" android:textStyle="bold" />
+
+            <TextView style="@style/NhanTruong" android:text="Thời điểm tạo đơn" />
+            <TextView android:id="@+id/tvNgayTao" style="@style/GiaTri" />
+        </LinearLayout>
+
+        <!-- Nút hiện/ẩn tuỳ trạng thái hiện tại của đơn -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnXacNhan"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="16dp"
+            android:text="Xác nhận đơn" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnHoanThanh"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="Đánh dấu hoàn thành" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnHuyDon"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="Huỷ đơn"
+            android:textColor="@color/mau_do" />
+    </LinearLayout>
+</ScrollView>

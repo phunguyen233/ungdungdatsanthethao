@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- FILE CHUNG – do Người 3 (tích hợp) giữ. Ai thêm màn hình mới thì báo Người 3. -->
+    <application
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.DatSanTheThao">
+
+        <!-- Người 1: Trang chủ + Quản lý sân -->
+        <activity
+            android:name=".ui.trangchu.MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".ui.san.DanhSachSanActivity" />
+        <activity android:name=".ui.san.ThemSuaSanActivity" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.san.ChiTietSanActivity" />
+
+        <!-- Người 2: Đặt lịch sân -->
+        <activity android:name=".ui.datsan.DatSanActivity" android:windowSoftInputMode="adjustResize" />
+
+        <!-- Người 3: Quản lý đơn đặt + Thống kê -->
+        <activity android:name=".ui.dondat.DanhSachDonActivity" />
+        <activity android:name=".ui.dondat.ChiTietDonActivity" />
+        <activity android:name=".ui.dondat.ThongKeActivity" />
+    </application>
+
+</manifest>

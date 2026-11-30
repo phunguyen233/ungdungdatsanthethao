@@ -1,0 +1,63 @@
+package com.example.datsanthethao.common;
+
+/**
+ * FILE CHUNG – các hằng số cả nhóm dùng. Do Người 3 (tích hợp) giữ.
+ * Muốn thêm/sửa giá trị thì báo cả nhóm trước.
+ */
+public final class Constants {
+
+    private Constants() {
+    }
+
+    // ===== Loại sân =====
+    public static final String[] LOAI_SAN = {
+            "Bóng đá mini", "Cầu lông", "Tennis", "Bóng rổ", "Pickleball"
+    };
+
+    // ===== Trạng thái sân (cột san.trang_thai) =====
+    public static final String SAN_HOAT_DONG = "hoat_dong";
+    public static final String SAN_BAO_TRI = "bao_tri";
+    /** Sân đã "xoá mềm" vì từng có đơn đặt – không hiện trong danh sách nữa. */
+    public static final String SAN_NGUNG = "ngung_hoat_dong";
+
+    public static final String[] TRANG_THAI_SAN = {SAN_HOAT_DONG, SAN_BAO_TRI};
+
+    // ===== Trạng thái đơn đặt (cột don_dat.trang_thai) =====
+    // Luồng: cho_xac_nhan -> da_xac_nhan -> hoan_thanh
+    //        cho_xac_nhan / da_xac_nhan -> da_huy
+    public static final String DON_CHO_XAC_NHAN = "cho_xac_nhan";
+    public static final String DON_DA_XAC_NHAN = "da_xac_nhan";
+    public static final String DON_HOAN_THANH = "hoan_thanh";
+    public static final String DON_DA_HUY = "da_huy";
+
+    public static final String[] TRANG_THAI_DON = {
+            DON_CHO_XAC_NHAN, DON_DA_XAC_NHAN, DON_HOAN_THANH, DON_DA_HUY
+    };
+
+    // ===== Quy định đặt sân =====
+    public static final String GIO_MO_CUA = "06:00";
+    public static final String GIO_DONG_CUA = "22:00";
+    public static final int THOI_LUONG_TOI_THIEU_PHUT = 60;
+    /** Giờ đặt phải tròn 30 phút: 07:00, 07:30, ... */
+    public static final int BUOC_PHUT = 30;
+
+    // ===== Key truyền dữ liệu qua Intent =====
+    public static final String EXTRA_SAN_ID = "extra_san_id";
+    public static final String EXTRA_DON_ID = "extra_don_id";
+
+    // ===== Đổi mã trạng thái sang chữ hiển thị =====
+    public static String tenTrangThaiSan(String ma) {
+        if (SAN_HOAT_DONG.equals(ma)) return "Đang hoạt động";
+        if (SAN_BAO_TRI.equals(ma)) return "Đang bảo trì";
+        if (SAN_NGUNG.equals(ma)) return "Ngừng hoạt động";
+        return ma;
+    }
+
+    public static String tenTrangThaiDon(String ma) {
+        if (DON_CHO_XAC_NHAN.equals(ma)) return "Chờ xác nhận";
+        if (DON_DA_XAC_NHAN.equals(ma)) return "Đã xác nhận";
+        if (DON_HOAN_THANH.equals(ma)) return "Hoàn thành";
+        if (DON_DA_HUY.equals(ma)) return "Đã huỷ";
+        return ma;
+    }
+}

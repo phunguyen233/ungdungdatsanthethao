@@ -1,0 +1,9 @@
+<resources>
+    <style name="Theme.DatSanTheThao" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/xanh_chinh</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorPrimaryContainer">#FFC8E6C9</item>
+        <item name="colorSecondary">@color/xanh_dam</item>
+        <item name="android:windowBackground">@color/nen</item>
+    </style>
+</resources>

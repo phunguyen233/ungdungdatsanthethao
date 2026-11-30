@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NGƯỜI 3 – Thống kê số lượng đơn và doanh thu -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView style="@style/NhanTruong" android:layout_marginTop="0dp" android:text="Khoảng thời gian" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvTuNgay"
+                style="@style/O_Chon"
+                android:layout_width="0dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:hint="Từ ngày" />
+
+            <TextView
+                android:id="@+id/tvDenNgay"
+                style="@style/O_Chon"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:hint="Đến ngày" />
+        </LinearLayout>
+
+        <!-- Doanh thu -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_the"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView style="@style/SoLieuNhan" android:text="Doanh thu (đơn không huỷ)" />
+            <TextView android:id="@+id/tvDoanhThu" style="@style/SoLieuLon" android:text="0 đ" android:textSize="26sp" />
+            <TextView android:id="@+id/tvTongDon" style="@style/SoLieuNhan" android:layout_marginTop="4dp" />
+        </LinearLayout>
+
+        <!-- Đơn theo trạng thái -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <LinearLayout style="@style/TheSoLieu" android:layout_marginEnd="6dp">
+                <TextView android:id="@+id/tvSoChoXacNhan" style="@style/SoLieuLon" android:textColor="@color/cam" />
+                <TextView style="@style/SoLieuNhan" android:text="Chờ xác nhận" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/TheSoLieu" android:layout_marginEnd="6dp">
+                <TextView android:id="@+id/tvSoDaXacNhan" style="@style/SoLieuLon" android:textColor="@color/xanh_duong" />
+                <TextView style="@style/SoLieuNhan" android:text="Đã xác nhận" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/TheSoLieu" android:layout_marginEnd="6dp">
+                <TextView android:id="@+id/tvSoHoanThanh" style="@style/SoLieuLon" />
+                <TextView style="@style/SoLieuNhan" android:text="Hoàn thành" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/TheSoLieu">
+                <TextView android:id="@+id/tvSoDaHuy" style="@style/SoLieuLon" android:textColor="@color/mau_do" />
+                <TextView style="@style/SoLieuNhan" android:text="Đã huỷ" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Theo từng sân -->
+        <TextView style="@style/NhanTruong" android:layout_marginTop="16dp" android:text="Doanh thu theo sân" />
+        <LinearLayout
+            android:id="@+id/layoutTheoSan"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_the"
+            android:orientation="vertical"
+            android:padding="12dp" />
+    </LinearLayout>
+</ScrollView>

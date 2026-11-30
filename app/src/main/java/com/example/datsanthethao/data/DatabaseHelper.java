@@ -1,0 +1,199 @@
+package com.example.datsanthethao.data;
+
+import android.content.ContentValues;
+import android.content.Context;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteOpenHelper;
+
+import com.example.datsanthethao.common.Constants;
+import com.example.datsanthethao.common.FormatUtils;
+
+/**
+ * FILE CHUNG – CƠ SỞ DỮ LIỆU SQLITE CỦA CẢ ỨNG DỤNG.
+ * Do Người 3 (tích hợp) giữ. KHÔNG tự ý sửa: muốn thêm bảng/cột thì báo cả nhóm,
+ * sửa ở đây rồi TĂNG DB_VERSION (hoặc gỡ app cài lại) để bảng được tạo lại.
+ *
+ * Gồm 2 bảng:
+ *
+ *  san                                   don_dat
+ *  ------------------------------        ---------------------------------------
+ *  id           INTEGER PK               id            INTEGER PK
+ *  ten_san      TEXT                     san_id        INTEGER -> san.id
+ *  loai_san     TEXT                     ten_khach     TEXT
+ *  gia_thue     INTEGER (VNĐ/giờ)        sdt_khach     TEXT
+ *  dia_chi      TEXT                     ghi_chu       TEXT
+ *  mo_ta        TEXT                     ngay_dat      TEXT  yyyy-MM-dd
+ *  trang_thai   TEXT                     gio_bat_dau   TEXT  HH:mm
+ *  ngay_tao     TEXT                     gio_ket_thuc  TEXT  HH:mm
+ *                                        don_gia       INTEGER (giá/giờ lúc đặt)
+ *                                        tong_tien     INTEGER
+ *                                        trang_thai    TEXT
+ *                                        ngay_tao      TEXT
+ *
+ * Mỗi người dùng DAO của mình (SanDAO / DatSanDAO / DonDatDAO), không viết SQL ở Activity.
+ */
+public class DatabaseHelper extends SQLiteOpenHelper {
+
+    public static final String DB_NAME = "dat_san_the_thao.db";
+    public static final int DB_VERSION = 1;
+
+    // ===== Bảng SAN =====
+    public static final String TB_SAN = "san";
+    public static final String SAN_ID = "id";
+    public static final String SAN_TEN = "ten_san";
+    public static final String SAN_LOAI = "loai_san";
+    public static final String SAN_GIA = "gia_thue";
+    public static final String SAN_DIA_CHI = "dia_chi";
+    public static final String SAN_MO_TA = "mo_ta";
+    public static final String SAN_TRANG_THAI = "trang_thai";
+    public static final String SAN_NGAY_TAO = "ngay_tao";
+
+    // ===== Bảng DON_DAT =====
+    public static final String TB_DON = "don_dat";
+    public static final String DON_ID = "id";
+    public static final String DON_SAN_ID = "san_id";
+    public static final String DON_TEN_KHACH = "ten_khach";
+    public static final String DON_SDT = "sdt_khach";
+    public static final String DON_GHI_CHU = "ghi_chu";
+    public static final String DON_NGAY = "ngay_dat";
+    public static final String DON_GIO_BD = "gio_bat_dau";
+    public static final String DON_GIO_KT = "gio_ket_thuc";
+    public static final String DON_DON_GIA = "don_gia";
+    public static final String DON_TONG_TIEN = "tong_tien";
+    public static final String DON_TRANG_THAI = "trang_thai";
+    public static final String DON_NGAY_TAO = "ngay_tao";
+
+    private static final String SQL_TAO_BANG_SAN =
+            "CREATE TABLE " + TB_SAN + " ("
+                    + SAN_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, "
+                    + SAN_TEN + " TEXT NOT NULL, "
+                    + SAN_LOAI + " TEXT NOT NULL, "
+                    + SAN_GIA + " INTEGER NOT NULL CHECK (" + SAN_GIA + " >= 0), "
+                    + SAN_DIA_CHI + " TEXT, "
+                    + SAN_MO_TA + " TEXT, "
+                    + SAN_TRANG_THAI + " TEXT NOT NULL DEFAULT '" + Constants.SAN_HOAT_DONG + "' "
+                    + "CHECK (" + SAN_TRANG_THAI + " IN ('" + Constants.SAN_HOAT_DONG + "','"
+                    + Constants.SAN_BAO_TRI + "','" + Constants.SAN_NGUNG + "')), "
+                    + SAN_NGAY_TAO + " TEXT)";
+
+    private static final String SQL_TAO_BANG_DON =
+            "CREATE TABLE " + TB_DON + " ("
+                    + DON_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, "
+                    + DON_SAN_ID + " INTEGER NOT NULL REFERENCES " + TB_SAN + "(" + SAN_ID + ") ON DELETE RESTRICT, "
+                    + DON_TEN_KHACH + " TEXT NOT NULL, "
+                    + DON_SDT + " TEXT NOT NULL, "
+                    + DON_GHI_CHU + " TEXT, "
+                    + DON_NGAY + " TEXT NOT NULL, "
+                    + DON_GIO_BD + " TEXT NOT NULL, "
+                    + DON_GIO_KT + " TEXT NOT NULL, "
+                    + DON_DON_GIA + " INTEGER NOT NULL, "
+                    + DON_TONG_TIEN + " INTEGER NOT NULL, "
+                    + DON_TRANG_THAI + " TEXT NOT NULL DEFAULT '" + Constants.DON_CHO_XAC_NHAN + "' "
+                    + "CHECK (" + DON_TRANG_THAI + " IN ('" + Constants.DON_CHO_XAC_NHAN + "','"
+                    + Constants.DON_DA_XAC_NHAN + "','" + Constants.DON_HOAN_THANH + "','"
+                    + Constants.DON_DA_HUY + "')), "
+                    + DON_NGAY_TAO + " TEXT, "
+                    + "CHECK (" + DON_GIO_KT + " > " + DON_GIO_BD + "))";
+
+    /** Tăng tốc truy vấn kiểm tra trùng lịch (lọc theo sân + ngày). */
+    private static final String SQL_TAO_INDEX =
+            "CREATE INDEX idx_don_san_ngay ON " + TB_DON + "(" + DON_SAN_ID + ", " + DON_NGAY + ")";
+
+    private static DatabaseHelper instance;
+
+    /** Luôn lấy DatabaseHelper qua hàm này (dùng chung 1 kết nối cho cả app). */
+    public static synchronized DatabaseHelper getInstance(Context context) {
+        if (instance == null) {
+            instance = new DatabaseHelper(context.getApplicationContext());
+        }
+        return instance;
+    }
+
+    private DatabaseHelper(Context context) {
+        super(context, DB_NAME, null, DB_VERSION);
+    }
+
+    @Override
+    public void onConfigure(SQLiteDatabase db) {
+        super.onConfigure(db);
+        db.setForeignKeyConstraintsEnabled(true);
+    }
+
+    @Override
+    public void onCreate(SQLiteDatabase db) {
+        db.execSQL(SQL_TAO_BANG_SAN);
+        db.execSQL(SQL_TAO_BANG_DON);
+        db.execSQL(SQL_TAO_INDEX);
+        themDuLieuMau(db);
+    }
+
+    @Override
+    public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        // Giai đoạn đang phát triển: xoá hết rồi tạo lại cho đơn giản.
+        db.execSQL("DROP TABLE IF EXISTS " + TB_DON);
+        db.execSQL("DROP TABLE IF EXISTS " + TB_SAN);
+        onCreate(db);
+    }
+
+    // =====================================================================
+    // DỮ LIỆU MẪU – để mỗi người test phần của mình mà không cần chờ người khác
+    // =====================================================================
+    private void themDuLieuMau(SQLiteDatabase db) {
+        long s1 = themSan(db, "Sân bóng Thành Công 1", "Bóng đá mini", 300000,
+                "12 Nguyễn Trãi, Thanh Xuân, Hà Nội", "Sân cỏ nhân tạo 7 người, có đèn chiếu sáng", Constants.SAN_HOAT_DONG);
+        long s2 = themSan(db, "Sân bóng Thành Công 2", "Bóng đá mini", 250000,
+                "12 Nguyễn Trãi, Thanh Xuân, Hà Nội", "Sân 5 người, có phòng thay đồ", Constants.SAN_HOAT_DONG);
+        long s3 = themSan(db, "Cầu lông Hoà Bình", "Cầu lông", 80000,
+                "45 Láng Hạ, Đống Đa, Hà Nội", "Sân trong nhà, sàn gỗ", Constants.SAN_HOAT_DONG);
+        long s4 = themSan(db, "Tennis Mỹ Đình", "Tennis", 200000,
+                "Đường Lê Đức Thọ, Nam Từ Liêm, Hà Nội", "Sân cứng tiêu chuẩn", Constants.SAN_HOAT_DONG);
+        themSan(db, "Bóng rổ Cầu Giấy", "Bóng rổ", 150000,
+                "88 Xuân Thuỷ, Cầu Giấy, Hà Nội", "Sân ngoài trời", Constants.SAN_BAO_TRI);
+        themSan(db, "Pickleball Tây Hồ", "Pickleball", 120000,
+                "20 Lạc Long Quân, Tây Hồ, Hà Nội", "2 sân, cho thuê vợt", Constants.SAN_HOAT_DONG);
+
+        String homKia = FormatUtils.ngayCachHomNay(-2);
+        String homQua = FormatUtils.ngayCachHomNay(-1);
+        String homNay = FormatUtils.homNay();
+        String ngayMai = FormatUtils.ngayCachHomNay(1);
+
+        themDon(db, s1, "Nguyễn Văn An", "0912345678", "", homKia, "17:00", "19:00", 300000, Constants.DON_HOAN_THANH);
+        themDon(db, s3, "Trần Thị Bình", "0987654321", "", homKia, "08:00", "09:30", 80000, Constants.DON_HOAN_THANH);
+        themDon(db, s2, "Lê Minh Cường", "0901112233", "Khách quen", homQua, "18:00", "20:00", 250000, Constants.DON_HOAN_THANH);
+        themDon(db, s4, "Phạm Thu Dung", "0934556677", "", homQua, "06:00", "07:00", 200000, Constants.DON_DA_HUY);
+        themDon(db, s1, "Hoàng Văn Em", "0977889900", "", homNay, "19:00", "21:00", 300000, Constants.DON_DA_XAC_NHAN);
+        themDon(db, s3, "Vũ Thị Giang", "0966554433", "", homNay, "15:00", "16:00", 80000, Constants.DON_CHO_XAC_NHAN);
+        themDon(db, s1, "Đỗ Quang Huy", "0923456789", "Cần thêm áo bib", ngayMai, "17:30", "19:00", 300000, Constants.DON_CHO_XAC_NHAN);
+        themDon(db, s4, "Bùi Ngọc Lan", "0945678123", "", ngayMai, "07:00", "09:00", 200000, Constants.DON_DA_XAC_NHAN);
+    }
+
+    private long themSan(SQLiteDatabase db, String ten, String loai, long gia,
+                         String diaChi, String moTa, String trangThai) {
+        ContentValues v = new ContentValues();
+        v.put(SAN_TEN, ten);
+        v.put(SAN_LOAI, loai);
+        v.put(SAN_GIA, gia);
+        v.put(SAN_DIA_CHI, diaChi);
+        v.put(SAN_MO_TA, moTa);
+        v.put(SAN_TRANG_THAI, trangThai);
+        v.put(SAN_NGAY_TAO, FormatUtils.thoiDiemHienTai());
+        return db.insert(TB_SAN, null, v);
+    }
+
+    private void themDon(SQLiteDatabase db, long sanId, String tenKhach, String sdt, String ghiChu,
+                         String ngay, String gioBd, String gioKt, long donGia, String trangThai) {
+        ContentValues v = new ContentValues();
+        v.put(DON_SAN_ID, sanId);
+        v.put(DON_TEN_KHACH, tenKhach);
+        v.put(DON_SDT, sdt);
+        v.put(DON_GHI_CHU, ghiChu);
+        v.put(DON_NGAY, ngay);
+        v.put(DON_GIO_BD, gioBd);
+        v.put(DON_GIO_KT, gioKt);
+        v.put(DON_DON_GIA, donGia);
+        v.put(DON_TONG_TIEN, FormatUtils.tinhTongTien(donGia, gioBd, gioKt));
+        v.put(DON_TRANG_THAI, trangThai);
+        v.put(DON_NGAY_TAO, FormatUtils.thoiDiemHienTai());
+        db.insert(TB_DON, null, v);
+    }
+}
