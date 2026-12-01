@@ -2,6 +2,11 @@ package com.example.datsanthethao.ui.san;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.View;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -15,13 +20,10 @@ import com.example.datsanthethao.common.Constants;
 import com.example.datsanthethao.data.SanDAO;
 import com.example.datsanthethao.model.San;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
-/**
- * NGƯỜI 1 – DANH SÁCH SÂN THỂ THAO.
- * Bấm 1 sân -> ChiTietSanActivity (truyền Constants.EXTRA_SAN_ID).
- * Bấm nút + -> ThemSuaSanActivity (không truyền id = thêm mới).
- */
 public class DanhSachSanActivity extends BaseActivity {
 
     private EditText edtTimKiem;
@@ -46,27 +48,60 @@ public class DanhSachSanActivity extends BaseActivity {
         findViewById(R.id.fabThemSan).setOnClickListener(v ->
                 startActivity(new Intent(this, ThemSuaSanActivity.class)));
 
-        // TODO (Người 1): Spinner loại sân = "Tất cả" + Constants.LOAI_SAN
-        // TODO (Người 1): edtTimKiem / spLoaiSan thay đổi -> gọi taiDanhSach()
+        // Spinner loại sân: "Tất cả" + Constants.LOAI_SAN
+        List<String> dsLoai = new ArrayList<>();
+        dsLoai.add("Tất cả");
+        dsLoai.addAll(Arrays.asList(Constants.LOAI_SAN));
+        ArrayAdapter<String> adapterLoai = new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_item, dsLoai);
+        adapterLoai.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spLoaiSan.setAdapter(adapterLoai);
+
+        spLoaiSan.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                taiDanhSach();
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
+        });
+
+        edtTimKiem.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                taiDanhSach();
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {}
+        });
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        taiDanhSach(); // tải lại sau khi thêm / sửa / xoá
+        taiDanhSach();
     }
 
     private void taiDanhSach() {
-        String tuKhoa = edtTimKiem.getText().toString();
-        String loai = null; // TODO (Người 1): lấy từ spLoaiSan (null nếu chọn "Tất cả")
+        String tuKhoa = edtTimKiem.getText().toString().trim();
+        int viTri = spLoaiSan.getSelectedItemPosition();
+        String loai = (viTri <= 0) ? null : Constants.LOAI_SAN[viTri - 1];
+
         List<San> ds = sanDAO.timKiem(tuKhoa, loai);
+        datTieuDe("Quản lý sân (" + ds.size() + ")", true);
 
-        // TODO (Người 1): tạo SanAdapter (dùng layout item_san.xml) và gán cho rvSan
-        //   Khi bấm 1 dòng:
-        //   Intent i = new Intent(this, ChiTietSanActivity.class);
-        //   i.putExtra(Constants.EXTRA_SAN_ID, san.getId());
-        //   startActivity(i);
+        SanAdapter adapter = new SanAdapter(this, ds, san -> {
+            Intent i = new Intent(this, ChiTietSanActivity.class);
+            i.putExtra(Constants.EXTRA_SAN_ID, san.getId());
+            startActivity(i);
+        });
+        rvSan.setAdapter(adapter);
 
-        tvTrong.setVisibility(ds.isEmpty() ? TextView.VISIBLE : TextView.GONE);
+        tvTrong.setVisibility(ds.isEmpty() ? View.VISIBLE : View.GONE);
     }
 }
