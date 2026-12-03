@@ -1,6 +1,7 @@
 package com.example.datsanthethao.ui.san;
 
 import android.os.Bundle;
+import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.Spinner;
 
@@ -10,10 +11,8 @@ import com.example.datsanthethao.common.Constants;
 import com.example.datsanthethao.data.SanDAO;
 import com.example.datsanthethao.model.San;
 
-/**
- * NGƯỜI 1 – THÊM SÂN MỚI / SỬA THÔNG TIN SÂN (dùng chung 1 màn hình).
- * Có EXTRA_SAN_ID -> chế độ sửa, không có -> chế độ thêm.
- */
+import java.util.List;
+
 public class ThemSuaSanActivity extends BaseActivity {
 
     private EditText edtTenSan, edtGiaThue, edtDiaChi, edtMoTa;
@@ -34,14 +33,29 @@ public class ThemSuaSanActivity extends BaseActivity {
         spLoaiSan = findViewById(R.id.spLoaiSan);
         spTrangThai = findViewById(R.id.spTrangThai);
 
-        // TODO (Người 1): Spinner loại sân = Constants.LOAI_SAN
-        // TODO (Người 1): Spinner trạng thái = Constants.TRANG_THAI_SAN (hiện bằng Constants.tenTrangThaiSan)
+        // Spinner loại sân
+        ArrayAdapter<String> adapterLoai = new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_item, Constants.LOAI_SAN);
+        adapterLoai.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spLoaiSan.setAdapter(adapterLoai);
+
+        // Spinner trạng thái (hiển thị tên tiếng Việt)
+        String[] tenTrangThai = new String[Constants.TRANG_THAI_SAN.length];
+        for (int i = 0; i < Constants.TRANG_THAI_SAN.length; i++) {
+            tenTrangThai[i] = Constants.tenTrangThaiSan(Constants.TRANG_THAI_SAN[i]);
+        }
+        ArrayAdapter<String> adapterTrangThai = new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_item, tenTrangThai);
+        adapterTrangThai.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spTrangThai.setAdapter(adapterTrangThai);
 
         long sanId = getIntent().getLongExtra(Constants.EXTRA_SAN_ID, -1);
         if (sanId != -1) {
             sanDangSua = sanDAO.layTheoId(sanId);
             datTieuDe("Sửa thông tin sân", true);
-            // TODO (Người 1): đổ dữ liệu sanDangSua lên các ô
+            if (sanDangSua != null) {
+                doDuLieuLenForm(sanDangSua);
+            }
         } else {
             datTieuDe("Thêm sân mới", true);
         }
@@ -49,11 +63,82 @@ public class ThemSuaSanActivity extends BaseActivity {
         findViewById(R.id.btnLuu).setOnClickListener(v -> luuSan());
     }
 
+    private void doDuLieuLenForm(San san) {
+        edtTenSan.setText(san.getTenSan());
+        edtGiaThue.setText(String.valueOf(san.getGiaThue()));
+        edtDiaChi.setText(san.getDiaChi());
+        edtMoTa.setText(san.getMoTa());
+
+        for (int i = 0; i < Constants.LOAI_SAN.length; i++) {
+            if (Constants.LOAI_SAN[i].equals(san.getLoaiSan())) {
+                spLoaiSan.setSelection(i);
+                break;
+            }
+        }
+        for (int i = 0; i < Constants.TRANG_THAI_SAN.length; i++) {
+            if (Constants.TRANG_THAI_SAN[i].equals(san.getTrangThai())) {
+                spTrangThai.setSelection(i);
+                break;
+            }
+        }
+    }
+
     private void luuSan() {
-        // TODO (Người 1):
-        //  1. Kiểm tra: tên không rỗng, giá là số >= 0
-        //  2. Tạo/cập nhật đối tượng San từ các ô nhập
-        //  3. sanDangSua == null ? sanDAO.them(san) : sanDAO.capNhat(san)
-        //  4. thongBao("Đã lưu"); finish();
+        String ten = edtTenSan.getText().toString().trim();
+        String giaStr = edtGiaThue.getText().toString().trim();
+        String diaChi = edtDiaChi.getText().toString().trim();
+        String moTa = edtMoTa.getText().toString().trim();
+
+        if (ten.isEmpty()) {
+            edtTenSan.setError("Vui lòng nhập tên sân");
+            edtTenSan.requestFocus();
+            return;
+        }
+
+        int gia;
+        try {
+            gia = Integer.parseInt(giaStr);
+            if (gia < 0) {
+                edtGiaThue.setError("Giá thuê phải >= 0");
+                edtGiaThue.requestFocus();
+                return;
+            }
+        } catch (NumberFormatException e) {
+            edtGiaThue.setError("Giá thuê phải là số nguyên");
+            edtGiaThue.requestFocus();
+            return;
+        }
+
+        // Kiểm tra trùng tên sân
+        List<San> dsTrung = sanDAO.timKiem(ten, null);
+        for (San s : dsTrung) {
+            boolean trungTen = s.getTenSan().equalsIgnoreCase(ten);
+            boolean khacSanDangSua = (sanDangSua == null || s.getId() != sanDangSua.getId());
+            if (trungTen && khacSanDangSua) {
+                edtTenSan.setError("Tên sân đã tồn tại");
+                edtTenSan.requestFocus();
+                return;
+            }
+        }
+
+        String loaiSan = Constants.LOAI_SAN[spLoaiSan.getSelectedItemPosition()];
+        String trangThai = Constants.TRANG_THAI_SAN[spTrangThai.getSelectedItemPosition()];
+
+        San san = (sanDangSua == null) ? new San() : sanDangSua;
+        san.setTenSan(ten);
+        san.setLoaiSan(loaiSan);
+        san.setGiaThue(gia);
+        san.setDiaChi(diaChi);
+        san.setMoTa(moTa);
+        san.setTrangThai(trangThai);
+
+        if (sanDangSua == null) {
+            sanDAO.them(san);
+        } else {
+            sanDAO.capNhat(san);
+        }
+
+        thongBao("Đã lưu");
+        finish();
     }
 }
