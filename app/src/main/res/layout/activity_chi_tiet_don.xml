@@ -28,6 +28,14 @@
 
             <TextView style="@style/NhanTruong" android:text="Khách hàng" />
             <TextView android:id="@+id/tvKhachHang" style="@style/GiaTri" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnGoiKhach"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="0dp"
+                android:paddingStart="0dp"
+                android:text="📞 Gọi khách" />
 
             <TextView style="@style/NhanTruong" android:text="Ghi chú" />
             <TextView android:id="@+id/tvGhiChu" style="@style/GiaTri" />
