@@ -104,40 +104,40 @@ Dữ liệu mẫu: **Sân bóng Thành Công 1** hôm nay đã có đơn 19:00�
 ## 👤 NGƯỜI 3 – Quản lý đơn đặt + Thống kê + Tích hợp
 
 ### A. Danh sách đơn – `ui/dondat/DanhSachDonActivity.java`
-- [ ] 🔴 **Tạo `ui/dondat/DonDatAdapter.java`** dùng layout `item_don_dat.xml`
+- [x] 🔴 **Tạo `ui/dondat/DonDatAdapter.java`** dùng layout `item_don_dat.xml`
   - `tvMaDon` = "#" + id · `tvTenSan` · `tvThoiGian` = "dd/MM/yyyy · 17:00–19:00"
   - `tvKhachHang` = "Tên khách · SĐT" · `tvTongTien` = `FormatUtils.tien(...)`
   - Nhãn trạng thái `Constants.tenTrangThaiDon(...)` có màu: chờ = `cam`, đã xác nhận = `xanh_duong`, hoàn thành = `xanh_chinh`, huỷ = `mau_do`
     (dùng `tv.setBackgroundTintList(ColorStateList.valueOf(mau))`)
   - Bấm 1 dòng → mở `ChiTietDonActivity` kèm `Constants.EXTRA_DON_ID`
-- [ ] 🔴 Spinner `spTrangThai`: "Tất cả" + 4 trạng thái → gán `trangThaiLoc` → `taiDanhSach()`
-- [ ] 🔴 Ô tìm kiếm: gõ chữ → `taiDanhSach()` (lọc theo tên khách, SĐT, tên sân – DAO đã hỗ trợ)
-- [ ] 🟡 `tvLocNgay`: bấm → `DatePickerDialog` → `ngayLoc`; nhấn giữ → bỏ lọc ngày (`ngayLoc = null`)
-- [ ] 🟢 Thêm nút lọc nhanh "Hôm nay" / "Sắp tới"
+- [x] 🔴 Spinner `spTrangThai`: "Tất cả" + 4 trạng thái → gán `trangThaiLoc` → `taiDanhSach()`
+- [x] 🔴 Ô tìm kiếm: gõ chữ → `taiDanhSach()` (lọc theo tên khách, SĐT, tên sân – DAO đã hỗ trợ)
+- [x] 🟡 `tvLocNgay`: bấm → `DatePickerDialog` → `ngayLoc`; nhấn giữ → bỏ lọc ngày (`ngayLoc = null`)
+- [x] 🟢 Thêm nút lọc nhanh "Hôm nay" / "Sắp tới"
 
 ### B. Chi tiết đơn – `ui/dondat/ChiTietDonActivity.java`
-- [ ] 🔴 `hienThi()` hiện đủ các trường:
+- [x] 🔴 `hienThi()` hiện đủ các trường:
   - Sân: tên + loại · Ngày giờ: `ngayDbSangVn` + giờ BD–KT
   - Khách: tên + SĐT · Ghi chú (trống thì ghi "Không có")
   - `tvDonGia` = "300.000 đ/giờ × 2 giờ" (`FormatUtils.tien`, `FormatUtils.thoiLuong(don.getSoPhut())`)
   - Tổng tiền · Thời điểm tạo đơn
-- [ ] 🔴 Màu nhãn trạng thái giống danh sách đơn
-- [ ] 🔴 Ẩn/hiện nút theo trạng thái hiện tại, dùng `DonDatDAO.coTheChuyen(trangThaiHienTai, ...)`:
+- [x] 🔴 Màu nhãn trạng thái giống danh sách đơn
+- [x] 🔴 Ẩn/hiện nút theo trạng thái hiện tại, dùng `DonDatDAO.coTheChuyen(trangThaiHienTai, ...)`:
   - Chờ xác nhận → hiện **Xác nhận** + **Huỷ**
   - Đã xác nhận → hiện **Hoàn thành** + **Huỷ**
   - Hoàn thành / Đã huỷ → ẩn hết
-- [ ] 🔴 Nút **Huỷ đơn**: `AlertDialog` "Bạn chắc chắn muốn huỷ đơn #…?" → mới gọi `doiTrangThai(DON_DA_HUY)`
-- [ ] 🟢 Nút "Gọi khách": `Intent.ACTION_DIAL` với `tel:` + SĐT
+- [x] 🔴 Nút **Huỷ đơn**: `AlertDialog` "Bạn chắc chắn muốn huỷ đơn #…?" → mới gọi `doiTrangThai(DON_DA_HUY)`
+- [x] 🟢 Nút "Gọi khách": `Intent.ACTION_DIAL` với `tel:` + SĐT
 
 ### C. Thống kê – `ui/dondat/ThongKeActivity.java`
-- [ ] 🔴 Hiện `tk.tongDon` ("Tổng 12 đơn") và 4 ô số đơn theo trạng thái
-- [ ] 🔴 `tvTuNgay` / `tvDenNgay`: bấm → `DatePickerDialog` → `taiThongKe()`, chặn trường hợp từ ngày > đến ngày
-- [ ] 🔴 "Doanh thu theo sân": duyệt `theoSan`, mỗi sân thêm 1 dòng vào `layoutTheoSan` ("Tên sân – 3 đơn – 900.000 đ"); không có dữ liệu thì ghi "Chưa có dữ liệu"
-- [ ] 🟡 Nút chọn nhanh: Hôm nay / 7 ngày / Tháng này
-- [ ] 🟢 Thanh ngang tỉ lệ doanh thu (dùng `ProgressBar` ngang) hoặc thư viện biểu đồ MPAndroidChart
+- [x] 🔴 Hiện `tk.tongDon` ("Tổng 12 đơn") và 4 ô số đơn theo trạng thái
+- [x] 🔴 `tvTuNgay` / `tvDenNgay`: bấm → `DatePickerDialog` → `taiThongKe()`, chặn trường hợp từ ngày > đến ngày
+- [x] 🔴 "Doanh thu theo sân": duyệt `theoSan`, mỗi sân thêm 1 dòng vào `layoutTheoSan` ("Tên sân – 3 đơn – 900.000 đ"); không có dữ liệu thì ghi "Chưa có dữ liệu"
+- [x] 🟡 Nút chọn nhanh: Hôm nay / 7 ngày / Tháng này
+- [x] 🟢 Thanh ngang tỉ lệ doanh thu (dùng `ProgressBar` ngang) hoặc thư viện biểu đồ MPAndroidChart
 
 ### D. Tích hợp (việc riêng của Người 3)
-- [ ] 🔴 Tạo repo GitHub, mời 2 bạn, hướng dẫn mỗi người tạo nhánh riêng
+- [x] 🔴 Tạo repo GitHub, mời 2 bạn, hướng dẫn mỗi người tạo nhánh riêng
 - [ ] 🔴 Xem và gộp Pull Request của Người 1 và Người 2 vào `main`
 - [ ] 🔴 Quản lý file chung (`DatabaseHelper`, model, `Constants`, `FormatUtils`, `BaseActivity`, `AndroidManifest`, `colors`/`styles`). Ai cần sửa thì nhắn bạn
 - [ ] 🔴 Sau mỗi lần gộp: chạy app, đi hết luồng **Trang chủ → Sân → Chi tiết → Đặt sân → Chi tiết đơn → Danh sách đơn → Thống kê**
@@ -145,11 +145,11 @@ Dữ liệu mẫu: **Sân bóng Thành Công 1** hôm nay đã có đơn 19:00�
 - [ ] 🟡 Thống nhất giao diện: font, khoảng cách, màu nhãn trạng thái giữa các màn hình
 
 ### E. Kiểm thử phần của Người 3
-- [ ] Lọc "Chờ xác nhận" → ra đúng 2 đơn mẫu
-- [ ] Xác nhận → Hoàn thành một đơn → nút ẩn đúng, danh sách cập nhật khi quay lại
-- [ ] Huỷ đơn → doanh thu ở Thống kê **giảm** đúng bằng tiền đơn đó
+- [x] Lọc "Chờ xác nhận" → ra đúng 2 đơn mẫu
+- [x] Xác nhận → Hoàn thành một đơn → nút ẩn đúng, danh sách cập nhật khi quay lại
+- [x] Huỷ đơn → doanh thu ở Thống kê **giảm** đúng bằng tiền đơn đó
 - [ ] Đơn đã huỷ không còn chặn khung giờ bên màn Đặt sân
-- [ ] Thống kê 30 ngày với dữ liệu mẫu ban đầu: doanh thu **1.900.000 đ**
+- [x] Thống kê 30 ngày với dữ liệu mẫu ban đầu: doanh thu **1.900.000 đ**
 
 ---
 
