@@ -1,24 +1,30 @@
 package com.example.datsanthethao.ui.san;
 
 import android.os.Bundle;
-import android.widget.ArrayAdapter;
-import android.widget.EditText;
-import android.widget.Spinner;
+import android.view.View;
 
 import com.example.datsanthethao.R;
 import com.example.datsanthethao.common.BaseActivity;
 import com.example.datsanthethao.common.Constants;
+import com.example.datsanthethao.common.KiemTra;
 import com.example.datsanthethao.data.SanDAO;
 import com.example.datsanthethao.model.San;
+import com.google.android.material.button.MaterialButtonToggleGroup;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.util.List;
 
 public class ThemSuaSanActivity extends BaseActivity {
 
-    private EditText edtTenSan, edtGiaThue, edtDiaChi, edtMoTa;
-    private Spinner spLoaiSan, spTrangThai;
+    private TextInputLayout tilTenSan, tilGiaThue, tilDiaChi, tilMoTa;
+    private ChipGroup nhomLoaiSan;
+    private MaterialButtonToggleGroup nhomTrangThai;
     private SanDAO sanDAO;
     private San sanDangSua; // null = thêm mới
+    /** id của chip loại sân thứ i (theo Constants.LOAI_SAN). */
+    private final int[] idChipLoai = new int[Constants.LOAI_SAN.length];
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -26,28 +32,25 @@ public class ThemSuaSanActivity extends BaseActivity {
         setContentView(R.layout.activity_them_sua_san);
 
         sanDAO = new SanDAO(this);
-        edtTenSan = findViewById(R.id.edtTenSan);
-        edtGiaThue = findViewById(R.id.edtGiaThue);
-        edtDiaChi = findViewById(R.id.edtDiaChi);
-        edtMoTa = findViewById(R.id.edtMoTa);
-        spLoaiSan = findViewById(R.id.spLoaiSan);
-        spTrangThai = findViewById(R.id.spTrangThai);
+        tilTenSan = findViewById(R.id.tilTenSan);
+        tilGiaThue = findViewById(R.id.tilGiaThue);
+        tilDiaChi = findViewById(R.id.tilDiaChi);
+        tilMoTa = findViewById(R.id.tilMoTa);
+        nhomLoaiSan = findViewById(R.id.nhomLoaiSan);
+        nhomTrangThai = findViewById(R.id.nhomTrangThai);
+        KiemTra.xoaLoiKhiGo(tilTenSan, tilGiaThue);
 
-        // Spinner loại sân
-        ArrayAdapter<String> adapterLoai = new ArrayAdapter<>(
-                this, android.R.layout.simple_spinner_item, Constants.LOAI_SAN);
-        adapterLoai.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spLoaiSan.setAdapter(adapterLoai);
-
-        // Spinner trạng thái (hiển thị tên tiếng Việt)
-        String[] tenTrangThai = new String[Constants.TRANG_THAI_SAN.length];
-        for (int i = 0; i < Constants.TRANG_THAI_SAN.length; i++) {
-            tenTrangThai[i] = Constants.tenTrangThaiSan(Constants.TRANG_THAI_SAN[i]);
+        // Chip chọn loại sân (Constants.LOAI_SAN)
+        for (int i = 0; i < Constants.LOAI_SAN.length; i++) {
+            Chip chip = new Chip(this);
+            idChipLoai[i] = View.generateViewId();
+            chip.setId(idChipLoai[i]);
+            chip.setText(Constants.LOAI_SAN[i]);
+            chip.setCheckable(true);
+            nhomLoaiSan.addView(chip);
         }
-        ArrayAdapter<String> adapterTrangThai = new ArrayAdapter<>(
-                this, android.R.layout.simple_spinner_item, tenTrangThai);
-        adapterTrangThai.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spTrangThai.setAdapter(adapterTrangThai);
+        nhomLoaiSan.check(idChipLoai[0]);
+        nhomTrangThai.check(R.id.btnHoatDong);
 
         long sanId = getIntent().getLongExtra(Constants.EXTRA_SAN_ID, -1);
         if (sanId != -1) {
@@ -64,34 +67,28 @@ public class ThemSuaSanActivity extends BaseActivity {
     }
 
     private void doDuLieuLenForm(San san) {
-        edtTenSan.setText(san.getTenSan());
-        edtGiaThue.setText(String.valueOf(san.getGiaThue()));
-        edtDiaChi.setText(san.getDiaChi());
-        edtMoTa.setText(san.getMoTa());
+        tilTenSan.getEditText().setText(san.getTenSan());
+        tilGiaThue.getEditText().setText(String.valueOf(san.getGiaThue()));
+        tilDiaChi.getEditText().setText(san.getDiaChi());
+        tilMoTa.getEditText().setText(san.getMoTa());
 
         for (int i = 0; i < Constants.LOAI_SAN.length; i++) {
             if (Constants.LOAI_SAN[i].equals(san.getLoaiSan())) {
-                spLoaiSan.setSelection(i);
+                nhomLoaiSan.check(idChipLoai[i]);
                 break;
             }
         }
-        for (int i = 0; i < Constants.TRANG_THAI_SAN.length; i++) {
-            if (Constants.TRANG_THAI_SAN[i].equals(san.getTrangThai())) {
-                spTrangThai.setSelection(i);
-                break;
-            }
-        }
+        nhomTrangThai.check(Constants.SAN_BAO_TRI.equals(san.getTrangThai()) ? R.id.btnBaoTri : R.id.btnHoatDong);
     }
 
     private void luuSan() {
-        String ten = edtTenSan.getText().toString().trim();
-        String giaStr = edtGiaThue.getText().toString().trim();
-        String diaChi = edtDiaChi.getText().toString().trim();
-        String moTa = edtMoTa.getText().toString().trim();
+        String ten = KiemTra.chu(tilTenSan);
+        String giaStr = KiemTra.chu(tilGiaThue);
+        String diaChi = KiemTra.chu(tilDiaChi);
+        String moTa = KiemTra.chu(tilMoTa);
 
         if (ten.isEmpty()) {
-            edtTenSan.setError("Vui lòng nhập tên sân");
-            edtTenSan.requestFocus();
+            KiemTra.baoLoi(tilTenSan, "Vui lòng nhập tên sân");
             return;
         }
 
@@ -99,13 +96,11 @@ public class ThemSuaSanActivity extends BaseActivity {
         try {
             gia = Integer.parseInt(giaStr);
             if (gia < 0) {
-                edtGiaThue.setError("Giá thuê phải >= 0");
-                edtGiaThue.requestFocus();
+                KiemTra.baoLoi(tilGiaThue, "Giá thuê phải >= 0");
                 return;
             }
         } catch (NumberFormatException e) {
-            edtGiaThue.setError("Giá thuê phải là số nguyên");
-            edtGiaThue.requestFocus();
+            KiemTra.baoLoi(tilGiaThue, "Giá thuê phải là số nguyên");
             return;
         }
 
@@ -115,14 +110,17 @@ public class ThemSuaSanActivity extends BaseActivity {
             boolean trungTen = s.getTenSan().equalsIgnoreCase(ten);
             boolean khacSanDangSua = (sanDangSua == null || s.getId() != sanDangSua.getId());
             if (trungTen && khacSanDangSua) {
-                edtTenSan.setError("Tên sân đã tồn tại");
-                edtTenSan.requestFocus();
+                KiemTra.baoLoi(tilTenSan, "Tên sân đã tồn tại");
                 return;
             }
         }
 
-        String loaiSan = Constants.LOAI_SAN[spLoaiSan.getSelectedItemPosition()];
-        String trangThai = Constants.TRANG_THAI_SAN[spTrangThai.getSelectedItemPosition()];
+        String loaiSan = Constants.LOAI_SAN[0];
+        for (int i = 0; i < idChipLoai.length; i++) {
+            if (idChipLoai[i] == nhomLoaiSan.getCheckedChipId()) loaiSan = Constants.LOAI_SAN[i];
+        }
+        String trangThai = nhomTrangThai.getCheckedButtonId() == R.id.btnBaoTri
+                ? Constants.SAN_BAO_TRI : Constants.SAN_HOAT_DONG;
 
         San san = (sanDangSua == null) ? new San() : sanDangSua;
         san.setTenSan(ten);
@@ -138,7 +136,7 @@ public class ThemSuaSanActivity extends BaseActivity {
             sanDAO.capNhat(san);
         }
 
-        thongBao("Đã lưu");
+        thongBao(sanDangSua == null ? "Đã thêm sân mới" : "Đã lưu thay đổi");
         finish();
     }
 }

@@ -41,15 +41,32 @@ public final class Constants {
     /** Giờ đặt phải tròn 30 phút: 07:00, 07:30, ... */
     public static final int BUOC_PHUT = 30;
 
+    // ===== Tài khoản =====
+    public static final String VAI_TRO_QUAN_LY = "quan_ly";
+    public static final String VAI_TRO_NHAN_VIEN = "nhan_vien";
+    /** Tài khoản quản lý tạo sẵn khi cài app (đăng nhập bằng SĐT hoặc email). */
+    public static final String TK_MAC_DINH_SDT = "0123456789";
+    public static final String TK_MAC_DINH_EMAIL = "admin@datsan.vn";
+    public static final String TK_MAC_DINH_MAT_KHAU = "123456";
+    public static final int MAT_KHAU_TOI_THIEU = 6;
+
     // ===== Key truyền dữ liệu qua Intent =====
     public static final String EXTRA_SAN_ID = "extra_san_id";
     public static final String EXTRA_DON_ID = "extra_don_id";
+    /** MainActivity: mở sẵn tab nào (R.id.nav_*). */
+    public static final String EXTRA_TAB = "extra_tab";
 
     // ===== Đổi mã trạng thái sang chữ hiển thị =====
     public static String tenTrangThaiSan(String ma) {
         if (SAN_HOAT_DONG.equals(ma)) return "Đang hoạt động";
         if (SAN_BAO_TRI.equals(ma)) return "Đang bảo trì";
         if (SAN_NGUNG.equals(ma)) return "Ngừng hoạt động";
+        return ma;
+    }
+
+    public static String tenVaiTro(String ma) {
+        if (VAI_TRO_QUAN_LY.equals(ma)) return "Quản lý";
+        if (VAI_TRO_NHAN_VIEN.equals(ma)) return "Nhân viên";
         return ma;
     }
 

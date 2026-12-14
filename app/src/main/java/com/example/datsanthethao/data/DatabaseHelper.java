@@ -7,13 +7,14 @@ import android.database.sqlite.SQLiteOpenHelper;
 
 import com.example.datsanthethao.common.Constants;
 import com.example.datsanthethao.common.FormatUtils;
+import com.example.datsanthethao.common.MatKhauUtils;
 
 /**
  * FILE CHUNG – CƠ SỞ DỮ LIỆU SQLITE CỦA CẢ ỨNG DỤNG.
  * Do Người 3 (tích hợp) giữ. KHÔNG tự ý sửa: muốn thêm bảng/cột thì báo cả nhóm,
  * sửa ở đây rồi TĂNG DB_VERSION (hoặc gỡ app cài lại) để bảng được tạo lại.
  *
- * Gồm 2 bảng:
+ * Gồm 3 bảng: san, don_dat (bên dưới) và tai_khoan (đăng nhập – xem TaiKhoanDAO).
  *
  *  san                                   don_dat
  *  ------------------------------        ---------------------------------------
@@ -35,7 +36,8 @@ import com.example.datsanthethao.common.FormatUtils;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     public static final String DB_NAME = "dat_san_the_thao.db";
-    public static final int DB_VERSION = 1;
+    /** v2: thêm bảng tai_khoan (đăng nhập / đăng ký). */
+    public static final int DB_VERSION = 2;
 
     // ===== Bảng SAN =====
     public static final String TB_SAN = "san";
@@ -62,6 +64,29 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public static final String DON_TONG_TIEN = "tong_tien";
     public static final String DON_TRANG_THAI = "trang_thai";
     public static final String DON_NGAY_TAO = "ngay_tao";
+
+    // ===== Bảng TAI_KHOAN =====
+    public static final String TB_TAI_KHOAN = "tai_khoan";
+    public static final String TK_ID = "id";
+    public static final String TK_HO_TEN = "ho_ten";
+    public static final String TK_SDT = "sdt";
+    public static final String TK_EMAIL = "email";
+    /** SHA-256(muoi + mật khẩu), dạng hex. KHÔNG lưu mật khẩu gốc. */
+    public static final String TK_MAT_KHAU = "mat_khau";
+    public static final String TK_MUOI = "muoi";
+    public static final String TK_VAI_TRO = "vai_tro";
+    public static final String TK_NGAY_TAO = "ngay_tao";
+
+    private static final String SQL_TAO_BANG_TAI_KHOAN =
+            "CREATE TABLE " + TB_TAI_KHOAN + " ("
+                    + TK_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, "
+                    + TK_HO_TEN + " TEXT NOT NULL, "
+                    + TK_SDT + " TEXT NOT NULL UNIQUE, "
+                    + TK_EMAIL + " TEXT NOT NULL UNIQUE COLLATE NOCASE, "
+                    + TK_MAT_KHAU + " TEXT NOT NULL, "
+                    + TK_MUOI + " TEXT NOT NULL, "
+                    + TK_VAI_TRO + " TEXT NOT NULL DEFAULT '" + Constants.VAI_TRO_NHAN_VIEN + "', "
+                    + TK_NGAY_TAO + " TEXT)";
 
     private static final String SQL_TAO_BANG_SAN =
             "CREATE TABLE " + TB_SAN + " ("
@@ -124,15 +149,31 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.execSQL(SQL_TAO_BANG_SAN);
         db.execSQL(SQL_TAO_BANG_DON);
         db.execSQL(SQL_TAO_INDEX);
+        taoBangTaiKhoan(db);
         themDuLieuMau(db);
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        // Giai đoạn đang phát triển: xoá hết rồi tạo lại cho đơn giản.
-        db.execSQL("DROP TABLE IF EXISTS " + TB_DON);
-        db.execSQL("DROP TABLE IF EXISTS " + TB_SAN);
-        onCreate(db);
+        if (oldVersion < 2) {
+            // v1 -> v2: chỉ thêm bảng tài khoản, GIỮ NGUYÊN dữ liệu sân + đơn đang có
+            taoBangTaiKhoan(db);
+        }
+    }
+
+    /** Tạo bảng tai_khoan + 1 tài khoản quản lý mặc định để đăng nhập lần đầu. */
+    private void taoBangTaiKhoan(SQLiteDatabase db) {
+        db.execSQL(SQL_TAO_BANG_TAI_KHOAN);
+        String muoi = MatKhauUtils.taoMuoi();
+        ContentValues v = new ContentValues();
+        v.put(TK_HO_TEN, "Quản lý sân");
+        v.put(TK_SDT, Constants.TK_MAC_DINH_SDT);
+        v.put(TK_EMAIL, Constants.TK_MAC_DINH_EMAIL);
+        v.put(TK_MAT_KHAU, MatKhauUtils.bam(Constants.TK_MAC_DINH_MAT_KHAU, muoi));
+        v.put(TK_MUOI, muoi);
+        v.put(TK_VAI_TRO, Constants.VAI_TRO_QUAN_LY);
+        v.put(TK_NGAY_TAO, FormatUtils.thoiDiemHienTai());
+        db.insert(TB_TAI_KHOAN, null, v);
     }
 
     // =====================================================================

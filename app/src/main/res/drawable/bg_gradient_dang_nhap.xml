@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nền màn Đăng nhập / Đăng ký -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <gradient
+                android:angle="300"
+                android:endColor="#FF065F2C"
+                android:startColor="#FF22C55E" />
+        </shape>
+    </item>
+    <!-- 2 vòng tròn trang trí mờ -->
+    <item android:width="260dp" android:height="260dp" android:gravity="top|end" android:top="-90dp" android:right="-80dp">
+        <shape android:shape="oval">
+            <solid android:color="#1FFFFFFF" />
+        </shape>
+    </item>
+    <item android:width="160dp" android:height="160dp" android:gravity="top|start" android:top="120dp" android:left="-60dp">
+        <shape android:shape="oval">
+            <solid android:color="#14FFFFFF" />
+        </shape>
+    </item>
+</layer-list>

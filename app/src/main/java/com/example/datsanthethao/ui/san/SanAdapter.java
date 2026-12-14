@@ -5,15 +5,16 @@ import android.content.res.ColorStateList;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.datsanthethao.R;
 import com.example.datsanthethao.common.Constants;
 import com.example.datsanthethao.common.FormatUtils;
+import com.example.datsanthethao.common.UiUtils;
 import com.example.datsanthethao.model.San;
 
 import java.util.List;
@@ -47,15 +48,18 @@ public class SanAdapter extends RecyclerView.Adapter<SanAdapter.SanViewHolder> {
 
         holder.tvTenSan.setText(san.getTenSan());
         holder.tvLoaiSan.setText(san.getLoaiSan());
-        holder.tvDiaChi.setText(san.getDiaChi() != null ? san.getDiaChi() : "");
+        String diaChi = san.getDiaChi();
+        holder.tvDiaChi.setText(diaChi != null && !diaChi.isEmpty() ? diaChi : "Chưa có địa chỉ");
         holder.tvGiaThue.setText(FormatUtils.tien(san.getGiaThue()) + "/giờ");
 
-        holder.tvTrangThai.setText(Constants.tenTrangThaiSan(san.getTrangThai()));
-        int mauRes = Constants.SAN_HOAT_DONG.equals(san.getTrangThai())
-                ? R.color.xanh_chinh
-                : R.color.cam;
-        holder.tvTrangThai.setBackgroundTintList(
-                ColorStateList.valueOf(ContextCompat.getColor(context, mauRes)));
+        UiUtils.toNhan(holder.tvTrangThai, Constants.tenTrangThaiSan(san.getTrangThai()),
+                UiUtils.mauTrangThaiSan(san.getTrangThai()));
+
+        // Ô icon theo loại sân
+        int mau = UiUtils.mau(context, UiUtils.mauLoaiSan(san.getLoaiSan()));
+        holder.khungIcon.setBackgroundTintList(ColorStateList.valueOf(UiUtils.mauNhat(mau)));
+        holder.ivLoai.setImageResource(UiUtils.iconLoaiSan(san.getLoaiSan()));
+        holder.ivLoai.setImageTintList(ColorStateList.valueOf(mau));
 
         holder.itemView.setOnClickListener(v -> {
             if (listener != null) {
@@ -71,6 +75,8 @@ public class SanAdapter extends RecyclerView.Adapter<SanAdapter.SanViewHolder> {
 
     static class SanViewHolder extends RecyclerView.ViewHolder {
         TextView tvTenSan, tvLoaiSan, tvDiaChi, tvGiaThue, tvTrangThai;
+        View khungIcon;
+        ImageView ivLoai;
 
         SanViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -79,6 +85,8 @@ public class SanAdapter extends RecyclerView.Adapter<SanAdapter.SanViewHolder> {
             tvDiaChi = itemView.findViewById(R.id.tvDiaChi);
             tvGiaThue = itemView.findViewById(R.id.tvGiaThue);
             tvTrangThai = itemView.findViewById(R.id.tvTrangThai);
+            khungIcon = itemView.findViewById(R.id.khungIcon);
+            ivLoai = itemView.findViewById(R.id.ivLoai);
         }
     }
 }

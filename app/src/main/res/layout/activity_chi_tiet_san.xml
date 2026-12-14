@@ -1,68 +1,197 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- NGƯỜI 1 – Chi tiết sân -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:orientation="vertical">
 
-    <LinearLayout
+    <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="16dp">
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_the"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="24dp">
 
-            <TextView android:id="@+id/tvTenSan" style="@style/GiaTri" android:textSize="20sp" android:textStyle="bold" />
-            <TextView android:id="@+id/tvTrangThai" style="@style/NhanTrangThai" android:layout_marginTop="6dp" />
+            <!-- Ảnh đại diện theo loại sân -->
+            <FrameLayout
+                android:id="@+id/khungHero"
+                android:layout_width="match_parent"
+                android:layout_height="168dp"
+                android:background="@drawable/bg_gradient_xanh">
 
-            <TextView style="@style/NhanTruong" android:text="Loại sân" />
-            <TextView android:id="@+id/tvLoaiSan" style="@style/GiaTri" />
+                <ImageView
+                    android:id="@+id/ivLoaiNen"
+                    android:layout_width="180dp"
+                    android:layout_height="180dp"
+                    android:layout_gravity="end|bottom"
+                    android:layout_marginEnd="-40dp"
+                    android:layout_marginBottom="-40dp"
+                    android:alpha="0.18"
+                    android:importantForAccessibility="no"
+                    app:tint="@color/white" />
 
-            <TextView style="@style/NhanTruong" android:text="Giá thuê" />
-            <TextView android:id="@+id/tvGiaThue" style="@style/GiaTri" android:textColor="@color/xanh_chinh" />
+                <ImageView
+                    android:id="@+id/ivLoai"
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    app:tint="@color/white" />
 
-            <TextView style="@style/NhanTruong" android:text="Địa chỉ" />
-            <TextView android:id="@+id/tvDiaChi" style="@style/GiaTri" />
+                <TextView
+                    android:id="@+id/tvTrangThai"
+                    style="@style/NhanTrangThai"
+                    android:layout_gravity="top|start"
+                    android:layout_margin="14dp" />
+            </FrameLayout>
 
-            <TextView style="@style/NhanTruong" android:text="Mô tả" />
-            <TextView android:id="@+id/tvMoTa" style="@style/GiaTri" />
+            <TextView
+                android:id="@+id/tvTenSan"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:textColor="@color/chu_chinh"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvLoaiSan"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/chu_phu"
+                android:textSize="14sp" />
+
+            <!-- Giá + giờ mở cửa -->
+            <LinearLayout
+                style="@style/The"
+                android:layout_marginTop="16dp"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView style="@style/SoLieuNhan" android:text="Giá thuê" />
+
+                    <TextView
+                        android:id="@+id/tvGiaThue"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textColor="@color/xanh_chinh"
+                        android:textSize="20sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <View android:layout_width="1dp" android:layout_height="match_parent" android:layout_marginStart="12dp" android:layout_marginEnd="12dp" android:background="@color/vien" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView style="@style/SoLieuNhan" android:text="Giờ mở cửa" />
+
+                    <TextView
+                        android:id="@+id/tvGioMoCua"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textColor="@color/chu_chinh"
+                        android:textSize="20sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Địa chỉ, mô tả -->
+            <LinearLayout style="@style/The" android:layout_marginTop="12dp" android:paddingTop="6dp" android:paddingBottom="6dp">
+
+                <LinearLayout style="@style/HangThongTin">
+                    <ImageView style="@style/IconTron" android:importantForAccessibility="no" android:src="@drawable/ic_location" />
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:layout_weight="1" android:orientation="vertical">
+                        <TextView style="@style/SoLieuNhan" android:text="Địa chỉ" />
+                        <TextView android:id="@+id/tvDiaChi" style="@style/GiaTri" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginStart="54dp" android:background="@color/vien" />
+
+                <LinearLayout style="@style/HangThongTin">
+                    <ImageView style="@style/IconTron" android:importantForAccessibility="no" android:src="@drawable/ic_notes" />
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:layout_weight="1" android:orientation="vertical">
+                        <TextView style="@style/SoLieuNhan" android:text="Mô tả" />
+                        <TextView android:id="@+id/tvMoTa" style="@style/GiaTri" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Lịch đã đặt hôm nay -->
+            <TextView style="@style/ChuTieuDeMuc" android:layout_marginTop="20dp" android:layout_marginBottom="10dp" android:text="Lịch đặt hôm nay" />
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/nhomLichHomNay"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:chipSpacingHorizontal="8dp" />
+
+            <TextView
+                android:id="@+id/tvLichTrong"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:drawablePadding="6dp"
+                android:gravity="center_vertical"
+                android:text="Hôm nay còn trống cả ngày"
+                android:textColor="@color/xanh_chinh"
+                android:textStyle="bold" />
         </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <!-- Thanh hành động -->
+    <LinearLayout style="@style/ThanhDuoi">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnXoa"
+            style="@style/NutVien"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:contentDescription="Xoá sân"
+            android:padding="0dp"
+            app:icon="@drawable/ic_delete"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconTint="@color/mau_do" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSua"
+            style="@style/NutVien"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:text="Sửa"
+            android:textColor="@color/chu_chinh"
+            app:icon="@drawable/ic_edit"
+            app:iconGravity="textStart"
+            app:iconTint="@color/chu_chinh" />
 
         <!-- Điểm nối sang Phân hệ 2 -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnDatSanNay"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:layout_marginTop="16dp"
-            android:text="Đặt sân này" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnSua"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="0dp"
-                android:layout_height="56dp"
-                android:layout_marginEnd="8dp"
-                android:layout_weight="1"
-                android:text="Sửa" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnXoa"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="0dp"
-                android:layout_height="56dp"
-                android:layout_weight="1"
-                android:text="Xoá"
-                android:textColor="@color/mau_do" />
-        </LinearLayout>
+            android:layout_marginStart="10dp"
+            android:layout_weight="1.5"
+            android:text="Đặt sân này" />
     </LinearLayout>
-</ScrollView>
+</LinearLayout>

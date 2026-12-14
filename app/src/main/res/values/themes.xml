@@ -2,8 +2,30 @@
     <style name="Theme.DatSanTheThao" parent="Theme.Material3.Light.NoActionBar">
         <item name="colorPrimary">@color/xanh_chinh</item>
         <item name="colorOnPrimary">@color/white</item>
-        <item name="colorPrimaryContainer">#FFC8E6C9</item>
+        <item name="colorPrimaryContainer">@color/xanh_nhat</item>
+        <item name="colorOnPrimaryContainer">@color/xanh_dam</item>
         <item name="colorSecondary">@color/xanh_dam</item>
+        <item name="colorSecondaryContainer">@color/xanh_nhat</item>
+        <item name="colorOnSecondaryContainer">@color/xanh_dam</item>
+        <item name="colorSurface">@color/be_mat</item>
+        <item name="colorSurfaceContainer">@color/be_mat</item>
+        <item name="colorSurfaceContainerLow">@color/be_mat</item>
+        <item name="colorSurfaceContainerHigh">@color/be_mat</item>
+        <item name="colorSurfaceContainerHighest">@color/xam_nhat</item>
+        <item name="colorSurfaceBright">@color/be_mat</item>
+        <item name="colorOnSurface">@color/chu_chinh</item>
+        <item name="colorOnSurfaceVariant">@color/chu_phu</item>
+        <item name="colorOutline">@color/vien</item>
+        <item name="colorOutlineVariant">@color/vien</item>
+        <item name="colorError">@color/mau_do</item>
         <item name="android:windowBackground">@color/nen</item>
+        <!-- Tắt lớp phủ màu theo độ nổi (M3 tô ám xanh lên thanh điều hướng, dialog…) -->
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="materialButtonStyle">@style/NutChinh</item>
+        <item name="materialButtonOutlinedStyle">@style/NutVien</item>
+        <item name="textInputStyle">@style/OTextInput</item>
+        <item name="chipStyle">@style/ChipLoc</item>
     </style>
 </resources>

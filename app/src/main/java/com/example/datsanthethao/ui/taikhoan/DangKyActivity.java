@@ -1,0 +1,128 @@
+package com.example.datsanthethao.ui.taikhoan;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.widget.CheckBox;
+import android.widget.TextView;
+
+import androidx.core.graphics.Insets;
+
+import com.example.datsanthethao.R;
+import com.example.datsanthethao.common.BaseActivity;
+import com.example.datsanthethao.common.Constants;
+import com.example.datsanthethao.common.KiemTra;
+import com.example.datsanthethao.common.PhienDangNhap;
+import com.example.datsanthethao.data.TaiKhoanDAO;
+import com.example.datsanthethao.model.TaiKhoan;
+import com.example.datsanthethao.ui.trangchu.MainActivity;
+import com.google.android.material.textfield.TextInputLayout;
+
+/** Đăng ký tài khoản nhân viên. Đăng ký xong tự đăng nhập và vào Trang chủ. */
+public class DangKyActivity extends BaseActivity {
+
+    private TextInputLayout tilHoTen, tilSdt, tilEmail, tilMatKhau, tilNhapLai;
+    private CheckBox cbDongY;
+    private View vungTren, vungForm;
+    private int dauTren, dauDuoi;
+
+    @Override
+    protected boolean coThanhTieuDe() {
+        return false;
+    }
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_dang_ky);
+        iconThanhTrangThaiToi(false);
+
+        vungTren = findViewById(R.id.vungTren);
+        vungForm = findViewById(R.id.vungForm);
+        dauTren = vungTren.getPaddingTop();
+        dauDuoi = vungForm.getPaddingBottom();
+
+        tilHoTen = findViewById(R.id.tilHoTen);
+        tilSdt = findViewById(R.id.tilSdt);
+        tilEmail = findViewById(R.id.tilEmail);
+        tilMatKhau = findViewById(R.id.tilMatKhau);
+        tilNhapLai = findViewById(R.id.tilNhapLai);
+        cbDongY = findViewById(R.id.cbDongY);
+        KiemTra.xoaLoiKhiGo(tilHoTen, tilSdt, tilEmail, tilMatKhau, tilNhapLai);
+
+        findViewById(R.id.btnQuayLai).setOnClickListener(v -> finish());
+        findViewById(R.id.tvDangNhap).setOnClickListener(v -> finish());
+        findViewById(R.id.btnDangKy).setOnClickListener(v -> dangKy());
+        ((TextView) findViewById(R.id.edtNhapLai)).setOnEditorActionListener((v, actionId, e) -> {
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                dangKy();
+                return true;
+            }
+            return false;
+        });
+    }
+
+    @Override
+    protected void apDungInset(View goc, Insets he) {
+        goc.setPadding(he.left, 0, he.right, 0);
+        vungTren.setPadding(vungTren.getPaddingLeft(), dauTren + he.top, vungTren.getPaddingRight(), vungTren.getPaddingBottom());
+        vungForm.setPadding(vungForm.getPaddingLeft(), vungForm.getPaddingTop(), vungForm.getPaddingRight(), dauDuoi + he.bottom);
+    }
+
+    private void dangKy() {
+        String hoTen = KiemTra.chu(tilHoTen);
+        String sdt = KiemTra.chu(tilSdt);
+        String email = KiemTra.chu(tilEmail);
+        String matKhau = tilMatKhau.getEditText().getText().toString();
+        String nhapLai = tilNhapLai.getEditText().getText().toString();
+
+        if (hoTen.length() < 2) {
+            KiemTra.baoLoi(tilHoTen, "Vui lòng nhập họ tên");
+            return;
+        }
+        if (!KiemTra.laSdt(sdt)) {
+            KiemTra.baoLoi(tilSdt, "Số điện thoại gồm 10 số, bắt đầu bằng 0");
+            return;
+        }
+        if (!KiemTra.laEmail(email)) {
+            KiemTra.baoLoi(tilEmail, "Email không hợp lệ");
+            return;
+        }
+        if (matKhau.length() < Constants.MAT_KHAU_TOI_THIEU) {
+            KiemTra.baoLoi(tilMatKhau, "Mật khẩu tối thiểu " + Constants.MAT_KHAU_TOI_THIEU + " ký tự");
+            return;
+        }
+        if (!matKhau.equals(nhapLai)) {
+            KiemTra.baoLoi(tilNhapLai, "Mật khẩu nhập lại không khớp");
+            return;
+        }
+        if (!cbDongY.isChecked()) {
+            thongBaoNhe("Bạn cần đồng ý với điều khoản sử dụng");
+            return;
+        }
+
+        TaiKhoanDAO dao = new TaiKhoanDAO(this);
+        int kq = dao.dangKy(hoTen, sdt, email, matKhau);
+        if (kq == TaiKhoanDAO.DK_TRUNG_SDT) {
+            KiemTra.baoLoi(tilSdt, "Số điện thoại đã được đăng ký");
+            return;
+        }
+        if (kq == TaiKhoanDAO.DK_TRUNG_EMAIL) {
+            KiemTra.baoLoi(tilEmail, "Email đã được đăng ký");
+            return;
+        }
+        if (kq != TaiKhoanDAO.DK_THANH_CONG) {
+            thongBaoNhe("Đăng ký thất bại, vui lòng thử lại");
+            return;
+        }
+
+        TaiKhoan tk = dao.dangNhap(sdt, matKhau);
+        if (tk != null) PhienDangNhap.luu(this, tk.getId());
+        thongBao("Đăng ký thành công. Chào mừng " + hoTen + "!");
+        Intent i = new Intent(this, MainActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(i);
+        finish();
+    }
+}

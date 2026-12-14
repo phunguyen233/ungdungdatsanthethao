@@ -3,10 +3,9 @@ package com.example.datsanthethao.ui.dondat;
 import android.app.DatePickerDialog;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
-import android.util.TypedValue;
-import android.view.ViewGroup;
+import android.view.LayoutInflater;
+import android.view.View;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
@@ -14,9 +13,13 @@ import androidx.core.content.ContextCompat;
 import com.example.datsanthethao.R;
 import com.example.datsanthethao.common.BaseActivity;
 import com.example.datsanthethao.common.FormatUtils;
+import com.example.datsanthethao.common.UiUtils;
 import com.example.datsanthethao.data.DonDatDAO;
+import com.example.datsanthethao.data.SanDAO;
+import com.example.datsanthethao.model.San;
 import com.example.datsanthethao.model.ThongKe;
 import com.google.android.material.chip.Chip;
+import com.google.android.material.progressindicator.LinearProgressIndicator;
 
 import java.util.Calendar;
 import java.util.List;
@@ -56,6 +59,11 @@ public class ThongKeActivity extends BaseActivity {
         chip7Ngay = findViewById(R.id.chip7Ngay);
         chipThangNay = findViewById(R.id.chipThangNay);
         chip30Ngay = findViewById(R.id.chip30Ngay);
+
+        UiUtils.toIcon(findViewById(R.id.ivChoXacNhan), R.color.cam);
+        UiUtils.toIcon(findViewById(R.id.ivDaXacNhan), R.color.xanh_duong);
+        UiUtils.toIcon(findViewById(R.id.ivHoanThanh), R.color.xanh_chinh);
+        UiUtils.toIcon(findViewById(R.id.ivDaHuy), R.color.mau_do);
 
         tvTuNgay.setOnClickListener(v -> chonNgay(true));
         tvDenNgay.setOnClickListener(v -> chonNgay(false));
@@ -126,7 +134,7 @@ public class ThongKeActivity extends BaseActivity {
         List<ThongKe.TheoSan> theoSan = donDatDAO.thongKeTheoSan(tuNgay, denNgay);
 
         tvDoanhThu.setText(FormatUtils.tien(tk.doanhThu));
-        tvTongDon.setText("Tổng " + tk.tongDon + " đơn trong khoảng đã chọn");
+        tvTongDon.setText(tk.tongDon + " đơn · " + FormatUtils.ngayDbSangVn(tuNgay) + " – " + FormatUtils.ngayDbSangVn(denNgay));
         tvSoChoXacNhan.setText(String.valueOf(tk.soChoXacNhan));
         tvSoDaXacNhan.setText(String.valueOf(tk.soDaXacNhan));
         tvSoHoanThanh.setText(String.valueOf(tk.soHoanThanh));
@@ -135,46 +143,40 @@ public class ThongKeActivity extends BaseActivity {
         hienThiTheoSan(theoSan, tk.doanhThu);
     }
 
-    /** Mỗi sân: dòng "Tên sân – 3 đơn – 900.000 đ" + thanh ngang tỉ lệ doanh thu. */
+    /** Mỗi sân: hạng, tên, số đơn, doanh thu, % và thanh tỉ lệ doanh thu (màu theo loại sân). */
     private void hienThiTheoSan(List<ThongKe.TheoSan> theoSan, long tongDoanhThu) {
         layoutTheoSan.removeAllViews();
 
         if (theoSan.isEmpty()) {
             TextView tv = new TextView(this);
-            tv.setText("Chưa có dữ liệu");
+            tv.setText("Chưa có đơn nào trong khoảng ngày này");
             tv.setTextColor(ContextCompat.getColor(this, R.color.chu_phu));
+            tv.setPadding(0, dp(8), 0, dp(8));
             layoutTheoSan.addView(tv);
             return;
         }
 
-        int mauChinh = ContextCompat.getColor(this, R.color.xanh_chinh);
+        SanDAO sanDAO = new SanDAO(this);
+        LayoutInflater inf = getLayoutInflater();
         for (int i = 0; i < theoSan.size(); i++) {
             ThongKe.TheoSan s = theoSan.get(i);
             int phanTram = tongDoanhThu > 0 ? (int) Math.round(s.doanhThu * 100.0 / tongDoanhThu) : 0;
+            San san = sanDAO.layTheoId(s.sanId);
+            int mau = UiUtils.mau(this, UiUtils.mauLoaiSan(san != null ? san.getLoaiSan() : null));
 
-            TextView tvTen = new TextView(this);
-            tvTen.setText(s.tenSan);
-            tvTen.setTextColor(ContextCompat.getColor(this, R.color.black));
-            tvTen.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-            LinearLayout.LayoutParams lpTen = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            if (i > 0) lpTen.topMargin = dp(12);
-            layoutTheoSan.addView(tvTen, lpTen);
-
-            TextView tvSo = new TextView(this);
-            tvSo.setText(s.soDon + " đơn – " + FormatUtils.tien(s.doanhThu) + " (" + phanTram + "%)");
-            tvSo.setTextColor(ContextCompat.getColor(this, R.color.chu_phu));
-            tvSo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            layoutTheoSan.addView(tvSo);
-
-            ProgressBar thanh = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-            thanh.setMax(100);
+            View dong = inf.inflate(R.layout.item_thong_ke_san, layoutTheoSan, false);
+            TextView tvHang = dong.findViewById(R.id.tvHang);
+            tvHang.setText(String.valueOf(i + 1));
+            tvHang.setTextColor(mau);
+            tvHang.setBackgroundTintList(ColorStateList.valueOf(UiUtils.mauNhat(mau)));
+            ((TextView) dong.findViewById(R.id.tvTenSan)).setText(s.tenSan);
+            ((TextView) dong.findViewById(R.id.tvSoDon)).setText(s.soDon + " đơn");
+            ((TextView) dong.findViewById(R.id.tvDoanhThu)).setText(FormatUtils.tien(s.doanhThu));
+            ((TextView) dong.findViewById(R.id.tvPhanTram)).setText(phanTram + "%");
+            LinearProgressIndicator thanh = dong.findViewById(R.id.thanhTiLe);
+            thanh.setIndicatorColor(mau);
             thanh.setProgress(phanTram);
-            thanh.setProgressTintList(ColorStateList.valueOf(mauChinh));
-            LinearLayout.LayoutParams lpThanh = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(8));
-            lpThanh.topMargin = dp(4);
-            layoutTheoSan.addView(thanh, lpThanh);
+            layoutTheoSan.addView(dong);
         }
     }
 

@@ -1,6 +1,5 @@
 package com.example.datsanthethao.common;
 
-import android.graphics.Color;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
@@ -15,25 +14,51 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.example.datsanthethao.R;
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.snackbar.Snackbar;
 
 /**
  * FILE CHUNG – mọi Activity trong app kế thừa lớp này.
- *  - Tự gắn thanh tiêu đề (Toolbar) màu xanh lên đầu mọi màn hình,
+ *  - Tự gắn thanh tiêu đề (Toolbar) nền sáng lên đầu màn hình,
  *    nên layout của từng người KHÔNG cần tự thêm Toolbar.
+ *    Màn nào không cần Toolbar (Đăng nhập, Trang chủ…) thì override coThanhTieuDe() trả về false.
  *  - Tự chừa chỗ cho thanh trạng thái / thanh điều hướng / bàn phím (Android 15+ vẽ tràn màn hình).
  *  - Có sẵn nút ← quay lại (datTieuDe) và hàm thongBao().
  */
 public abstract class BaseActivity extends AppCompatActivity {
 
+    /** false = màn hình tự vẽ phần đầu (không có Toolbar). */
+    protected boolean coThanhTieuDe() {
+        return true;
+    }
+
+    /**
+     * Chỉ gọi khi coThanhTieuDe() = false: chừa chỗ cho thanh hệ thống + bàn phím.
+     * Mặc định đệm cả 4 phía của view gốc; override để tự xử lý (vd cho nền tràn dưới thanh trạng thái).
+     */
+    protected void apDungInset(View goc, Insets he) {
+        goc.setPadding(he.left, he.top, he.right, he.bottom);
+    }
+
     @Override
     public void setContentView(int layoutResID) {
+        if (!coThanhTieuDe()) {
+            View noiDung = getLayoutInflater().inflate(layoutResID, null, false);
+            super.setContentView(noiDung);
+            ViewCompat.setOnApplyWindowInsetsListener(noiDung, (v, insets) -> {
+                apDungInset(v, insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime()));
+                return insets;
+            });
+            return;
+        }
+
         LinearLayout goc = new LinearLayout(this);
         goc.setOrientation(LinearLayout.VERTICAL);
         goc.setBackgroundColor(ContextCompat.getColor(this, R.color.nen));
 
         MaterialToolbar toolbar = new MaterialToolbar(this);
-        toolbar.setBackgroundColor(ContextCompat.getColor(this, R.color.xanh_chinh));
-        toolbar.setTitleTextColor(Color.WHITE);
+        toolbar.setBackgroundColor(ContextCompat.getColor(this, R.color.nen));
+        toolbar.setTitleTextColor(ContextCompat.getColor(this, R.color.chu_chinh));
+        toolbar.setTitleTextAppearance(this, com.google.android.material.R.style.TextAppearance_Material3_TitleLarge);
         goc.addView(toolbar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -42,8 +67,8 @@ public abstract class BaseActivity extends AppCompatActivity {
 
         super.setContentView(goc);
         setSupportActionBar(toolbar);
-        toolbar.setNavigationIconTint(Color.WHITE);
-        WindowCompat.getInsetsController(getWindow(), goc).setAppearanceLightStatusBars(false);
+        toolbar.setNavigationIconTint(ContextCompat.getColor(this, R.color.chu_chinh));
+        WindowCompat.getInsetsController(getWindow(), goc).setAppearanceLightStatusBars(true);
 
         ViewCompat.setOnApplyWindowInsetsListener(goc, (v, insets) -> {
             Insets he = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
@@ -61,6 +86,11 @@ public abstract class BaseActivity extends AppCompatActivity {
         }
     }
 
+    /** Đổi màu icon thanh trạng thái: true = icon tối (nền sáng), false = icon trắng (nền xanh). */
+    protected void iconThanhTrangThaiToi(boolean toi) {
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightStatusBars(toi);
+    }
+
     @Override
     public boolean onSupportNavigateUp() {
         finish();
@@ -69,5 +99,15 @@ public abstract class BaseActivity extends AppCompatActivity {
 
     protected void thongBao(String noiDung) {
         Toast.makeText(this, noiDung, Toast.LENGTH_SHORT).show();
+    }
+
+    /** Thông báo dạng Snackbar ở đáy màn hình (đẹp hơn Toast, dùng khi màn hình vẫn còn mở). */
+    protected void thongBaoNhe(String noiDung) {
+        View goc = findViewById(android.R.id.content);
+        if (goc == null) {
+            thongBao(noiDung);
+            return;
+        }
+        Snackbar.make(goc, noiDung, Snackbar.LENGTH_SHORT).show();
     }
 }

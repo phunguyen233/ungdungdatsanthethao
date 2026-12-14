@@ -9,7 +9,7 @@ Ký hiệu: 🔴 bắt buộc · 🟡 nên có · 🟢 điểm cộng
 
 ## 👤 NGƯỜI 1 – Trang chủ + Quản lý sân
 
-### A. Danh sách sân – `ui/san/DanhSachSanActivity.java`
+### A. Danh sách sân – `ui/san/DanhSachSanFragment.java` (tab Sân)
 - [ ] 🔴 **Tạo `ui/san/SanAdapter.java`** (RecyclerView.Adapter) dùng layout `item_san.xml`
   - Hiện: tên sân, loại sân, địa chỉ, giá (`FormatUtils.tien(san.getGiaThue()) + "/giờ"`)
   - Nhãn trạng thái: `Constants.tenTrangThaiSan(...)`, màu xanh = hoạt động, cam = bảo trì
@@ -103,7 +103,7 @@ Dữ liệu mẫu: **Sân bóng Thành Công 1** hôm nay đã có đơn 19:00�
 
 ## 👤 NGƯỜI 3 – Quản lý đơn đặt + Thống kê + Tích hợp
 
-### A. Danh sách đơn – `ui/dondat/DanhSachDonActivity.java`
+### A. Danh sách đơn – `ui/dondat/DanhSachDonFragment.java` (tab Đơn đặt)
 - [x] 🔴 **Tạo `ui/dondat/DonDatAdapter.java`** dùng layout `item_don_dat.xml`
   - `tvMaDon` = "#" + id · `tvTenSan` · `tvThoiGian` = "dd/MM/yyyy · 17:00–19:00"
   - `tvKhachHang` = "Tên khách · SĐT" · `tvTongTien` = `FormatUtils.tien(...)`

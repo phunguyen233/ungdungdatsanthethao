@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Thẻ chọn sân trong màn Đặt sân -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="156dp"
+    android:layout_height="wrap_content"
+    android:layout_marginEnd="10dp"
+    android:background="@drawable/bg_the_chon"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <ImageView
+        android:id="@+id/ivLoai"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="@drawable/bg_bo_goc_12"
+        android:importantForAccessibility="no"
+        android:padding="9dp" />
+
+    <TextView
+        android:id="@+id/tvTenSan"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:minLines="2"
+        android:textColor="@color/chu_chinh"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvGiaThue"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:textColor="@color/xanh_chinh"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+</LinearLayout>

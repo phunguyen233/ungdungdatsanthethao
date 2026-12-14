@@ -12,24 +12,29 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.DatSanTheThao">
 
-        <!-- Người 1: Trang chủ + Quản lý sân -->
+        <!-- Tài khoản: Đăng nhập là màn mở đầu (đã đăng nhập thì tự vào Trang chủ) -->
         <activity
-            android:name=".ui.trangchu.MainActivity"
-            android:exported="true">
+            android:name=".ui.taikhoan.DangNhapActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name=".ui.san.DanhSachSanActivity" />
+        <activity android:name=".ui.taikhoan.DangKyActivity" android:windowSoftInputMode="adjustResize" />
+
+        <!-- Khung chính 4 tab: Tổng quan · Sân · Đơn đặt · Tài khoản (Fragment) -->
+        <activity android:name=".ui.trangchu.MainActivity" android:windowSoftInputMode="adjustPan" />
+
+        <!-- Người 1: Quản lý sân (danh sách sân = DanhSachSanFragment trong MainActivity) -->
         <activity android:name=".ui.san.ThemSuaSanActivity" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.san.ChiTietSanActivity" />
 
         <!-- Người 2: Đặt lịch sân -->
         <activity android:name=".ui.datsan.DatSanActivity" android:windowSoftInputMode="adjustResize" />
 
-        <!-- Người 3: Quản lý đơn đặt + Thống kê -->
-        <activity android:name=".ui.dondat.DanhSachDonActivity" />
+        <!-- Người 3: Quản lý đơn đặt + Thống kê (danh sách đơn = DanhSachDonFragment trong MainActivity) -->
         <activity android:name=".ui.dondat.ChiTietDonActivity" />
         <activity android:name=".ui.dondat.ThongKeActivity" />
     </application>
