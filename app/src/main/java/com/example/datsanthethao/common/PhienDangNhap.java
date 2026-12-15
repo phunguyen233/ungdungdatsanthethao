@@ -26,6 +26,11 @@ public final class PhienDangNhap {
         prefs(c).edit().putLong(KEY_ID, taiKhoanId).apply();
     }
 
+    /** id tài khoản đang đăng nhập (không truy vấn DB); -1 nếu chưa đăng nhập. Các DAO dùng để lọc dữ liệu. */
+    public static long layId(Context c) {
+        return prefs(c).getLong(KEY_ID, -1);
+    }
+
     public static boolean daDangNhap(Context c) {
         return layTaiKhoan(c) != null;
     }

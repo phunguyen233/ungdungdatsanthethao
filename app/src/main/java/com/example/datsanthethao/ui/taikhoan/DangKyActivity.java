@@ -19,7 +19,7 @@ import com.example.datsanthethao.model.TaiKhoan;
 import com.example.datsanthethao.ui.trangchu.MainActivity;
 import com.google.android.material.textfield.TextInputLayout;
 
-/** Đăng ký tài khoản nhân viên. Đăng ký xong tự đăng nhập và vào Trang chủ. */
+/** Đăng ký tài khoản chủ sân (dữ liệu riêng, bắt đầu trống). Đăng ký xong tự đăng nhập và vào Trang chủ. */
 public class DangKyActivity extends BaseActivity {
 
     private TextInputLayout tilHoTen, tilSdt, tilEmail, tilMatKhau, tilNhapLai;

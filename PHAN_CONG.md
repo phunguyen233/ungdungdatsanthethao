@@ -5,7 +5,10 @@ Android · Java · SQLite (SQLiteOpenHelper) · minSdk 24
 Ứng dụng dành cho **nhân viên / chủ sân** dùng: đăng nhập bằng SĐT hoặc email, quản lý sân,
 nhập thông tin khách khi khách gọi đặt sân, rồi quản lý các đơn đặt.
 
-**Tài khoản dùng thử** (tạo sẵn khi cài app): `0123456789` (hoặc `admin@datsan.vn`) / `123456`.
+**Tài khoản dùng thử** (tạo sẵn khi cài app): `0123456789` (hoặc `admin@datsan.vn`) / `123456` – có sẵn 6 sân + 8 đơn mẫu.
+
+**Dữ liệu riêng theo tài khoản:** mỗi tài khoản là 1 chủ sân, chỉ thấy sân / đơn / thống kê của mình.
+Tài khoản đăng ký mới bắt đầu trống. Các DAO tự lọc theo `PhienDangNhap.layId()` – màn hình không cần làm gì thêm.
 
 **Luồng màn hình:** Đăng nhập / Đăng ký → Khung chính 4 tab ở thanh điều hướng dưới
 (**Tổng quan** · **Sân** · **Đơn đặt** · **Tài khoản**) → các màn chi tiết (Chi tiết sân, Thêm/Sửa sân,
@@ -90,6 +93,7 @@ File DB: `dat_san_the_thao.db`
 | dia_chi, mo_ta | TEXT | |
 | trang_thai | TEXT | `hoat_dong` · `bao_tri` · `ngung_hoat_dong` |
 | ngay_tao | TEXT | `yyyy-MM-dd HH:mm:ss` |
+| tai_khoan_id | INTEGER | *(DB_VERSION 3)* chủ sân → `tai_khoan.id`. Đơn đặt thuộc sân nên cũng thuộc chủ sân đó |
 
 **Bảng `tai_khoan`** *(thêm ở DB_VERSION 2)*
 
@@ -100,7 +104,7 @@ File DB: `dat_san_the_thao.db`
 | sdt | TEXT UNIQUE | 10 số, bắt đầu bằng 0 – dùng để đăng nhập |
 | email | TEXT UNIQUE | không phân biệt hoa thường – cũng dùng để đăng nhập |
 | mat_khau, muoi | TEXT | SHA-256(muối + mật khẩu), **không lưu mật khẩu gốc** |
-| vai_tro | TEXT | `quan_ly` · `nhan_vien` (đăng ký mới luôn là nhân viên) |
+| vai_tro | TEXT | `quan_ly` (hiển thị "Chủ sân") · `nhan_vien` – đăng ký mới là chủ sân |
 | ngay_tao | TEXT | `yyyy-MM-dd HH:mm:ss` |
 
 **Bảng `don_dat`**
@@ -124,7 +128,8 @@ Hiển thị cho người dùng thì đổi bằng `FormatUtils.ngayDbSangVn()`,
 **Dữ liệu mẫu:** 6 sân + 8 đơn (hôm kia → ngày mai) được tạo tự động lần đầu mở app.
 
 **Đổi cấu trúc bảng:** sửa `DatabaseHelper` → tăng `DB_VERSION` và viết bước nâng cấp trong `onUpgrade`
-(v1 → v2 chỉ thêm bảng `tai_khoan`, giữ nguyên dữ liệu sân + đơn).
+(v1 → v2 chỉ thêm bảng `tai_khoan`; v2 → v3 thêm cột `san.tai_khoan_id` và giao toàn bộ sân cũ
+cho tài khoản mặc định `0123456789`. Dữ liệu sân + đơn cũ được giữ nguyên).
 
 ---
 

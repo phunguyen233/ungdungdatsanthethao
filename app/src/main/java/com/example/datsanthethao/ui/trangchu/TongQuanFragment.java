@@ -100,6 +100,7 @@ public class TongQuanFragment extends BaseFragment {
         v.findViewById(R.id.btnDatSan).setOnClickListener(x -> moManHinh(DatSanActivity.class));      // Phân hệ 2
         v.findViewById(R.id.bannerDatSan).setOnClickListener(x -> moManHinh(DatSanActivity.class));   // Phân hệ 2
         v.findViewById(R.id.btnThemSan).setOnClickListener(x -> moManHinh(ThemSuaSanActivity.class)); // Phân hệ 1
+        v.findViewById(R.id.btnThemSanDauTien).setOnClickListener(x -> moManHinh(ThemSuaSanActivity.class));
         v.findViewById(R.id.btnDonDat).setOnClickListener(x -> main.chonTab(R.id.nav_don_dat));        // Phân hệ 3
         v.findViewById(R.id.btnThongKe).setOnClickListener(x -> moManHinh(ThongKeActivity.class));    // Phân hệ 3
 
@@ -174,6 +175,7 @@ public class TongQuanFragment extends BaseFragment {
 
     private void hienDanhSachSan(List<San> dsSan) {
         dsSanNgang.removeAllViews();
+        requireView().findViewById(R.id.khungSanTrong).setVisibility(dsSan.isEmpty() ? View.VISIBLE : View.GONE);
         LayoutInflater inf = getLayoutInflater();
         for (San s : dsSan) {
             View item = inf.inflate(R.layout.item_san_ngang, dsSanNgang, false);

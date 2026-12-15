@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteDatabase;
 
 import com.example.datsanthethao.common.Constants;
 import com.example.datsanthethao.common.FormatUtils;
+import com.example.datsanthethao.common.PhienDangNhap;
 import com.example.datsanthethao.model.DonDat;
 
 import java.util.ArrayList;
@@ -21,8 +22,10 @@ import static com.example.datsanthethao.data.DatabaseHelper.*;
 public class DatSanDAO {
 
     private final DatabaseHelper dbHelper;
+    private final Context context;
 
     public DatSanDAO(Context context) {
+        this.context = context.getApplicationContext();
         dbHelper = DatabaseHelper.getInstance(context);
     }
 
@@ -59,12 +62,18 @@ public class DatSanDAO {
      * Lưu đơn mới. Kiểm tra trùng lịch lại 1 lần nữa trong transaction cho chắc.
      * Tự tính tong_tien từ don_gia, đặt trạng thái "chờ xác nhận".
      *
-     * @return id đơn mới; -1 nếu trùng lịch hoặc lỗi.
+     * @return id đơn mới; -1 nếu trùng lịch, sân không thuộc tài khoản đang đăng nhập, hoặc lỗi.
      */
     public long taoDon(DonDat don) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
         db.beginTransaction();
         try {
+            // DỮ LIỆU RIÊNG: chỉ được tạo đơn cho sân của mình
+            try (Cursor c = db.rawQuery("SELECT 1 FROM " + TB_SAN + " WHERE " + SAN_ID + " = ? AND "
+                    + SAN_TAI_KHOAN_ID + " = ?", new String[]{String.valueOf(don.getSanId()),
+                    String.valueOf(PhienDangNhap.layId(context))})) {
+                if (!c.moveToFirst()) return -1;
+            }
             if (kiemTraTrungLich(db, don.getSanId(), don.getNgayDat(), don.getGioBatDau(), don.getGioKetThuc())) {
                 return -1;
             }

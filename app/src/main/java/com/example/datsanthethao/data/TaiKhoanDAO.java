@@ -43,7 +43,7 @@ public class TaiKhoanDAO {
         }
     }
 
-    /** Tài khoản mới đăng ký luôn là nhân viên. @return DK_* */
+    /** Mỗi tài khoản đăng ký là 1 chủ sân, bắt đầu với dữ liệu trống. @return DK_* */
     public int dangKy(String hoTen, String sdt, String email, String matKhau) {
         if (tonTai(TK_SDT, sdt)) return DK_TRUNG_SDT;
         if (tonTai(TK_EMAIL, email)) return DK_TRUNG_EMAIL;
@@ -54,7 +54,7 @@ public class TaiKhoanDAO {
         v.put(TK_EMAIL, email);
         v.put(TK_MAT_KHAU, MatKhauUtils.bam(matKhau, muoi));
         v.put(TK_MUOI, muoi);
-        v.put(TK_VAI_TRO, Constants.VAI_TRO_NHAN_VIEN);
+        v.put(TK_VAI_TRO, Constants.VAI_TRO_QUAN_LY);
         v.put(TK_NGAY_TAO, FormatUtils.thoiDiemHienTai());
         return dbHelper.getWritableDatabase().insert(TB_TAI_KHOAN, null, v) == -1 ? DK_LOI : DK_THANH_CONG;
     }

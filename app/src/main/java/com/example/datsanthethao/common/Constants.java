@@ -65,7 +65,7 @@ public final class Constants {
     }
 
     public static String tenVaiTro(String ma) {
-        if (VAI_TRO_QUAN_LY.equals(ma)) return "Quản lý";
+        if (VAI_TRO_QUAN_LY.equals(ma)) return "Chủ sân";
         if (VAI_TRO_NHAN_VIEN.equals(ma)) return "Nhân viên";
         return ma;
     }

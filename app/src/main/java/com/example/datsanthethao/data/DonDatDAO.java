@@ -5,6 +5,7 @@ import android.content.Context;
 import android.database.Cursor;
 
 import com.example.datsanthethao.common.Constants;
+import com.example.datsanthethao.common.PhienDangNhap;
 import com.example.datsanthethao.model.DonDat;
 import com.example.datsanthethao.model.ThongKe;
 
@@ -15,6 +16,7 @@ import static com.example.datsanthethao.data.DatabaseHelper.*;
 
 /**
  * NGƯỜI 3 – Đọc, cập nhật trạng thái, huỷ và thống kê đơn đặt.
+ * DỮ LIỆU RIÊNG: chỉ lấy đơn của các sân thuộc tài khoản đang đăng nhập (JOIN san, lọc s.tai_khoan_id).
  */
 public class DonDatDAO {
 
@@ -23,10 +25,21 @@ public class DonDatDAO {
             "SELECT d.*, s." + SAN_TEN + " AS ten_san_join, s." + SAN_LOAI + " AS loai_san_join"
                     + " FROM " + TB_DON + " d JOIN " + TB_SAN + " s ON s." + SAN_ID + " = d." + DON_SAN_ID;
 
+    /** Ghép sau FROM để chỉ lấy đơn thuộc sân của tôi (dùng cho các câu đếm / thống kê). */
+    private static final String JOIN_CUA_TOI =
+            " d JOIN " + TB_SAN + " s ON s." + SAN_ID + " = d." + DON_SAN_ID + " AND s." + SAN_TAI_KHOAN_ID + " = ?";
+
     private final DatabaseHelper dbHelper;
+    private final Context context;
 
     public DonDatDAO(Context context) {
+        this.context = context.getApplicationContext();
         dbHelper = DatabaseHelper.getInstance(context);
+    }
+
+    /** id tài khoản đang đăng nhập (dạng chuỗi để làm tham số SQL). */
+    private String chuSan() {
+        return String.valueOf(PhienDangNhap.layId(context));
     }
 
     public List<DonDat> layTatCa() {
@@ -41,8 +54,9 @@ public class DonDatDAO {
      * Sắp xếp: ngày đặt mới nhất trước, cùng ngày thì theo giờ.
      */
     public List<DonDat> timKiem(String tuKhoa, String trangThai, String ngay) {
-        StringBuilder where = new StringBuilder(" WHERE 1=1");
+        StringBuilder where = new StringBuilder(" WHERE s." + SAN_TAI_KHOAN_ID + " = ?");
         List<String> args = new ArrayList<>();
+        args.add(chuSan());
         if (tuKhoa != null && !tuKhoa.trim().isEmpty()) {
             String k = "%" + tuKhoa.trim() + "%";
             where.append(" AND (d.").append(DON_TEN_KHACH).append(" LIKE ? OR d.").append(DON_SDT)
@@ -64,7 +78,8 @@ public class DonDatDAO {
     }
 
     public DonDat layTheoId(long id) {
-        List<DonDat> ds = truyVan(SQL_CHON + " WHERE d." + DON_ID + " = ?", new String[]{String.valueOf(id)});
+        List<DonDat> ds = truyVan(SQL_CHON + " WHERE d." + DON_ID + " = ? AND s." + SAN_TAI_KHOAN_ID + " = ?",
+                new String[]{String.valueOf(id), chuSan()});
         return ds.isEmpty() ? null : ds.get(0);
     }
 
@@ -108,9 +123,9 @@ public class DonDatDAO {
     public ThongKe thongKe(String tuNgay, String denNgay) {
         ThongKe tk = new ThongKe();
         try (Cursor c = dbHelper.getReadableDatabase().rawQuery(
-                "SELECT " + DON_TRANG_THAI + ", COUNT(*), SUM(" + DON_TONG_TIEN + ") FROM " + TB_DON
-                        + " WHERE " + DON_NGAY + " BETWEEN ? AND ? GROUP BY " + DON_TRANG_THAI,
-                new String[]{tuNgay, denNgay})) {
+                "SELECT d." + DON_TRANG_THAI + ", COUNT(*), SUM(d." + DON_TONG_TIEN + ") FROM " + TB_DON + JOIN_CUA_TOI
+                        + " WHERE d." + DON_NGAY + " BETWEEN ? AND ? GROUP BY d." + DON_TRANG_THAI,
+                new String[]{chuSan(), tuNgay, denNgay})) {
             while (c.moveToNext()) {
                 String tt = c.getString(0);
                 int soDon = c.getInt(1);
@@ -132,10 +147,10 @@ public class DonDatDAO {
         try (Cursor c = dbHelper.getReadableDatabase().rawQuery(
                 "SELECT s." + SAN_ID + ", s." + SAN_TEN + ", COUNT(d." + DON_ID + "), "
                         + "IFNULL(SUM(d." + DON_TONG_TIEN + "), 0)"
-                        + " FROM " + TB_DON + " d JOIN " + TB_SAN + " s ON s." + SAN_ID + " = d." + DON_SAN_ID
+                        + " FROM " + TB_DON + JOIN_CUA_TOI
                         + " WHERE d." + DON_NGAY + " BETWEEN ? AND ? AND d." + DON_TRANG_THAI + " != ?"
                         + " GROUP BY s." + SAN_ID + " ORDER BY 4 DESC",
-                new String[]{tuNgay, denNgay, Constants.DON_DA_HUY})) {
+                new String[]{chuSan(), tuNgay, denNgay, Constants.DON_DA_HUY})) {
             while (c.moveToNext()) {
                 ThongKe.TheoSan t = new ThongKe.TheoSan();
                 t.sanId = c.getLong(0);
@@ -151,8 +166,9 @@ public class DonDatDAO {
     /** Số đơn (chưa huỷ) của 1 ngày – dùng cho Trang chủ. */
     public int demDonTrongNgay(String ngay) {
         try (Cursor c = dbHelper.getReadableDatabase().rawQuery(
-                "SELECT COUNT(*) FROM " + TB_DON + " WHERE " + DON_NGAY + " = ? AND " + DON_TRANG_THAI + " != ?",
-                new String[]{ngay, Constants.DON_DA_HUY})) {
+                "SELECT COUNT(*) FROM " + TB_DON + JOIN_CUA_TOI
+                        + " WHERE d." + DON_NGAY + " = ? AND d." + DON_TRANG_THAI + " != ?",
+                new String[]{chuSan(), ngay, Constants.DON_DA_HUY})) {
             return c.moveToFirst() ? c.getInt(0) : 0;
         }
     }
@@ -160,8 +176,8 @@ public class DonDatDAO {
     /** Số đơn đang chờ xác nhận – dùng cho Trang chủ. */
     public int demDonChoXacNhan() {
         try (Cursor c = dbHelper.getReadableDatabase().rawQuery(
-                "SELECT COUNT(*) FROM " + TB_DON + " WHERE " + DON_TRANG_THAI + " = ?",
-                new String[]{Constants.DON_CHO_XAC_NHAN})) {
+                "SELECT COUNT(*) FROM " + TB_DON + JOIN_CUA_TOI + " WHERE d." + DON_TRANG_THAI + " = ?",
+                new String[]{chuSan(), Constants.DON_CHO_XAC_NHAN})) {
             return c.moveToFirst() ? c.getInt(0) : 0;
         }
     }

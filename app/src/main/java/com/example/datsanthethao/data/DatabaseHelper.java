@@ -36,8 +36,12 @@ import com.example.datsanthethao.common.MatKhauUtils;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     public static final String DB_NAME = "dat_san_the_thao.db";
-    /** v2: thêm bảng tai_khoan (đăng nhập / đăng ký). */
-    public static final int DB_VERSION = 2;
+    /**
+     * v2: thêm bảng tai_khoan (đăng nhập / đăng ký).
+     * v3: dữ liệu RIÊNG theo tài khoản – thêm cột san.tai_khoan_id (chủ sân).
+     *     Đơn đặt thuộc về sân nên cũng thuộc về chủ sân đó.
+     */
+    public static final int DB_VERSION = 3;
 
     // ===== Bảng SAN =====
     public static final String TB_SAN = "san";
@@ -49,6 +53,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public static final String SAN_MO_TA = "mo_ta";
     public static final String SAN_TRANG_THAI = "trang_thai";
     public static final String SAN_NGAY_TAO = "ngay_tao";
+    /** Tài khoản sở hữu sân – mỗi tài khoản chỉ thấy sân (và đơn của sân) của mình. */
+    public static final String SAN_TAI_KHOAN_ID = "tai_khoan_id";
 
     // ===== Bảng DON_DAT =====
     public static final String TB_DON = "don_dat";
@@ -99,7 +105,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                     + SAN_TRANG_THAI + " TEXT NOT NULL DEFAULT '" + Constants.SAN_HOAT_DONG + "' "
                     + "CHECK (" + SAN_TRANG_THAI + " IN ('" + Constants.SAN_HOAT_DONG + "','"
                     + Constants.SAN_BAO_TRI + "','" + Constants.SAN_NGUNG + "')), "
-                    + SAN_NGAY_TAO + " TEXT)";
+                    + SAN_NGAY_TAO + " TEXT, "
+                    + SAN_TAI_KHOAN_ID + " INTEGER REFERENCES tai_khoan(id))";
 
     private static final String SQL_TAO_BANG_DON =
             "CREATE TABLE " + TB_DON + " ("
@@ -123,6 +130,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     /** Tăng tốc truy vấn kiểm tra trùng lịch (lọc theo sân + ngày). */
     private static final String SQL_TAO_INDEX =
             "CREATE INDEX idx_don_san_ngay ON " + TB_DON + "(" + DON_SAN_ID + ", " + DON_NGAY + ")";
+
+    /** Lọc sân theo chủ sở hữu. */
+    private static final String SQL_TAO_INDEX_SAN_TK =
+            "CREATE INDEX IF NOT EXISTS idx_san_tai_khoan ON " + TB_SAN + "(" + SAN_TAI_KHOAN_ID + ")";
 
     private static DatabaseHelper instance;
 
@@ -149,8 +160,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.execSQL(SQL_TAO_BANG_SAN);
         db.execSQL(SQL_TAO_BANG_DON);
         db.execSQL(SQL_TAO_INDEX);
-        taoBangTaiKhoan(db);
-        themDuLieuMau(db);
+        db.execSQL(SQL_TAO_INDEX_SAN_TK);
+        long quanLyId = taoBangTaiKhoan(db);
+        themDuLieuMau(db, quanLyId);
     }
 
     @Override
@@ -159,10 +171,18 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             // v1 -> v2: chỉ thêm bảng tài khoản, GIỮ NGUYÊN dữ liệu sân + đơn đang có
             taoBangTaiKhoan(db);
         }
+        if (oldVersion < 3) {
+            // v2 -> v3: sân cũ (chưa có chủ) giao hết cho tài khoản quản lý mặc định
+            db.execSQL("ALTER TABLE " + TB_SAN + " ADD COLUMN " + SAN_TAI_KHOAN_ID + " INTEGER");
+            db.execSQL(SQL_TAO_INDEX_SAN_TK);
+            db.execSQL("UPDATE " + TB_SAN + " SET " + SAN_TAI_KHOAN_ID + " = (SELECT " + TK_ID
+                    + " FROM " + TB_TAI_KHOAN + " WHERE " + TK_SDT + " = ?)", new Object[]{Constants.TK_MAC_DINH_SDT});
+        }
     }
 
     /** Tạo bảng tai_khoan + 1 tài khoản quản lý mặc định để đăng nhập lần đầu. */
-    private void taoBangTaiKhoan(SQLiteDatabase db) {
+    /** @return id tài khoản quản lý mặc định */
+    private long taoBangTaiKhoan(SQLiteDatabase db) {
         db.execSQL(SQL_TAO_BANG_TAI_KHOAN);
         String muoi = MatKhauUtils.taoMuoi();
         ContentValues v = new ContentValues();
@@ -173,24 +193,25 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         v.put(TK_MUOI, muoi);
         v.put(TK_VAI_TRO, Constants.VAI_TRO_QUAN_LY);
         v.put(TK_NGAY_TAO, FormatUtils.thoiDiemHienTai());
-        db.insert(TB_TAI_KHOAN, null, v);
+        return db.insert(TB_TAI_KHOAN, null, v);
     }
 
     // =====================================================================
     // DỮ LIỆU MẪU – để mỗi người test phần của mình mà không cần chờ người khác
     // =====================================================================
-    private void themDuLieuMau(SQLiteDatabase db) {
-        long s1 = themSan(db, "Sân bóng Thành Công 1", "Bóng đá mini", 300000,
+    /** Dữ liệu mẫu thuộc tài khoản quản lý mặc định. Tài khoản đăng ký mới bắt đầu trống. */
+    private void themDuLieuMau(SQLiteDatabase db, long chuSanId) {
+        long s1 = themSan(db, chuSanId, "Sân bóng Thành Công 1", "Bóng đá mini", 300000,
                 "12 Nguyễn Trãi, Thanh Xuân, Hà Nội", "Sân cỏ nhân tạo 7 người, có đèn chiếu sáng", Constants.SAN_HOAT_DONG);
-        long s2 = themSan(db, "Sân bóng Thành Công 2", "Bóng đá mini", 250000,
+        long s2 = themSan(db, chuSanId, "Sân bóng Thành Công 2", "Bóng đá mini", 250000,
                 "12 Nguyễn Trãi, Thanh Xuân, Hà Nội", "Sân 5 người, có phòng thay đồ", Constants.SAN_HOAT_DONG);
-        long s3 = themSan(db, "Cầu lông Hoà Bình", "Cầu lông", 80000,
+        long s3 = themSan(db, chuSanId, "Cầu lông Hoà Bình", "Cầu lông", 80000,
                 "45 Láng Hạ, Đống Đa, Hà Nội", "Sân trong nhà, sàn gỗ", Constants.SAN_HOAT_DONG);
-        long s4 = themSan(db, "Tennis Mỹ Đình", "Tennis", 200000,
+        long s4 = themSan(db, chuSanId, "Tennis Mỹ Đình", "Tennis", 200000,
                 "Đường Lê Đức Thọ, Nam Từ Liêm, Hà Nội", "Sân cứng tiêu chuẩn", Constants.SAN_HOAT_DONG);
-        themSan(db, "Bóng rổ Cầu Giấy", "Bóng rổ", 150000,
+        themSan(db, chuSanId, "Bóng rổ Cầu Giấy", "Bóng rổ", 150000,
                 "88 Xuân Thuỷ, Cầu Giấy, Hà Nội", "Sân ngoài trời", Constants.SAN_BAO_TRI);
-        themSan(db, "Pickleball Tây Hồ", "Pickleball", 120000,
+        themSan(db, chuSanId, "Pickleball Tây Hồ", "Pickleball", 120000,
                 "20 Lạc Long Quân, Tây Hồ, Hà Nội", "2 sân, cho thuê vợt", Constants.SAN_HOAT_DONG);
 
         String homKia = FormatUtils.ngayCachHomNay(-2);
@@ -208,7 +229,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         themDon(db, s4, "Bùi Ngọc Lan", "0945678123", "", ngayMai, "07:00", "09:00", 200000, Constants.DON_DA_XAC_NHAN);
     }
 
-    private long themSan(SQLiteDatabase db, String ten, String loai, long gia,
+    private long themSan(SQLiteDatabase db, long chuSanId, String ten, String loai, long gia,
                          String diaChi, String moTa, String trangThai) {
         ContentValues v = new ContentValues();
         v.put(SAN_TEN, ten);
@@ -218,6 +239,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         v.put(SAN_MO_TA, moTa);
         v.put(SAN_TRANG_THAI, trangThai);
         v.put(SAN_NGAY_TAO, FormatUtils.thoiDiemHienTai());
+        v.put(SAN_TAI_KHOAN_ID, chuSanId);
         return db.insert(TB_SAN, null, v);
     }
 
