@@ -11,11 +11,11 @@ import androidx.core.graphics.Insets;
 
 import com.example.datsanthethao.R;
 import com.example.datsanthethao.common.BaseActivity;
+import com.example.datsanthethao.common.ChayNen;
 import com.example.datsanthethao.common.Constants;
 import com.example.datsanthethao.common.KiemTra;
 import com.example.datsanthethao.common.PhienDangNhap;
 import com.example.datsanthethao.data.TaiKhoanDAO;
-import com.example.datsanthethao.model.TaiKhoan;
 import com.example.datsanthethao.ui.trangchu.MainActivity;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
@@ -96,14 +96,21 @@ public class DangNhapActivity extends BaseActivity {
             KiemTra.baoLoi(tilMatKhau, "Vui lòng nhập mật khẩu");
             return;
         }
-        TaiKhoan tk = taiKhoanDAO.dangNhap(taiKhoan, matKhau);
-        if (tk == null) {
-            KiemTra.baoLoi(tilMatKhau, "Tài khoản hoặc mật khẩu không đúng");
-            return;
-        }
-        PhienDangNhap.luu(this, tk.getId());
-        thongBao("Xin chào, " + tk.getHoTen() + "!");
-        vaoTrangChu();
+        View btn = findViewById(R.id.btnDangNhap);
+        btn.setEnabled(false);
+        ChayNen.chay(this, () -> taiKhoanDAO.dangNhap(taiKhoan, matKhau), tk -> {
+            btn.setEnabled(true);
+            if (tk == null) {
+                KiemTra.baoLoi(tilMatKhau, "Tài khoản hoặc mật khẩu không đúng");
+                return;
+            }
+            // TaiKhoanDAO đã tự lưu phiên đăng nhập (token)
+            thongBao("Xin chào, " + tk.getHoTen() + "!");
+            vaoTrangChu();
+        }, loi -> {
+            btn.setEnabled(true);
+            thongBao(loi);
+        });
     }
 
     private void vaoTrangChu() {
@@ -136,14 +143,23 @@ public class DangNhapActivity extends BaseActivity {
                 KiemTra.baoLoi(tilEmail, "Email không hợp lệ");
             } else if (moi.length() < Constants.MAT_KHAU_TOI_THIEU) {
                 KiemTra.baoLoi(tilMoi, "Mật khẩu tối thiểu " + Constants.MAT_KHAU_TOI_THIEU + " ký tự");
-            } else if (!taiKhoanDAO.datLaiMatKhau(sdt, email, moi)) {
-                KiemTra.baoLoi(tilEmail, "Không tìm thấy tài khoản khớp SĐT và email này");
             } else {
-                dialog.dismiss();
-                tilTaiKhoan.getEditText().setText(sdt);
-                tilMatKhau.getEditText().setText("");
-                tilMatKhau.getEditText().requestFocus();
-                thongBaoNhe("Đã đặt lại mật khẩu, mời bạn đăng nhập");
+                b.setEnabled(false);
+                ChayNen.chay(this, () -> taiKhoanDAO.datLaiMatKhau(sdt, email, moi), ok -> {
+                    b.setEnabled(true);
+                    if (!ok) {
+                        KiemTra.baoLoi(tilEmail, "Không tìm thấy tài khoản khớp SĐT và email này");
+                        return;
+                    }
+                    dialog.dismiss();
+                    tilTaiKhoan.getEditText().setText(sdt);
+                    tilMatKhau.getEditText().setText("");
+                    tilMatKhau.getEditText().requestFocus();
+                    thongBaoNhe("Đã đặt lại mật khẩu, mời bạn đăng nhập");
+                }, loi -> {
+                    b.setEnabled(true);
+                    thongBao(loi);
+                });
             }
         }));
         dialog.show();

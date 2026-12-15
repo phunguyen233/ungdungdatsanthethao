@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.datsanthethao.R;
 import com.example.datsanthethao.common.BaseFragment;
+import com.example.datsanthethao.common.ChayNen;
 import com.example.datsanthethao.common.Constants;
 import com.example.datsanthethao.common.FormatUtils;
 import com.example.datsanthethao.common.OTimKiem;
@@ -45,6 +46,8 @@ public class DanhSachDonFragment extends BaseFragment {
     private TextView tvDemDon;
     private View khungTrong;
     private DonDatDAO donDatDAO;
+    /** Đánh số lần tải: gõ tìm kiếm / đổi lọc liên tục thì chỉ hiện kết quả của lần cuối. */
+    private int lanTai = 0;
 
     private String trangThaiLoc = null; // null = tất cả
     private String ngayLoc = null;      // yyyy-MM-dd, null = tất cả
@@ -174,8 +177,18 @@ public class DanhSachDonFragment extends BaseFragment {
     private void taiDanhSach() {
         if (rvDonDat == null) return;
         String tuKhoa = edtTimKiem.getText().toString();
-        List<DonDat> ds = donDatDAO.timKiem(tuKhoa, trangThaiLoc, ngayLoc);
+        String trangThai = trangThaiLoc, ngay = ngayLoc;
+        int lan = ++lanTai;
+        ChayNen.chay(this, () -> new Object[]{donDatDAO.timKiem(tuKhoa, trangThai, ngay), donDatDAO.demDonChoXacNhan()},
+                kq -> {
+                    if (lan != lanTai) return; // đã có lần tải mới hơn
+                    @SuppressWarnings("unchecked")
+                    List<DonDat> ds = (List<DonDat>) kq[0];
+                    hienDanhSach(ds, (int) kq[1], tuKhoa);
+                });
+    }
 
+    private void hienDanhSach(List<DonDat> ds, int soChoXacNhan, String tuKhoa) {
         if (chiSapToi) {
             String homNay = FormatUtils.homNay();
             List<DonDat> sapToi = new ArrayList<>();
@@ -196,7 +209,7 @@ public class DanhSachDonFragment extends BaseFragment {
             startActivity(i);
         }));
 
-        tvDemDon.setText(ds.size() + " đơn · " + donDatDAO.demDonChoXacNhan() + " đơn đang chờ xác nhận");
+        tvDemDon.setText(ds.size() + " đơn · " + soChoXacNhan + " đơn đang chờ xác nhận");
         boolean coLoc = !tuKhoa.trim().isEmpty() || trangThaiLoc != null || ngayLoc != null || chiSapToi;
         OTimKiem.hienTrong(khungTrong, ds.isEmpty(), coLoc ? R.drawable.ic_search : R.drawable.ic_receipt,
                 coLoc ? "Không có đơn phù hợp" : "Chưa có đơn đặt nào",

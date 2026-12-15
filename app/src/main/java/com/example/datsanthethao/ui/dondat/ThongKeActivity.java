@@ -12,11 +12,10 @@ import androidx.core.content.ContextCompat;
 
 import com.example.datsanthethao.R;
 import com.example.datsanthethao.common.BaseActivity;
+import com.example.datsanthethao.common.ChayNen;
 import com.example.datsanthethao.common.FormatUtils;
 import com.example.datsanthethao.common.UiUtils;
 import com.example.datsanthethao.data.DonDatDAO;
-import com.example.datsanthethao.data.SanDAO;
-import com.example.datsanthethao.model.San;
 import com.example.datsanthethao.model.ThongKe;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
@@ -35,6 +34,8 @@ public class ThongKeActivity extends BaseActivity {
     private LinearLayout layoutTheoSan;
     private Chip chipHomNay, chip7Ngay, chipThangNay, chip30Ngay;
     private DonDatDAO donDatDAO;
+    /** Đổi khoảng ngày liên tục thì chỉ hiện kết quả của lần cuối. */
+    private int lanTai = 0;
 
     private String tuNgay = FormatUtils.ngayCachHomNay(-30);
     private String denNgay = FormatUtils.homNay();
@@ -130,9 +131,17 @@ public class ThongKeActivity extends BaseActivity {
         tvDenNgay.setText(FormatUtils.ngayDbSangVn(denNgay));
         capNhatChip();
 
-        ThongKe tk = donDatDAO.thongKe(tuNgay, denNgay);
-        List<ThongKe.TheoSan> theoSan = donDatDAO.thongKeTheoSan(tuNgay, denNgay);
+        String tu = tuNgay, den = denNgay;
+        int lan = ++lanTai;
+        ChayNen.chay(this, () -> new Object[]{donDatDAO.thongKe(tu, den), donDatDAO.thongKeTheoSan(tu, den)}, kq -> {
+            if (lan != lanTai) return; // đã đổi khoảng ngày khác
+            @SuppressWarnings("unchecked")
+            List<ThongKe.TheoSan> theoSan = (List<ThongKe.TheoSan>) kq[1];
+            hienThi((ThongKe) kq[0], theoSan);
+        });
+    }
 
+    private void hienThi(ThongKe tk, List<ThongKe.TheoSan> theoSan) {
         tvDoanhThu.setText(FormatUtils.tien(tk.doanhThu));
         tvTongDon.setText(tk.tongDon + " đơn · " + FormatUtils.ngayDbSangVn(tuNgay) + " – " + FormatUtils.ngayDbSangVn(denNgay));
         tvSoChoXacNhan.setText(String.valueOf(tk.soChoXacNhan));
@@ -156,13 +165,11 @@ public class ThongKeActivity extends BaseActivity {
             return;
         }
 
-        SanDAO sanDAO = new SanDAO(this);
         LayoutInflater inf = getLayoutInflater();
         for (int i = 0; i < theoSan.size(); i++) {
             ThongKe.TheoSan s = theoSan.get(i);
             int phanTram = tongDoanhThu > 0 ? (int) Math.round(s.doanhThu * 100.0 / tongDoanhThu) : 0;
-            San san = sanDAO.layTheoId(s.sanId);
-            int mau = UiUtils.mau(this, UiUtils.mauLoaiSan(san != null ? san.getLoaiSan() : null));
+            int mau = UiUtils.mau(this, UiUtils.mauLoaiSan(s.loaiSan));
 
             View dong = inf.inflate(R.layout.item_thong_ke_san, layoutTheoSan, false);
             TextView tvHang = dong.findViewById(R.id.tvHang);

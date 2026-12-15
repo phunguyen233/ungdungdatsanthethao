@@ -15,6 +15,7 @@ import android.widget.TextView;
 
 import com.example.datsanthethao.R;
 import com.example.datsanthethao.common.BaseActivity;
+import com.example.datsanthethao.common.ChayNen;
 import com.example.datsanthethao.common.Constants;
 import com.example.datsanthethao.common.FormatUtils;
 import com.example.datsanthethao.common.KiemTra;
@@ -54,7 +55,9 @@ public class DatSanActivity extends BaseActivity {
 
     private SanDAO sanDAO;
     private DatSanDAO datSanDAO;
-    private List<San> dsSan;
+    private List<San> dsSan = new java.util.ArrayList<>();
+    /** Đổi sân / ngày liên tục thì chỉ dùng lịch của lần chọn cuối. */
+    private int lanTaiLich = 0;
 
     // Giá trị đang chọn (định dạng lưu DB)
     private San sanDaChon;
@@ -110,17 +113,19 @@ public class DatSanActivity extends BaseActivity {
         ngayDaChon = hetGioHomNay ? FormatUtils.ngayCachHomNay(1) : FormatUtils.homNay();
         veDanhSachNgay();
 
-        dsSan = sanDAO.layDangHoatDong();
-        findViewById(R.id.tvKhongCoSan).setVisibility(dsSan.isEmpty() ? View.VISIBLE : View.GONE);
-        long sanIdTruyenVao = getIntent().getLongExtra(Constants.EXTRA_SAN_ID, -1);
-        int viTriChon = 0;
-        for (int i = 0; i < dsSan.size(); i++) {
-            if (dsSan.get(i).getId() == sanIdTruyenVao) viTriChon = i;
-        }
-        veDanhSachSan();
-        if (!dsSan.isEmpty()) chonSan(viTriChon);
-
         findViewById(R.id.btnXacNhanDat).setOnClickListener(v -> xacNhanDatSan());
+
+        ChayNen.chay(this, () -> sanDAO.layDangHoatDong(), ds -> {
+            dsSan = ds;
+            findViewById(R.id.tvKhongCoSan).setVisibility(dsSan.isEmpty() ? View.VISIBLE : View.GONE);
+            long sanIdTruyenVao = getIntent().getLongExtra(Constants.EXTRA_SAN_ID, -1);
+            int viTriChon = 0;
+            for (int i = 0; i < dsSan.size(); i++) {
+                if (dsSan.get(i).getId() == sanIdTruyenVao) viTriChon = i;
+            }
+            veDanhSachSan();
+            if (!dsSan.isEmpty()) chonSan(viTriChon);
+        });
     }
 
     // ===================== 1. CHỌN SÂN =====================
@@ -247,7 +252,16 @@ public class DatSanActivity extends BaseActivity {
     /** Tính lại ô nào bị khoá cho sân + ngày đang chọn, xoá lựa chọn cũ nếu không còn hợp lệ. */
     private void capNhatLichDaDat() {
         if (sanDaChon == null || ngayDaChon == null) return;
-        List<DonDat> lichDaDat = datSanDAO.layLichDaDat(sanDaChon.getId(), ngayDaChon);
+        long sanId = sanDaChon.getId();
+        String ngay = ngayDaChon;
+        int lan = ++lanTaiLich;
+        tvLichDaDat.setText("Đang tải lịch…");
+        ChayNen.chay(this, () -> datSanDAO.layLichDaDat(sanId, ngay), lich -> {
+            if (lan == lanTaiLich) apLichDaDat(lich);
+        });
+    }
+
+    private void apLichDaDat(List<DonDat> lichDaDat) {
 
         int phutHienTai = -1;
         if (ngayDaChon.equals(FormatUtils.homNay())) {
@@ -409,12 +423,25 @@ public class DatSanActivity extends BaseActivity {
             if (!loi.isEmpty()) thongBaoNhe(loi);
             return;
         }
-        if (datSanDAO.kiemTraTrungLich(sanDaChon.getId(), ngayDaChon, gioBatDau, gioKetThuc)) {
-            thongBaoNhe("Khung giờ này vừa có người đặt, vui lòng chọn giờ khác");
-            capNhatLichDaDat();
-            return;
-        }
+        View btn = findViewById(R.id.btnXacNhanDat);
+        btn.setEnabled(false);
+        ChayNen.chay(this, () -> datSanDAO.kiemTraTrungLich(sanDaChon.getId(), ngayDaChon, gioBatDau, gioKetThuc),
+                trung -> {
+                    btn.setEnabled(true);
+                    if (trung) {
+                        thongBaoNhe("Khung giờ này vừa có người đặt, vui lòng chọn giờ khác");
+                        capNhatLichDaDat();
+                        return;
+                    }
+                    hoiXacNhan();
+                }, loiMang -> {
+                    btn.setEnabled(true);
+                    thongBao(loiMang);
+                });
+    }
 
+    /** Tóm tắt đơn trước khi lưu. */
+    private void hoiXacNhan() {
         String tenKhach = KiemTra.chu(tilTenKhach);
         String sdt = KiemTra.chu(tilSdtKhach);
         long tongTien = FormatUtils.tinhTongTien(sanDaChon.getGiaThue(), gioBatDau, gioKetThuc);
@@ -446,18 +473,25 @@ public class DatSanActivity extends BaseActivity {
         don.setGioKetThuc(gioKetThuc);
         don.setDonGia(sanDaChon.getGiaThue());
 
-        long donId = datSanDAO.taoDon(don);
-        if (donId == -1) {
-            thongBaoNhe("Đặt sân thất bại (có thể vừa bị trùng lịch)");
-            capNhatLichDaDat();
-            return;
-        }
-        thongBao("Đặt sân thành công!");
+        View btn = findViewById(R.id.btnXacNhanDat);
+        btn.setEnabled(false);
+        ChayNen.chay(this, () -> datSanDAO.taoDon(don), donId -> {
+            btn.setEnabled(true);
+            if (donId == -1) {
+                thongBaoNhe("Đặt sân thất bại (có thể vừa bị trùng lịch)");
+                capNhatLichDaDat();
+                return;
+            }
+            thongBao("Đặt sân thành công!");
 
-        // ===== TÍCH HỢP: sang Phân hệ 3 xem đơn vừa tạo =====
-        Intent i = new Intent(this, ChiTietDonActivity.class);
-        i.putExtra(Constants.EXTRA_DON_ID, donId);
-        startActivity(i);
-        finish();
+            // ===== TÍCH HỢP: sang Phân hệ 3 xem đơn vừa tạo =====
+            Intent i = new Intent(this, ChiTietDonActivity.class);
+            i.putExtra(Constants.EXTRA_DON_ID, donId);
+            startActivity(i);
+            finish();
+        }, loi -> {
+            btn.setEnabled(true);
+            thongBao(loi);
+        });
     }
 }

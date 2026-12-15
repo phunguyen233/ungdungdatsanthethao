@@ -1,134 +1,124 @@
 package com.example.datsanthethao.data;
 
-import android.content.ContentValues;
 import android.content.Context;
-import android.database.Cursor;
-import android.database.sqlite.SQLiteConstraintException;
 
-import com.example.datsanthethao.common.Constants;
-import com.example.datsanthethao.common.FormatUtils;
-import com.example.datsanthethao.common.MatKhauUtils;
+import com.example.datsanthethao.common.PhienDangNhap;
+import com.example.datsanthethao.data.ApiClient.ApiException;
 import com.example.datsanthethao.model.TaiKhoan;
 
-import static com.example.datsanthethao.data.DatabaseHelper.*;
+import org.json.JSONException;
+import org.json.JSONObject;
 
-/** Đăng ký, đăng nhập, đổi mật khẩu, cập nhật thông tin tài khoản. */
+/**
+ * Đăng ký, đăng nhập, đổi mật khẩu, cập nhật thông tin tài khoản (gọi API).
+ * Mật khẩu được máy chủ băm (bcrypt), app không lưu mật khẩu.
+ * Có gọi mạng => chỉ gọi trong ChayNen.chay(...).
+ */
 public class TaiKhoanDAO {
 
-    // Kết quả đăng ký
+    // Kết quả đăng ký / cập nhật
     public static final int DK_THANH_CONG = 0;
     public static final int DK_TRUNG_SDT = 1;
     public static final int DK_TRUNG_EMAIL = 2;
     public static final int DK_LOI = 3;
 
-    private final DatabaseHelper dbHelper;
+    private final Context context;
+    private final ApiClient api;
 
     public TaiKhoanDAO(Context context) {
-        dbHelper = DatabaseHelper.getInstance(context);
+        this.context = context.getApplicationContext();
+        api = new ApiClient(context);
     }
 
     /**
-     * Đăng nhập bằng SĐT hoặc email.
+     * Đăng nhập bằng SĐT hoặc email. Thành công thì tự lưu phiên đăng nhập.
      * @return tài khoản nếu đúng, null nếu sai tài khoản hoặc mật khẩu.
      */
-    public TaiKhoan dangNhap(String sdtHoacEmail, String matKhau) {
-        String k = sdtHoacEmail.trim();
-        try (Cursor c = dbHelper.getReadableDatabase().query(TB_TAI_KHOAN, null,
-                TK_SDT + " = ? OR " + TK_EMAIL + " = ?", new String[]{k, k},
-                null, null, null, "1")) {
-            if (!c.moveToFirst()) return null;
-            String muoi = c.getString(c.getColumnIndexOrThrow(TK_MUOI));
-            String bam = c.getString(c.getColumnIndexOrThrow(TK_MAT_KHAU));
-            return MatKhauUtils.khop(matKhau, muoi, bam) ? docTaiKhoan(c) : null;
+    public TaiKhoan dangNhap(String sdtHoacEmail, String matKhau) throws ApiException {
+        try {
+            JSONObject kq = api.post("/auth/dang-nhap", new JSONObject()
+                    .put("taiKhoan", sdtHoacEmail.trim()).put("matKhau", matKhau));
+            return luuPhien(kq);
+        } catch (JSONException e) {
+            throw new ApiException(0, "du_lieu_khong_hop_le");
+        } catch (ApiException e) {
+            if (e.status == 401) return null;
+            throw e;
         }
     }
 
-    /** Mỗi tài khoản đăng ký là 1 chủ sân, bắt đầu với dữ liệu trống. @return DK_* */
-    public int dangKy(String hoTen, String sdt, String email, String matKhau) {
-        if (tonTai(TK_SDT, sdt)) return DK_TRUNG_SDT;
-        if (tonTai(TK_EMAIL, email)) return DK_TRUNG_EMAIL;
-        String muoi = MatKhauUtils.taoMuoi();
-        ContentValues v = new ContentValues();
-        v.put(TK_HO_TEN, hoTen);
-        v.put(TK_SDT, sdt);
-        v.put(TK_EMAIL, email);
-        v.put(TK_MAT_KHAU, MatKhauUtils.bam(matKhau, muoi));
-        v.put(TK_MUOI, muoi);
-        v.put(TK_VAI_TRO, Constants.VAI_TRO_QUAN_LY);
-        v.put(TK_NGAY_TAO, FormatUtils.thoiDiemHienTai());
-        return dbHelper.getWritableDatabase().insert(TB_TAI_KHOAN, null, v) == -1 ? DK_LOI : DK_THANH_CONG;
-    }
-
-    public TaiKhoan layTheoId(long id) {
-        try (Cursor c = dbHelper.getReadableDatabase().query(TB_TAI_KHOAN, null,
-                TK_ID + " = ?", new String[]{String.valueOf(id)}, null, null, null)) {
-            return c.moveToFirst() ? docTaiKhoan(c) : null;
+    /** Mỗi tài khoản đăng ký là 1 chủ sân, bắt đầu với dữ liệu trống. Thành công thì tự đăng nhập. @return DK_* */
+    public int dangKy(String hoTen, String sdt, String email, String matKhau) throws ApiException {
+        try {
+            JSONObject kq = api.post("/auth/dang-ky", new JSONObject()
+                    .put("hoTen", hoTen).put("sdt", sdt).put("email", email).put("matKhau", matKhau));
+            luuPhien(kq);
+            return DK_THANH_CONG;
+        } catch (JSONException e) {
+            throw new ApiException(0, "du_lieu_khong_hop_le");
+        } catch (ApiException e) {
+            if ("trung_sdt".equals(e.loi)) return DK_TRUNG_SDT;
+            if ("trung_email".equals(e.loi)) return DK_TRUNG_EMAIL;
+            if (e.status == 400) return DK_LOI;
+            throw e;
         }
     }
 
-    /** @return false nếu mật khẩu cũ sai. */
-    public boolean doiMatKhau(long id, String matKhauCu, String matKhauMoi) {
-        try (Cursor c = dbHelper.getReadableDatabase().query(TB_TAI_KHOAN,
-                new String[]{TK_MUOI, TK_MAT_KHAU}, TK_ID + " = ?",
-                new String[]{String.valueOf(id)}, null, null, null)) {
-            if (!c.moveToFirst() || !MatKhauUtils.khop(matKhauCu, c.getString(0), c.getString(1))) {
-                return false;
-            }
+    /** Tài khoản đang đăng nhập (lấy mới từ máy chủ). */
+    public TaiKhoan layToi() throws ApiException {
+        TaiKhoan t = TaiKhoan.tuJson(api.get("/toi"));
+        PhienDangNhap.capNhatTaiKhoan(context, t);
+        return t;
+    }
+
+    /** Đổi mật khẩu của tài khoản đang đăng nhập. @return false nếu mật khẩu cũ sai. */
+    public boolean doiMatKhau(String matKhauCu, String matKhauMoi) throws ApiException {
+        try {
+            api.put("/toi/mat-khau", new JSONObject().put("matKhauCu", matKhauCu).put("matKhauMoi", matKhauMoi));
+            return true;
+        } catch (JSONException e) {
+            throw new ApiException(0, "du_lieu_khong_hop_le");
+        } catch (ApiException e) {
+            if (e.status == 400) return false;
+            throw e;
         }
-        return datMatKhau(TK_ID + " = ?", new String[]{String.valueOf(id)}, matKhauMoi);
     }
 
     /**
      * Quên mật khẩu: xác minh bằng cặp SĐT + email đã đăng ký rồi đặt mật khẩu mới.
      * @return false nếu không có tài khoản nào khớp cả SĐT và email.
      */
-    public boolean datLaiMatKhau(String sdt, String email, String matKhauMoi) {
-        return datMatKhau(TK_SDT + " = ? AND " + TK_EMAIL + " = ?",
-                new String[]{sdt.trim(), email.trim()}, matKhauMoi);
-    }
-
-    /** @return DK_THANH_CONG, DK_TRUNG_EMAIL hoặc DK_LOI */
-    public int capNhatThongTin(long id, String hoTen, String email) {
-        try (Cursor c = dbHelper.getReadableDatabase().query(TB_TAI_KHOAN, new String[]{TK_ID},
-                TK_EMAIL + " = ? AND " + TK_ID + " != ?", new String[]{email, String.valueOf(id)},
-                null, null, null)) {
-            if (c.moveToFirst()) return DK_TRUNG_EMAIL;
-        }
-        ContentValues v = new ContentValues();
-        v.put(TK_HO_TEN, hoTen);
-        v.put(TK_EMAIL, email);
+    public boolean datLaiMatKhau(String sdt, String email, String matKhauMoi) throws ApiException {
         try {
-            return dbHelper.getWritableDatabase().update(TB_TAI_KHOAN, v,
-                    TK_ID + " = ?", new String[]{String.valueOf(id)}) > 0 ? DK_THANH_CONG : DK_LOI;
-        } catch (SQLiteConstraintException e) {
-            return DK_TRUNG_EMAIL;
+            api.post("/auth/dat-lai-mat-khau", new JSONObject()
+                    .put("sdt", sdt.trim()).put("email", email.trim()).put("matKhauMoi", matKhauMoi));
+            return true;
+        } catch (JSONException e) {
+            throw new ApiException(0, "du_lieu_khong_hop_le");
+        } catch (ApiException e) {
+            if (e.status == 404 || e.status == 400) return false;
+            throw e;
         }
     }
 
-    // ===== nội bộ =====
-    private boolean datMatKhau(String where, String[] args, String matKhauMoi) {
-        String muoi = MatKhauUtils.taoMuoi();
-        ContentValues v = new ContentValues();
-        v.put(TK_MUOI, muoi);
-        v.put(TK_MAT_KHAU, MatKhauUtils.bam(matKhauMoi, muoi));
-        return dbHelper.getWritableDatabase().update(TB_TAI_KHOAN, v, where, args) > 0;
-    }
-
-    private boolean tonTai(String cot, String giaTri) {
-        try (Cursor c = dbHelper.getReadableDatabase().query(TB_TAI_KHOAN, new String[]{TK_ID},
-                cot + " = ?", new String[]{giaTri}, null, null, null, "1")) {
-            return c.moveToFirst();
+    /** Sửa họ tên + email của tài khoản đang đăng nhập. @return DK_THANH_CONG, DK_TRUNG_EMAIL hoặc DK_LOI */
+    public int capNhatThongTin(String hoTen, String email) throws ApiException {
+        try {
+            TaiKhoan t = TaiKhoan.tuJson(api.put("/toi", new JSONObject().put("hoTen", hoTen).put("email", email)));
+            PhienDangNhap.capNhatTaiKhoan(context, t);
+            return DK_THANH_CONG;
+        } catch (JSONException e) {
+            throw new ApiException(0, "du_lieu_khong_hop_le");
+        } catch (ApiException e) {
+            if (e.status == 409) return DK_TRUNG_EMAIL;
+            if (e.status == 400 || e.status == 404) return DK_LOI;
+            throw e;
         }
     }
 
-    private static TaiKhoan docTaiKhoan(Cursor c) {
-        TaiKhoan t = new TaiKhoan();
-        t.setId(c.getLong(c.getColumnIndexOrThrow(TK_ID)));
-        t.setHoTen(c.getString(c.getColumnIndexOrThrow(TK_HO_TEN)));
-        t.setSdt(c.getString(c.getColumnIndexOrThrow(TK_SDT)));
-        t.setEmail(c.getString(c.getColumnIndexOrThrow(TK_EMAIL)));
-        t.setVaiTro(c.getString(c.getColumnIndexOrThrow(TK_VAI_TRO)));
-        t.setNgayTao(c.getString(c.getColumnIndexOrThrow(TK_NGAY_TAO)));
+    private TaiKhoan luuPhien(JSONObject kq) {
+        TaiKhoan t = TaiKhoan.tuJson(kq.optJSONObject("taiKhoan"));
+        PhienDangNhap.luu(context, kq.optString("token"), t);
         return t;
     }
 }

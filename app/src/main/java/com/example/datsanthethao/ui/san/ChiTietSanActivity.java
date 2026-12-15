@@ -13,6 +13,7 @@ import androidx.core.graphics.ColorUtils;
 
 import com.example.datsanthethao.R;
 import com.example.datsanthethao.common.BaseActivity;
+import com.example.datsanthethao.common.ChayNen;
 import com.example.datsanthethao.common.Constants;
 import com.example.datsanthethao.common.FormatUtils;
 import com.example.datsanthethao.common.UiUtils;
@@ -82,11 +83,20 @@ public class ChiTietSanActivity extends BaseActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        San san = sanDAO.layTheoId(sanId);
-        if (san == null) {
-            finish();
-            return;
-        }
+        String homNay = FormatUtils.homNay();
+        ChayNen.chay(this, () -> new Object[]{sanDAO.layTheoId(sanId), new DatSanDAO(this).layLichDaDat(sanId, homNay)},
+                kq -> {
+                    if (kq[0] == null) {
+                        finish();
+                        return;
+                    }
+                    @SuppressWarnings("unchecked")
+                    List<DonDat> lich = (List<DonDat>) kq[1];
+                    hienSan((San) kq[0], lich);
+                });
+    }
+
+    private void hienSan(San san, List<DonDat> lichHomNay) {
 
         tvTenSan.setText(san.getTenSan());
         tvLoaiSan.setText(san.getLoaiSan());
@@ -112,13 +122,12 @@ public class ChiTietSanActivity extends BaseActivity {
         boolean dangHoatDong = Constants.SAN_HOAT_DONG.equals(san.getTrangThai());
         btnDatSanNay.setVisibility(dangHoatDong ? View.VISIBLE : View.GONE);
 
-        hienLichHomNay();
+        hienLichHomNay(lichHomNay);
     }
 
     /** Các khung giờ đã có người đặt hôm nay (đơn chưa huỷ). */
-    private void hienLichHomNay() {
+    private void hienLichHomNay(List<DonDat> lich) {
         nhomLichHomNay.removeAllViews();
-        List<DonDat> lich = new DatSanDAO(this).layLichDaDat(sanId, FormatUtils.homNay());
         for (DonDat d : lich) {
             Chip chip = new Chip(this);
             chip.setText(d.getGioBatDau() + " – " + d.getGioKetThuc());
@@ -142,13 +151,14 @@ public class ChiTietSanActivity extends BaseActivity {
                 .setMessage("Bạn có chắc chắn muốn xoá sân này không?\n\n"
                         + "Nếu sân đã có đơn đặt, sân sẽ được chuyển sang \"Ngừng hoạt động\" để giữ lịch sử đơn.")
                 .setPositiveButton("Xoá", (dialog, which) -> {
-                    int kq = sanDAO.xoa(sanId);
-                    if (kq == SanDAO.XOA_HAN) {
-                        thongBao("Đã xoá sân");
-                    } else if (kq == SanDAO.XOA_MEM) {
-                        thongBao("Sân đã có đơn đặt nên được chuyển sang Ngừng hoạt động");
-                    }
-                    finish();
+                    ChayNen.chay(this, () -> sanDAO.xoa(sanId), kq -> {
+                        if (kq == SanDAO.XOA_HAN) {
+                            thongBao("Đã xoá sân");
+                        } else if (kq == SanDAO.XOA_MEM) {
+                            thongBao("Sân đã có đơn đặt nên được chuyển sang Ngừng hoạt động");
+                        }
+                        finish();
+                    });
                 })
                 .setNegativeButton("Huỷ", null)
                 .show();

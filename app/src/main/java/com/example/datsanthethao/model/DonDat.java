@@ -1,5 +1,8 @@
 package com.example.datsanthethao.model;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import com.example.datsanthethao.common.FormatUtils;
 
 /** Một đơn đặt sân – ánh xạ bảng "don_dat". */
@@ -67,5 +70,42 @@ public class DonDat {
     /** Số phút thuê. */
     public int getSoPhut() {
         return FormatUtils.soPhut(gioBatDau, gioKetThuc);
+    }
+
+    /** Đọc từ JSON máy chủ trả về. */
+    public static DonDat tuJson(JSONObject o) {
+        DonDat d = new DonDat();
+        d.id = o.optLong("id");
+        d.sanId = o.optLong("sanId");
+        d.tenSan = chuoi(o, "tenSan");
+        d.loaiSan = chuoi(o, "loaiSan");
+        d.tenKhach = chuoi(o, "tenKhach");
+        d.sdtKhach = chuoi(o, "sdtKhach");
+        d.ghiChu = chuoi(o, "ghiChu");
+        d.ngayDat = chuoi(o, "ngayDat");
+        d.gioBatDau = chuoi(o, "gioBatDau");
+        d.gioKetThuc = chuoi(o, "gioKetThuc");
+        d.donGia = o.optLong("donGia");
+        d.tongTien = o.optLong("tongTien");
+        d.trangThai = chuoi(o, "trangThai");
+        d.ngayTao = chuoi(o, "ngayTao");
+        return d;
+    }
+
+    /** JSON gửi lên máy chủ khi tạo đơn (máy chủ tự tính tổng tiền và trạng thái). */
+    public JSONObject sangJson() throws JSONException {
+        return new JSONObject()
+                .put("sanId", sanId)
+                .put("tenKhach", tenKhach)
+                .put("sdtKhach", sdtKhach)
+                .put("ghiChu", ghiChu == null ? "" : ghiChu)
+                .put("ngayDat", ngayDat)
+                .put("gioBatDau", gioBatDau)
+                .put("gioKetThuc", gioKetThuc)
+                .put("donGia", donGia);
+    }
+
+    private static String chuoi(JSONObject o, String k) {
+        return o.isNull(k) ? null : o.optString(k);
     }
 }

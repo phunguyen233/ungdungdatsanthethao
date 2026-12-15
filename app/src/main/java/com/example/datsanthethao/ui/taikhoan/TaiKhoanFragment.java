@@ -16,6 +16,7 @@ import androidx.appcompat.app.AlertDialog;
 
 import com.example.datsanthethao.R;
 import com.example.datsanthethao.common.BaseFragment;
+import com.example.datsanthethao.common.ChayNen;
 import com.example.datsanthethao.common.Constants;
 import com.example.datsanthethao.common.FormatUtils;
 import com.example.datsanthethao.common.KiemTra;
@@ -127,14 +128,20 @@ public class TaiKhoanFragment extends BaseFragment {
                 KiemTra.baoLoi(tilEmail, "Email không hợp lệ");
                 return;
             }
-            int kq = taiKhoanDAO.capNhatThongTin(taiKhoan.getId(), hoTen, email);
-            if (kq == TaiKhoanDAO.DK_TRUNG_EMAIL) {
-                KiemTra.baoLoi(tilEmail, "Email đã được tài khoản khác sử dụng");
-                return;
-            }
-            dialog.dismiss();
-            thongBao(kq == TaiKhoanDAO.DK_THANH_CONG ? "Đã cập nhật thông tin" : "Cập nhật thất bại");
-            lamMoi();
+            b.setEnabled(false);
+            ChayNen.chay(this, () -> taiKhoanDAO.capNhatThongTin(hoTen, email), kq -> {
+                b.setEnabled(true);
+                if (kq == TaiKhoanDAO.DK_TRUNG_EMAIL) {
+                    KiemTra.baoLoi(tilEmail, "Email đã được tài khoản khác sử dụng");
+                    return;
+                }
+                dialog.dismiss();
+                thongBao(kq == TaiKhoanDAO.DK_THANH_CONG ? "Đã cập nhật thông tin" : "Cập nhật thất bại");
+                lamMoi();
+            }, loi -> {
+                b.setEnabled(true);
+                thongBao(loi);
+            });
         }));
         dialog.show();
     }
@@ -164,11 +171,20 @@ public class TaiKhoanFragment extends BaseFragment {
                 KiemTra.baoLoi(tilMoi, "Mật khẩu mới phải khác mật khẩu hiện tại");
             } else if (!moi.equals(nhapLai)) {
                 KiemTra.baoLoi(tilNhapLai, "Mật khẩu nhập lại không khớp");
-            } else if (!taiKhoanDAO.doiMatKhau(taiKhoan.getId(), cu, moi)) {
-                KiemTra.baoLoi(tilCu, "Mật khẩu hiện tại không đúng");
             } else {
-                dialog.dismiss();
-                thongBao("Đã đổi mật khẩu");
+                b.setEnabled(false);
+                ChayNen.chay(this, () -> taiKhoanDAO.doiMatKhau(cu, moi), ok -> {
+                    b.setEnabled(true);
+                    if (!ok) {
+                        KiemTra.baoLoi(tilCu, "Mật khẩu hiện tại không đúng");
+                        return;
+                    }
+                    dialog.dismiss();
+                    thongBao("Đã đổi mật khẩu");
+                }, loi -> {
+                    b.setEnabled(true);
+                    thongBao(loi);
+                });
             }
         }));
         dialog.show();

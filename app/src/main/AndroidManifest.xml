@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Gọi API trên Render (dữ liệu online ở Supabase) -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- FILE CHUNG – do Người 3 (tích hợp) giữ. Ai thêm màn hình mới thì báo Người 3. -->
     <application
         android:allowBackup="true"

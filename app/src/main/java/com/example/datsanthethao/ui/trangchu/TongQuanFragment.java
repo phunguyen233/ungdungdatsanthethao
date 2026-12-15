@@ -14,6 +14,7 @@ import androidx.annotation.Nullable;
 
 import com.example.datsanthethao.R;
 import com.example.datsanthethao.common.BaseFragment;
+import com.example.datsanthethao.common.ChayNen;
 import com.example.datsanthethao.common.Constants;
 import com.example.datsanthethao.common.FormatUtils;
 import com.example.datsanthethao.common.PhienDangNhap;
@@ -130,27 +131,52 @@ public class TongQuanFragment extends BaseFragment {
         String homNay = FormatUtils.homNay();
         Calendar c = Calendar.getInstance();
         String dauThang = FormatUtils.taoNgayDb(c.get(Calendar.YEAR), c.get(Calendar.MONTH), 1);
-        tvDoanhThuHomNay.setText(FormatUtils.tien(donDatDAO.thongKe(homNay, homNay).doanhThu));
-        tvDoanhThuThang.setText("Tháng này: " + FormatUtils.tien(donDatDAO.thongKe(dauThang, homNay).doanhThu));
 
-        List<San> dsSan = sanDAO.layTatCa();
-        tvSoSan.setText(String.valueOf(sanDAO.layDangHoatDong().size()));
-        tvDonHomNay.setText(String.valueOf(donDatDAO.demDonTrongNgay(homNay)));
-        int choXacNhan = donDatDAO.demDonChoXacNhan();
-        tvDonChoXacNhan.setText(String.valueOf(choXacNhan));
-        tvHuyHieu.setVisibility(choXacNhan > 0 ? View.VISIBLE : View.GONE);
-        tvHuyHieu.setText(choXacNhan > 9 ? "9+" : String.valueOf(choXacNhan));
+        // Lấy hết số liệu ở luồng nền (gọi máy chủ), xong mới vẽ lên màn hình
+        ChayNen.chay(this, () -> {
+            DuLieu d = new DuLieu();
+            d.doanhThuHomNay = donDatDAO.thongKe(homNay, homNay).doanhThu;
+            d.doanhThuThang = donDatDAO.thongKe(dauThang, homNay).doanhThu;
+            d.dsSan = sanDAO.layTatCa();
+            d.donHomNay = donDatDAO.demDonTrongNgay(homNay);
+            d.choXacNhan = donDatDAO.demDonChoXacNhan();
+            d.lichHomNay = donDatDAO.timKiem(null, null, homNay);
+            return d;
+        }, this::hienDuLieu);
+    }
 
-        hienLichHomNay(homNay);
-        hienDanhSachSan(dsSan);
+    /** Số liệu Dashboard lấy từ máy chủ. */
+    private static class DuLieu {
+        long doanhThuHomNay, doanhThuThang;
+        int donHomNay, choXacNhan;
+        List<San> dsSan;
+        List<DonDat> lichHomNay;
+    }
+
+    private void hienDuLieu(DuLieu d) {
+        tvDoanhThuHomNay.setText(FormatUtils.tien(d.doanhThuHomNay));
+        tvDoanhThuThang.setText("Tháng này: " + FormatUtils.tien(d.doanhThuThang));
+
+        int soSanHoatDong = 0;
+        for (San s : d.dsSan) {
+            if (Constants.SAN_HOAT_DONG.equals(s.getTrangThai())) soSanHoatDong++;
+        }
+        tvSoSan.setText(String.valueOf(soSanHoatDong));
+        tvDonHomNay.setText(String.valueOf(d.donHomNay));
+        tvDonChoXacNhan.setText(String.valueOf(d.choXacNhan));
+        tvHuyHieu.setVisibility(d.choXacNhan > 0 ? View.VISIBLE : View.GONE);
+        tvHuyHieu.setText(d.choXacNhan > 9 ? "9+" : String.valueOf(d.choXacNhan));
+
+        hienLichHomNay(d.lichHomNay);
+        hienDanhSachSan(d.dsSan);
     }
 
     /** Các đơn chưa huỷ của hôm nay, sắp theo giờ bắt đầu. */
-    private void hienLichHomNay(String homNay) {
+    private void hienLichHomNay(List<DonDat> dsDon) {
         dsLichHomNay.removeAllViews();
         LayoutInflater inf = getLayoutInflater();
         int dem = 0;
-        for (DonDat d : donDatDAO.timKiem(null, null, homNay)) {
+        for (DonDat d : dsDon) {
             if (Constants.DON_DA_HUY.equals(d.getTrangThai())) continue;
             if (dem++ >= SO_LICH_TOI_DA) break;
 

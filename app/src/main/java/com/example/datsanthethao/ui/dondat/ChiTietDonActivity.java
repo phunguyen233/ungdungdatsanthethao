@@ -12,6 +12,7 @@ import android.widget.TextView;
 
 import com.example.datsanthethao.R;
 import com.example.datsanthethao.common.BaseActivity;
+import com.example.datsanthethao.common.ChayNen;
 import com.example.datsanthethao.common.Constants;
 import com.example.datsanthethao.common.FormatUtils;
 import com.example.datsanthethao.common.UiUtils;
@@ -74,12 +75,18 @@ public class ChiTietDonActivity extends BaseActivity {
     }
 
     private void hienThi() {
-        don = donDatDAO.layTheoId(donId);
-        if (don == null) {
-            thongBao("Không tìm thấy đơn");
-            finish();
-            return;
-        }
+        ChayNen.chay(this, () -> donDatDAO.layTheoId(donId), d -> {
+            if (d == null) {
+                thongBao("Không tìm thấy đơn");
+                finish();
+                return;
+            }
+            don = d;
+            veDon();
+        });
+    }
+
+    private void veDon() {
         String tt = don.getTrangThai();
         tvMaDon.setText("Đơn #" + don.getId());
         DonDatAdapter.ganNhanTrangThai(tvTrangThai, tt);
@@ -160,12 +167,16 @@ public class ChiTietDonActivity extends BaseActivity {
     }
 
     private void doiTrangThai(String trangThaiMoi) {
-        if (donDatDAO.capNhatTrangThai(donId, trangThaiMoi)) {
-            thongBaoNhe("Đã cập nhật: " + Constants.tenTrangThaiDon(trangThaiMoi));
-        } else {
-            thongBaoNhe("Không thể chuyển sang trạng thái này");
-        }
-        hienThi();
+        thanhHanhDong.setEnabled(false);
+        ChayNen.chay(this, () -> donDatDAO.capNhatTrangThai(donId, trangThaiMoi), ok -> {
+            thanhHanhDong.setEnabled(true);
+            if (ok) {
+                thongBaoNhe("Đã cập nhật: " + Constants.tenTrangThaiDon(trangThaiMoi));
+            } else {
+                thongBaoNhe("Không thể chuyển sang trạng thái này");
+            }
+            hienThi();
+        });
     }
 
     private void xacNhanHoanThanh() {

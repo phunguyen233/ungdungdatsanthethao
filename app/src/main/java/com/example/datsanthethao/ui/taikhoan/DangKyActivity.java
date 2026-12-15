@@ -11,11 +11,10 @@ import androidx.core.graphics.Insets;
 
 import com.example.datsanthethao.R;
 import com.example.datsanthethao.common.BaseActivity;
+import com.example.datsanthethao.common.ChayNen;
 import com.example.datsanthethao.common.Constants;
 import com.example.datsanthethao.common.KiemTra;
-import com.example.datsanthethao.common.PhienDangNhap;
 import com.example.datsanthethao.data.TaiKhoanDAO;
-import com.example.datsanthethao.model.TaiKhoan;
 import com.example.datsanthethao.ui.trangchu.MainActivity;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -103,26 +102,31 @@ public class DangKyActivity extends BaseActivity {
         }
 
         TaiKhoanDAO dao = new TaiKhoanDAO(this);
-        int kq = dao.dangKy(hoTen, sdt, email, matKhau);
-        if (kq == TaiKhoanDAO.DK_TRUNG_SDT) {
-            KiemTra.baoLoi(tilSdt, "Số điện thoại đã được đăng ký");
-            return;
-        }
-        if (kq == TaiKhoanDAO.DK_TRUNG_EMAIL) {
-            KiemTra.baoLoi(tilEmail, "Email đã được đăng ký");
-            return;
-        }
-        if (kq != TaiKhoanDAO.DK_THANH_CONG) {
-            thongBaoNhe("Đăng ký thất bại, vui lòng thử lại");
-            return;
-        }
-
-        TaiKhoan tk = dao.dangNhap(sdt, matKhau);
-        if (tk != null) PhienDangNhap.luu(this, tk.getId());
-        thongBao("Đăng ký thành công. Chào mừng " + hoTen + "!");
-        Intent i = new Intent(this, MainActivity.class);
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(i);
-        finish();
+        View btn = findViewById(R.id.btnDangKy);
+        btn.setEnabled(false);
+        ChayNen.chay(this, () -> dao.dangKy(hoTen, sdt, email, matKhau), kq -> {
+            btn.setEnabled(true);
+            if (kq == TaiKhoanDAO.DK_TRUNG_SDT) {
+                KiemTra.baoLoi(tilSdt, "Số điện thoại đã được đăng ký");
+                return;
+            }
+            if (kq == TaiKhoanDAO.DK_TRUNG_EMAIL) {
+                KiemTra.baoLoi(tilEmail, "Email đã được đăng ký");
+                return;
+            }
+            if (kq != TaiKhoanDAO.DK_THANH_CONG) {
+                thongBaoNhe("Đăng ký thất bại, vui lòng thử lại");
+                return;
+            }
+            // Đăng ký thành công thì TaiKhoanDAO đã tự đăng nhập (lưu token)
+            thongBao("Đăng ký thành công. Chào mừng " + hoTen + "!");
+            Intent i = new Intent(this, MainActivity.class);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(i);
+            finish();
+        }, loi -> {
+            btn.setEnabled(true);
+            thongBao(loi);
+        });
     }
 }

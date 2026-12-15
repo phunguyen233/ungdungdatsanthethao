@@ -15,6 +15,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.datsanthethao.R;
 import com.example.datsanthethao.common.BaseFragment;
+import com.example.datsanthethao.common.ChayNen;
 import com.example.datsanthethao.common.Constants;
 import com.example.datsanthethao.common.OTimKiem;
 import com.example.datsanthethao.common.UiUtils;
@@ -38,6 +39,8 @@ public class DanhSachSanFragment extends BaseFragment {
     private SanDAO sanDAO;
     /** null = tất cả loại */
     private String loaiDangLoc = null;
+    /** Đánh số lần tải: gõ tìm kiếm liên tục thì chỉ hiện kết quả của lần gõ cuối. */
+    private int lanTai = 0;
 
     @Nullable
     @Override
@@ -96,9 +99,18 @@ public class DanhSachSanFragment extends BaseFragment {
     private void taiDanhSach() {
         if (rvSan == null) return;
         String tuKhoa = edtTimKiem.getText().toString().trim();
-        List<San> ds = sanDAO.timKiem(tuKhoa, loaiDangLoc);
+        String loai = loaiDangLoc;
+        int lan = ++lanTai;
+        ChayNen.chay(this, () -> new Object[]{sanDAO.timKiem(tuKhoa, loai), sanDAO.demSoSan()}, kq -> {
+            if (lan != lanTai) return; // đã có lần tải mới hơn
+            @SuppressWarnings("unchecked")
+            List<San> ds = (List<San>) kq[0];
+            hienDanhSach(ds, (int) kq[1], tuKhoa, loai);
+        });
+    }
 
-        tvDemSan.setText(sanDAO.demSoSan() + " sân đang quản lý"
+    private void hienDanhSach(List<San> ds, int soSan, String tuKhoa, String loaiDangLoc) {
+        tvDemSan.setText(soSan + " sân đang quản lý"
                 + (tuKhoa.isEmpty() && loaiDangLoc == null ? "" : " · tìm thấy " + ds.size()));
 
         rvSan.setAdapter(new SanAdapter(requireContext(), ds, san -> {

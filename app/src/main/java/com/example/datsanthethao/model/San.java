@@ -1,5 +1,8 @@
 package com.example.datsanthethao.model;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
 /** Một sân thể thao – ánh xạ bảng "san". */
 public class San {
     private long id;
@@ -51,5 +54,34 @@ public class San {
     @Override
     public String toString() {
         return tenSan + " (" + loaiSan + ")";
+    }
+
+    /** Đọc từ JSON máy chủ trả về. */
+    public static San tuJson(JSONObject o) {
+        San s = new San();
+        s.id = o.optLong("id");
+        s.tenSan = chuoi(o, "tenSan");
+        s.loaiSan = chuoi(o, "loaiSan");
+        s.giaThue = o.optLong("giaThue");
+        s.diaChi = chuoi(o, "diaChi");
+        s.moTa = chuoi(o, "moTa");
+        s.trangThai = chuoi(o, "trangThai");
+        s.ngayTao = chuoi(o, "ngayTao");
+        return s;
+    }
+
+    /** JSON gửi lên máy chủ khi thêm / sửa sân. */
+    public JSONObject sangJson() throws JSONException {
+        return new JSONObject()
+                .put("tenSan", tenSan)
+                .put("loaiSan", loaiSan)
+                .put("giaThue", giaThue)
+                .put("diaChi", diaChi == null ? "" : diaChi)
+                .put("moTa", moTa == null ? "" : moTa)
+                .put("trangThai", trangThai == null ? "hoat_dong" : trangThai);
+    }
+
+    private static String chuoi(JSONObject o, String k) {
+        return o.isNull(k) ? null : o.optString(k);
     }
 }

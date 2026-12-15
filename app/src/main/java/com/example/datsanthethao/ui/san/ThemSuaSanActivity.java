@@ -5,6 +5,7 @@ import android.view.View;
 
 import com.example.datsanthethao.R;
 import com.example.datsanthethao.common.BaseActivity;
+import com.example.datsanthethao.common.ChayNen;
 import com.example.datsanthethao.common.Constants;
 import com.example.datsanthethao.common.KiemTra;
 import com.example.datsanthethao.data.SanDAO;
@@ -52,18 +53,25 @@ public class ThemSuaSanActivity extends BaseActivity {
         nhomLoaiSan.check(idChipLoai[0]);
         nhomTrangThai.check(R.id.btnHoatDong);
 
+        View btnLuu = findViewById(R.id.btnLuu);
+        btnLuu.setOnClickListener(v -> luuSan());
         long sanId = getIntent().getLongExtra(Constants.EXTRA_SAN_ID, -1);
         if (sanId != -1) {
-            sanDangSua = sanDAO.layTheoId(sanId);
             datTieuDe("Sửa thông tin sân", true);
-            if (sanDangSua != null) {
-                doDuLieuLenForm(sanDangSua);
-            }
+            btnLuu.setEnabled(false); // chờ tải xong sân cần sửa
+            ChayNen.chay(this, () -> sanDAO.layTheoId(sanId), san -> {
+                if (san == null) {
+                    thongBao("Không tìm thấy sân");
+                    finish();
+                    return;
+                }
+                sanDangSua = san;
+                doDuLieuLenForm(san);
+                btnLuu.setEnabled(true);
+            });
         } else {
             datTieuDe("Thêm sân mới", true);
         }
-
-        findViewById(R.id.btnLuu).setOnClickListener(v -> luuSan());
     }
 
     private void doDuLieuLenForm(San san) {
@@ -104,17 +112,6 @@ public class ThemSuaSanActivity extends BaseActivity {
             return;
         }
 
-        // Kiểm tra trùng tên sân
-        List<San> dsTrung = sanDAO.timKiem(ten, null);
-        for (San s : dsTrung) {
-            boolean trungTen = s.getTenSan().equalsIgnoreCase(ten);
-            boolean khacSanDangSua = (sanDangSua == null || s.getId() != sanDangSua.getId());
-            if (trungTen && khacSanDangSua) {
-                KiemTra.baoLoi(tilTenSan, "Tên sân đã tồn tại");
-                return;
-            }
-        }
-
         String loaiSan = Constants.LOAI_SAN[0];
         for (int i = 0; i < idChipLoai.length; i++) {
             if (idChipLoai[i] == nhomLoaiSan.getCheckedChipId()) loaiSan = Constants.LOAI_SAN[i];
@@ -130,13 +127,33 @@ public class ThemSuaSanActivity extends BaseActivity {
         san.setMoTa(moTa);
         san.setTrangThai(trangThai);
 
-        if (sanDangSua == null) {
-            sanDAO.them(san);
-        } else {
-            sanDAO.capNhat(san);
-        }
-
-        thongBao(sanDangSua == null ? "Đã thêm sân mới" : "Đã lưu thay đổi");
-        finish();
+        boolean themMoi = sanDangSua == null;
+        View btnLuu = findViewById(R.id.btnLuu);
+        btnLuu.setEnabled(false);
+        ChayNen.chay(this, () -> {
+            // Kiểm tra trùng tên sân
+            for (San s : sanDAO.timKiem(ten, null)) {
+                boolean trungTen = s.getTenSan().equalsIgnoreCase(ten);
+                boolean khacSanDangSua = themMoi || s.getId() != san.getId();
+                if (trungTen && khacSanDangSua) return false;
+            }
+            if (themMoi) {
+                sanDAO.them(san);
+            } else {
+                sanDAO.capNhat(san);
+            }
+            return true;
+        }, daLuu -> {
+            btnLuu.setEnabled(true);
+            if (!daLuu) {
+                KiemTra.baoLoi(tilTenSan, "Tên sân đã tồn tại");
+                return;
+            }
+            thongBao(themMoi ? "Đã thêm sân mới" : "Đã lưu thay đổi");
+            finish();
+        }, loi -> {
+            btnLuu.setEnabled(true);
+            thongBao(loi);
+        });
     }
 }

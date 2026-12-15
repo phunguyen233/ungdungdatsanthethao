@@ -3,17 +3,21 @@ package com.example.datsanthethao.common;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-import com.example.datsanthethao.data.TaiKhoanDAO;
 import com.example.datsanthethao.model.TaiKhoan;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
 /**
- * Lưu tài khoản đang đăng nhập (SharedPreferences) để mở app lần sau không phải đăng nhập lại.
- * Chỉ lưu id tài khoản, KHÔNG lưu mật khẩu.
+ * Lưu phiên đăng nhập (SharedPreferences) để mở app lần sau không phải đăng nhập lại.
+ * Lưu token máy chủ cấp + bản sao thông tin tài khoản, KHÔNG lưu mật khẩu.
+ * Máy chủ tự biết tài khoản nào đang gọi nhờ token, các DAO không cần gửi id.
  */
 public final class PhienDangNhap {
 
     private static final String TEN_FILE = "phien_dang_nhap";
-    private static final String KEY_ID = "tai_khoan_id";
+    private static final String KEY_TOKEN = "token";
+    private static final String KEY_TAI_KHOAN = "tai_khoan";
 
     private PhienDangNhap() {
     }
@@ -22,26 +26,57 @@ public final class PhienDangNhap {
         return c.getApplicationContext().getSharedPreferences(TEN_FILE, Context.MODE_PRIVATE);
     }
 
-    public static void luu(Context c, long taiKhoanId) {
-        prefs(c).edit().putLong(KEY_ID, taiKhoanId).apply();
+    /** Gọi sau khi đăng nhập / đăng ký thành công. */
+    public static void luu(Context c, String token, TaiKhoan taiKhoan) {
+        prefs(c).edit().putString(KEY_TOKEN, token).putString(KEY_TAI_KHOAN, sangJson(taiKhoan)).apply();
     }
 
-    /** id tài khoản đang đăng nhập (không truy vấn DB); -1 nếu chưa đăng nhập. Các DAO dùng để lọc dữ liệu. */
+    /** Cập nhật bản sao thông tin tài khoản (sau khi sửa họ tên / email). */
+    public static void capNhatTaiKhoan(Context c, TaiKhoan taiKhoan) {
+        prefs(c).edit().putString(KEY_TAI_KHOAN, sangJson(taiKhoan)).apply();
+    }
+
+    public static String layToken(Context c) {
+        return prefs(c).getString(KEY_TOKEN, null);
+    }
+
+    /** id tài khoản đang đăng nhập; -1 nếu chưa đăng nhập. */
     public static long layId(Context c) {
-        return prefs(c).getLong(KEY_ID, -1);
+        TaiKhoan t = layTaiKhoan(c);
+        return t == null ? -1 : t.getId();
     }
 
     public static boolean daDangNhap(Context c) {
-        return layTaiKhoan(c) != null;
+        return layToken(c) != null && layTaiKhoan(c) != null;
     }
 
-    /** Tài khoản đang đăng nhập; null nếu chưa đăng nhập hoặc tài khoản không còn trong DB. */
+    /** Tài khoản đang đăng nhập (đọc từ máy, không gọi mạng); null nếu chưa đăng nhập. */
     public static TaiKhoan layTaiKhoan(Context c) {
-        long id = prefs(c).getLong(KEY_ID, -1);
-        return id == -1 ? null : new TaiKhoanDAO(c).layTheoId(id);
+        String s = prefs(c).getString(KEY_TAI_KHOAN, null);
+        if (s == null) return null;
+        try {
+            return TaiKhoan.tuJson(new JSONObject(s));
+        } catch (JSONException e) {
+            return null;
+        }
     }
 
     public static void dangXuat(Context c) {
-        prefs(c).edit().remove(KEY_ID).apply();
+        prefs(c).edit().remove(KEY_TOKEN).remove(KEY_TAI_KHOAN).apply();
+    }
+
+    private static String sangJson(TaiKhoan t) {
+        try {
+            return new JSONObject()
+                    .put("id", t.getId())
+                    .put("hoTen", t.getHoTen())
+                    .put("sdt", t.getSdt())
+                    .put("email", t.getEmail())
+                    .put("vaiTro", t.getVaiTro())
+                    .put("ngayTao", t.getNgayTao())
+                    .toString();
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }

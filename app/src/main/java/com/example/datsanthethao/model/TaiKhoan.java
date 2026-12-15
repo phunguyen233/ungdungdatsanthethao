@@ -1,5 +1,8 @@
 package com.example.datsanthethao.model;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
 /** Tài khoản nhân viên / quản lý – ánh xạ bảng "tai_khoan". Không chứa mật khẩu. */
 public class TaiKhoan {
     private long id;
@@ -26,4 +29,20 @@ public class TaiKhoan {
 
     public String getNgayTao() { return ngayTao; }
     public void setNgayTao(String ngayTao) { this.ngayTao = ngayTao; }
+
+    /** Đọc từ JSON máy chủ trả về. */
+    public static TaiKhoan tuJson(JSONObject o) {
+        TaiKhoan t = new TaiKhoan();
+        t.id = o.optLong("id");
+        t.hoTen = chuoi(o, "hoTen");
+        t.sdt = chuoi(o, "sdt");
+        t.email = chuoi(o, "email");
+        t.vaiTro = chuoi(o, "vaiTro");
+        t.ngayTao = chuoi(o, "ngayTao");
+        return t;
+    }
+
+    private static String chuoi(JSONObject o, String k) {
+        return o.isNull(k) ? null : o.optString(k);
+    }
 }

@@ -14,6 +14,7 @@ public class ThongKe {
     public static class TheoSan {
         public long sanId;
         public String tenSan;
+        public String loaiSan;
         public int soDon;
         public long doanhThu;
     }

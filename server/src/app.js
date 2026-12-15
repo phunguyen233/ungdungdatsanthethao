@@ -386,11 +386,11 @@ function taoApp() {
        from don_dat d join san s on s.id = d.san_id
        where s.tai_khoan_id = $1 and d.ngay_dat between $2 and $3 group by d.trang_thai`, args);
     const theoSan = await pool.query(
-      `select s.id as "sanId", s.ten_san as "tenSan", count(d.id)::int as "soDon",
+      `select s.id as "sanId", s.ten_san as "tenSan", s.loai_san as "loaiSan", count(d.id)::int as "soDon",
          coalesce(sum(d.tong_tien), 0)::bigint as "doanhThu"
        from don_dat d join san s on s.id = d.san_id
        where s.tai_khoan_id = $1 and d.ngay_dat between $2 and $3 and d.trang_thai <> '${DON_HUY}'
-       group by s.id order by 4 desc`, args);
+       group by s.id order by 5 desc`, args);
 
     const tk = { tongDon: 0, soChoXacNhan: 0, soDaXacNhan: 0, soHoanThanh: 0, soDaHuy: 0, doanhThu: 0 };
     const truong = { cho_xac_nhan: 'soChoXacNhan', da_xac_nhan: 'soDaXacNhan', hoan_thanh: 'soHoanThanh', da_huy: 'soDaHuy' };
