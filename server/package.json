@@ -1,0 +1,20 @@
+{
+  "name": "datsanthethao-api",
+  "version": "1.0.0",
+  "description": "API cho app Đặt Sân Thể Thao: Express + PostgreSQL (Supabase), deploy trên Render",
+  "main": "src/index.js",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.13.1"
+  }
+}
