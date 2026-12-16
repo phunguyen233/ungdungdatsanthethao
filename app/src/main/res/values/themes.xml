@@ -28,6 +28,9 @@
         <item name="textInputStyle">@style/OTextInput</item>
         <item name="chipStyle">@style/ChipLoc</item>
 
+        <!-- Màn khởi động (Android 12+): nền xanh như icon app -->
+        <item name="android:windowSplashScreenBackground">@color/gradient_cuoi</item>
+
         <!-- Font Be Vietnam Pro cho toàn app (cả các thành phần Material: nút, chip, ô nhập, dialog…) -->
         <item name="android:fontFamily">@font/be_vietnam_pro</item>
         <item name="fontFamily">@font/be_vietnam_pro</item>

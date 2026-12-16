@@ -122,7 +122,7 @@ public class DanhSachSanFragment extends BaseFragment {
         tvDemSan.setText(soSan + " sân đang quản lý"
                 + (tuKhoa.isEmpty() && loaiDangLoc == null ? "" : " · tìm thấy " + ds.size()));
 
-        rvSan.setAdapter(new SanAdapter(requireContext(), ds, san -> {
+        KhungXuong.ganDuLieu(rvSan, new SanAdapter(requireContext(), ds, san -> {
             Intent i = new Intent(requireContext(), ChiTietSanActivity.class);
             i.putExtra(Constants.EXTRA_SAN_ID, san.getId());
             startActivity(i);

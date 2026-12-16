@@ -26,21 +26,20 @@
                 android:layout_height="168dp"
                 android:background="@drawable/bg_gradient_xanh">
 
+                <!-- Minh hoạ mặt sân (vạch kẻ) theo loại sân – UiUtils.hinhSan() -->
                 <ImageView
                     android:id="@+id/ivLoaiNen"
-                    android:layout_width="180dp"
-                    android:layout_height="180dp"
-                    android:layout_gravity="end|bottom"
-                    android:layout_marginEnd="-40dp"
-                    android:layout_marginBottom="-40dp"
-                    android:alpha="0.18"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:alpha="0.38"
                     android:importantForAccessibility="no"
-                    app:tint="@color/white" />
+                    android:padding="10dp"
+                    android:scaleType="fitCenter" />
 
                 <ImageView
                     android:id="@+id/ivLoai"
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
                     android:layout_gravity="center"
                     android:importantForAccessibility="no"
                     app:tint="@color/white" />

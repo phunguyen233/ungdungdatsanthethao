@@ -21,6 +21,8 @@
     <color name="vien">#FF262D36</color>
     <color name="xam_nhat">#FF1D232B</color>
 
+    <!-- Nền ô giờ đã có người đặt -->
+    <color name="do_nhat">#FF3A1A1C</color>
     <color name="mau_do">#FFF2555A</color>
     <color name="cam">#FFFBBF24</color>
     <color name="xanh_duong">#FF53A6FF</color>

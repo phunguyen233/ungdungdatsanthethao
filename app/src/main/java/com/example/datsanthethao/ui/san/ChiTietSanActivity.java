@@ -111,7 +111,7 @@ public class ChiTietSanActivity extends BaseActivity {
         nen.setCornerRadius(UiUtils.dp(this, 20));
         khungHero.setBackground(nen);
         ivLoai.setImageResource(UiUtils.iconLoaiSan(san.getLoaiSan()));
-        ivLoaiNen.setImageResource(UiUtils.iconLoaiSan(san.getLoaiSan()));
+        ivLoaiNen.setImageResource(UiUtils.hinhSan(san.getLoaiSan()));
 
         // Nhãn trạng thái nền trắng trên ảnh
         tvTrangThai.setText(Constants.tenTrangThaiSan(san.getTrangThai()));

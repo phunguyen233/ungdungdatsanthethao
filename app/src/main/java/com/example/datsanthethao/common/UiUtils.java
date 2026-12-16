@@ -70,6 +70,16 @@ public final class UiUtils {
         return R.color.xanh_chinh; // Bóng đá mini
     }
 
+    /** Minh hoạ mặt sân (vạch kẻ trắng) theo loại sân. */
+    @DrawableRes
+    public static int hinhSan(String loai) {
+        if ("Cầu lông".equals(loai)) return R.drawable.hinh_san_cau_long;
+        if ("Tennis".equals(loai)) return R.drawable.hinh_san_tennis;
+        if ("Pickleball".equals(loai)) return R.drawable.hinh_san_pickleball;
+        if ("Bóng rổ".equals(loai)) return R.drawable.hinh_san_bong_ro;
+        return R.drawable.hinh_san_bong_da;
+    }
+
     @DrawableRes
     public static int iconLoaiSan(String loai) {
         if ("Cầu lông".equals(loai) || "Tennis".equals(loai) || "Pickleball".equals(loai)) {

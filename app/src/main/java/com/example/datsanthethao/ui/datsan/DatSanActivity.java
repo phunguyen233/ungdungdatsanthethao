@@ -447,21 +447,41 @@ public class DatSanActivity extends BaseActivity {
         String sdt = KiemTra.chu(tilSdtKhach);
         long tongTien = FormatUtils.tinhTongTien(sanDaChon.getGiaThue(), gioBatDau, gioKetThuc);
 
-        // Tóm tắt đơn trước khi lưu
-        String tomTat = "🏟  " + sanDaChon.getTenSan()
-                + "\n📅  " + tvNgay.getText()
-                + "\n⏰  " + gioBatDau + " – " + gioKetThuc
-                + " (" + FormatUtils.thoiLuong(FormatUtils.soPhut(gioBatDau, gioKetThuc)) + ")"
-                + "\n👤  " + tenKhach + " · " + sdt
-                + "\n\nTổng tiền: " + FormatUtils.tien(tongTien);
+        // Bảng trượt từ đáy tóm tắt đơn (giống cách các app đặt chỗ lớn xác nhận trước khi thanh toán)
+        com.google.android.material.bottomsheet.BottomSheetDialog sheet =
+                new com.google.android.material.bottomsheet.BottomSheetDialog(this);
+        View v = getLayoutInflater().inflate(R.layout.sheet_xac_nhan_dat_san, null);
 
-        new MaterialAlertDialogBuilder(this)
-                .setTitle("Xác nhận đặt sân")
-                .setMessage(tomTat)
-                .setPositiveButton("Xác nhận", (dialog, which) -> luuDonDatSan())
-                .setNegativeButton("Xem lại", null)
-                .show();
+        int mau = UiUtils.mau(this, UiUtils.mauLoaiSan(sanDaChon.getLoaiSan()));
+        ImageView iv = v.findViewById(R.id.ivLoaiSan);
+        iv.setImageResource(UiUtils.iconLoaiSan(sanDaChon.getLoaiSan()));
+        iv.setImageTintList(ColorStateList.valueOf(mau));
+        iv.setBackgroundTintList(ColorStateList.valueOf(UiUtils.mauNhat(mau)));
+        ((TextView) v.findViewById(R.id.tvTenSan)).setText(sanDaChon.getTenSan());
+        ((TextView) v.findViewById(R.id.tvLoaiGia)).setText(
+                sanDaChon.getLoaiSan() + " · " + FormatUtils.tien(sanDaChon.getGiaThue()) + "/giờ");
+        dongThongTin(v.findViewById(R.id.dongNgay), R.drawable.ic_calendar, "Ngày", tvNgay.getText().toString());
+        dongThongTin(v.findViewById(R.id.dongGio), R.drawable.ic_clock, "Giờ", gioBatDau + " – " + gioKetThuc
+                + " (" + FormatUtils.thoiLuong(FormatUtils.soPhut(gioBatDau, gioKetThuc)) + ")");
+        dongThongTin(v.findViewById(R.id.dongKhach), R.drawable.ic_person, "Khách", tenKhach + "\n" + sdt);
+        ((TextView) v.findViewById(R.id.tvTongTien)).setText(FormatUtils.tien(tongTien));
+
+        v.findViewById(R.id.btnXemLai).setOnClickListener(x -> sheet.dismiss());
+        v.findViewById(R.id.btnXacNhan).setOnClickListener(x -> {
+            sheet.dismiss();
+            luuDonDatSan();
+        });
+        sheet.setContentView(v);
+        sheet.getBehavior().setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
+        sheet.show();
     }
+
+    private static void dongThongTin(View dong, int icon, String nhan, String giaTri) {
+        ((ImageView) dong.findViewById(R.id.ivIcon)).setImageResource(icon);
+        ((TextView) dong.findViewById(R.id.tvNhan)).setText(nhan);
+        ((TextView) dong.findViewById(R.id.tvGiaTri)).setText(giaTri);
+    }
+
 
     private void luuDonDatSan() {
         DonDat don = new DonDat();

@@ -212,7 +212,7 @@ public class DanhSachDonFragment extends BaseFragment {
             ds = sapToi;
         }
 
-        rvDonDat.setAdapter(new DonDatAdapter(requireContext(), ds, don -> {
+        KhungXuong.ganDuLieu(rvDonDat, new DonDatAdapter(requireContext(), ds, don -> {
             Intent i = new Intent(requireContext(), ChiTietDonActivity.class);
             i.putExtra(Constants.EXTRA_DON_ID, don.getId());
             startActivity(i);

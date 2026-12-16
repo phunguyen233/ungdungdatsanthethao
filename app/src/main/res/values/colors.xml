@@ -27,6 +27,8 @@
     <color name="xam_nhat">#FFF2F4F7</color>
 
     <!-- Màu trạng thái -->
+    <!-- Nền ô giờ đã có người đặt -->
+    <color name="do_nhat">#FFFDECEC</color>
     <color name="mau_do">#FFE5484D</color>
     <color name="cam">#FFF59E0B</color>
     <color name="xanh_duong">#FF2E90FA</color>
