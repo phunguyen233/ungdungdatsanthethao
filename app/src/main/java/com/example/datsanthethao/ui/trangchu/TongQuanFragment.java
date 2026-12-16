@@ -99,8 +99,8 @@ public class TongQuanFragment extends BaseFragment {
         UiUtils.toIcon(v.findViewById(R.id.ivDonHomNay), R.color.xanh_duong);
         UiUtils.toIcon(v.findViewById(R.id.ivChoXacNhan), R.color.cam);
         UiUtils.toIcon(v.findViewById(R.id.ivNutDatSan), R.color.xanh_chinh);
-        UiUtils.toIcon(v.findViewById(R.id.ivNutThemSan), R.color.xanh_duong);
-        UiUtils.toIcon(v.findViewById(R.id.ivNutDonDat), R.color.cam);
+        UiUtils.toIcon(v.findViewById(R.id.ivNutLichTong), R.color.xanh_duong);
+        UiUtils.toIcon(v.findViewById(R.id.ivNutKhachHang), R.color.cam);
         UiUtils.toIcon(v.findViewById(R.id.ivNutThongKe), R.color.tim);
 
         MainActivity main = (MainActivity) requireActivity();
@@ -108,9 +108,11 @@ public class TongQuanFragment extends BaseFragment {
         // ===== TÍCH HỢP: nối sang các phân hệ =====
         v.findViewById(R.id.btnDatSan).setOnClickListener(x -> moManHinh(DatSanActivity.class));      // Phân hệ 2
         v.findViewById(R.id.bannerDatSan).setOnClickListener(x -> moManHinh(DatSanActivity.class));   // Phân hệ 2
-        v.findViewById(R.id.btnThemSan).setOnClickListener(x -> moManHinh(ThemSuaSanActivity.class)); // Phân hệ 1
+        v.findViewById(R.id.btnLichTong).setOnClickListener(x ->
+                moManHinh(com.example.datsanthethao.ui.lichtong.LichTongActivity.class));
         v.findViewById(R.id.btnThemSanDauTien).setOnClickListener(x -> moManHinh(ThemSuaSanActivity.class));
-        v.findViewById(R.id.btnDonDat).setOnClickListener(x -> main.chonTab(R.id.nav_don_dat));        // Phân hệ 3
+        v.findViewById(R.id.btnKhachHang).setOnClickListener(x ->
+                moManHinh(com.example.datsanthethao.ui.khach.KhachHangActivity.class));
         v.findViewById(R.id.btnThongKe).setOnClickListener(x -> moManHinh(ThongKeActivity.class));    // Phân hệ 3
 
         v.findViewById(R.id.oSoSan).setOnClickListener(x -> main.chonTab(R.id.nav_san));

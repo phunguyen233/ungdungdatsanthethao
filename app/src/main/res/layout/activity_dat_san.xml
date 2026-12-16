@@ -226,6 +226,98 @@
                         android:inputType="textCapSentences" />
                 </com.google.android.material.textfield.TextInputLayout>
             </LinearLayout>
+
+            <!-- 5. Thanh toán & lặp lịch (ẩn khi đang sửa đơn) -->
+            <LinearLayout android:id="@+id/khungTuyChon" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+
+            <LinearLayout style="@style/HangBuoc">
+                <TextView style="@style/SoBuoc" android:text="5" />
+                <TextView style="@style/ChuTieuDeMuc" android:layout_width="0dp" android:layout_weight="1" android:text="Thanh toán &amp; lặp lịch" />
+            </LinearLayout>
+
+            <LinearLayout
+                style="@style/The"
+                android:layout_width="match_parent"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp">
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilDaThu"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="Tiền cọc đã nhận (đ)"
+                    app:helperText="Để trống nếu khách chưa đưa tiền"
+                    app:startIconDrawable="@drawable/ic_money">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/edtDaThu"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="number"
+                        android:maxLength="9"
+                        android:maxLines="1" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/swGiuCho"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Chỉ giữ chỗ (khách chưa chốt)"
+                    android:textColor="@color/chu_chinh" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Đơn sẽ ở trạng thái &quot;Chờ xác nhận&quot;, xác nhận sau khi khách chuyển cọc."
+                    android:textColor="@color/chu_phu"
+                    android:textSize="12sp" />
+
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="12dp" android:layout_marginBottom="4dp" android:background="@color/vien" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/swLapLai"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Lặp lại hằng tuần (lịch cố định)"
+                    android:textColor="@color/chu_chinh" />
+
+                <LinearLayout
+                    android:id="@+id/khungLapLai"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView style="@style/SoLieuNhan" android:layout_marginTop="4dp" android:text="Các thứ trong tuần" />
+
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/cgThu"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        app:chipSpacingHorizontal="6dp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView style="@style/SoLieuNhan" android:layout_width="0dp" android:layout_weight="1" android:text="Lặp đến hết ngày" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnDenNgay"
+                            style="@style/Widget.Material3.Button.TonalButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            app:icon="@drawable/ic_calendar"
+                            app:iconSize="16dp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+            </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 

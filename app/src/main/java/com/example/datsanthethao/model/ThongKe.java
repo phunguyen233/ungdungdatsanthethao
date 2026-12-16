@@ -7,8 +7,11 @@ public class ThongKe {
     public int soDaXacNhan;
     public int soHoanThanh;
     public int soDaHuy;
-    /** Doanh thu = tổng tiền các đơn KHÔNG bị huỷ. */
+    /** Doanh thu = tổng tiền đơn đã xác nhận + hoàn thành (giữ chỗ chưa cọc, đơn huỷ không tính). */
     public long doanhThu;
+    /** Tiền đã thực nhận / còn phải thu trong số doanh thu trên. */
+    public long daThu;
+    public long conPhaiThu;
 
     /** Thống kê theo từng sân. */
     public static class TheoSan {

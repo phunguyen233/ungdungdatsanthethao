@@ -21,6 +21,8 @@ public class DonDat {
     private long tongTien;
     private String trangThai;    // Constants.DON_*
     private String ngayTao;      // yyyy-MM-dd HH:mm:ss
+    private long daThu;          // tiền khách đã đưa (cọc + trả thêm)
+    private long lichCoDinhId;   // 0 = đơn lẻ, không thuộc lịch cố định
 
     public DonDat() {
     }
@@ -67,6 +69,21 @@ public class DonDat {
     public String getNgayTao() { return ngayTao; }
     public void setNgayTao(String ngayTao) { this.ngayTao = ngayTao; }
 
+    public long getDaThu() { return daThu; }
+    public void setDaThu(long daThu) { this.daThu = daThu; }
+
+    public long getLichCoDinhId() { return lichCoDinhId; }
+    public void setLichCoDinhId(long id) { this.lichCoDinhId = id; }
+
+    /** Số tiền còn phải thu (âm = thu thừa). */
+    public long getConLai() { return tongTien - daThu; }
+
+    /** Đơn còn hiệu lực (chưa hoàn thành / chưa huỷ) thì sửa được. */
+    public boolean suaDuoc() {
+        return com.example.datsanthethao.common.Constants.DON_CHO_XAC_NHAN.equals(trangThai)
+                || com.example.datsanthethao.common.Constants.DON_DA_XAC_NHAN.equals(trangThai);
+    }
+
     /** Số phút thuê. */
     public int getSoPhut() {
         return FormatUtils.soPhut(gioBatDau, gioKetThuc);
@@ -89,10 +106,12 @@ public class DonDat {
         d.tongTien = o.optLong("tongTien");
         d.trangThai = chuoi(o, "trangThai");
         d.ngayTao = chuoi(o, "ngayTao");
+        d.daThu = o.optLong("daThu");
+        d.lichCoDinhId = o.isNull("lichCoDinhId") ? 0 : o.optLong("lichCoDinhId");
         return d;
     }
 
-    /** JSON gửi lên máy chủ khi tạo đơn (máy chủ tự tính tổng tiền và trạng thái). */
+    /** JSON gửi lên máy chủ khi tạo / sửa đơn (máy chủ tự tính tổng tiền theo giá sân). */
     public JSONObject sangJson() throws JSONException {
         return new JSONObject()
                 .put("sanId", sanId)
@@ -101,8 +120,7 @@ public class DonDat {
                 .put("ghiChu", ghiChu == null ? "" : ghiChu)
                 .put("ngayDat", ngayDat)
                 .put("gioBatDau", gioBatDau)
-                .put("gioKetThuc", gioKetThuc)
-                .put("donGia", donGia);
+                .put("gioKetThuc", gioKetThuc);
     }
 
     private static String chuoi(JSONObject o, String k) {

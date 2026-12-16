@@ -90,6 +90,33 @@ public class DonDatDAO {
         }
     }
 
+    /** Ghi tổng số tiền đã thu của đơn (0..tổng tiền); có thể kèm đổi trạng thái (null = giữ nguyên). */
+    public DonDat ghiThanhToan(long donId, long daThu, String trangThaiMoi) throws ApiException {
+        try {
+            JSONObject b = new JSONObject().put("daThu", daThu);
+            if (trangThaiMoi != null) b.put("trangThai", trangThaiMoi);
+            return DonDat.tuJson(api.patch("/don/" + donId, b));
+        } catch (JSONException e) {
+            throw new ApiException(0, "du_lieu_khong_hop_le");
+        }
+    }
+
+    /** Các đơn của 1 khách (đúng SĐT). */
+    public List<DonDat> layTheoSdt(String sdt) throws ApiException {
+        return docMang(api.getMang("/don?sdt=" + ApiClient.ma(sdt)));
+    }
+
+    /** Các buổi của 1 lịch cố định. */
+    public List<DonDat> layTheoLichCoDinh(long lichId) throws ApiException {
+        return docMang(api.getMang("/don?lichCoDinhId=" + lichId));
+    }
+
+    private static List<DonDat> docMang(JSONArray mang) {
+        List<DonDat> ds = new ArrayList<>();
+        for (int i = 0; i < mang.length(); i++) ds.add(DonDat.tuJson(mang.optJSONObject(i)));
+        return ds;
+    }
+
     public boolean huyDon(long donId) throws ApiException {
         return capNhatTrangThai(donId, Constants.DON_DA_HUY);
     }
@@ -106,6 +133,8 @@ public class DonDatDAO {
         tk.soHoanThanh = o.optInt("soHoanThanh");
         tk.soDaHuy = o.optInt("soDaHuy");
         tk.doanhThu = o.optLong("doanhThu");
+        tk.daThu = o.optLong("daThu");
+        tk.conPhaiThu = o.optLong("conPhaiThu");
         return tk;
     }
 

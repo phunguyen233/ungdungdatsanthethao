@@ -85,7 +85,7 @@ public class DonDatAdapter extends RecyclerView.Adapter<DonDatAdapter.DonViewHol
     }
 
     /** "Hôm nay" / "Ngày mai" / "Hôm qua" / "Thứ hai, 14/12/2026" */
-    static String nhanNgay(String ngayDb) {
+    public static String nhanNgay(String ngayDb) {
         if (ngayDb.equals(FormatUtils.homNay())) return "Hôm nay, " + FormatUtils.ngayDbSangVn(ngayDb);
         if (ngayDb.equals(FormatUtils.ngayCachHomNay(1))) return "Ngày mai, " + FormatUtils.ngayDbSangVn(ngayDb);
         if (ngayDb.equals(FormatUtils.ngayCachHomNay(-1))) return "Hôm qua, " + FormatUtils.ngayDbSangVn(ngayDb);

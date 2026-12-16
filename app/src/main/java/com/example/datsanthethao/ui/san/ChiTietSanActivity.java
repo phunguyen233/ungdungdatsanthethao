@@ -61,7 +61,6 @@ public class ChiTietSanActivity extends BaseActivity {
         nhomLichHomNay = findViewById(R.id.nhomLichHomNay);
         btnDatSanNay = findViewById(R.id.btnDatSanNay);
 
-        tvGioMoCua.setText(Constants.GIO_MO_CUA + " – " + Constants.GIO_DONG_CUA);
         tvLichTrong.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_check_circle_nho, 0, 0, 0);
 
         findViewById(R.id.btnSua).setOnClickListener(v -> {
@@ -101,6 +100,15 @@ public class ChiTietSanActivity extends BaseActivity {
         tvTenSan.setText(san.getTenSan());
         tvLoaiSan.setText(san.getLoaiSan());
         tvGiaThue.setText(FormatUtils.tien(san.getGiaThue()) + "/giờ");
+        tvGioMoCua.setText(san.getGioMoCua() + " – " + san.getGioDongCua());
+        if (san.coGioVang()) {
+            String chinh = FormatUtils.tien(san.getGiaThue()) + "/giờ";
+            android.text.SpannableString sp = new android.text.SpannableString(chinh + "\nGiờ vàng "
+                    + FormatUtils.tien(san.getGiaGioVang()) + " · " + san.moTaGioVang());
+            sp.setSpan(new android.text.style.RelativeSizeSpan(0.6f), chinh.length(), sp.length(), 0);
+            sp.setSpan(new android.text.style.ForegroundColorSpan(UiUtils.mau(this, R.color.cam)), chinh.length(), sp.length(), 0);
+            tvGiaThue.setText(sp);
+        }
         tvDiaChi.setText(san.getDiaChi() != null && !san.getDiaChi().isEmpty() ? san.getDiaChi() : "Chưa cập nhật");
         tvMoTa.setText(san.getMoTa() != null && !san.getMoTa().isEmpty() ? san.getMoTa() : "Không có mô tả");
 

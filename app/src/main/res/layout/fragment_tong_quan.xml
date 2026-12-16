@@ -213,17 +213,17 @@
 
             <LinearLayout android:id="@+id/btnDatSan" style="@style/ONutNhanh">
                 <ImageView android:id="@+id/ivNutDatSan" style="@style/IconNutNhanh" android:src="@drawable/ic_calendar" />
-                <TextView style="@style/ChuNutNhanh" android:text="Đặt sân" />
+                <TextView style="@style/ChuNutNhanh" android:text="Tạo lịch" />
             </LinearLayout>
 
-            <LinearLayout android:id="@+id/btnThemSan" style="@style/ONutNhanh">
-                <ImageView android:id="@+id/ivNutThemSan" style="@style/IconNutNhanh" android:src="@drawable/ic_add" />
-                <TextView style="@style/ChuNutNhanh" android:text="Thêm sân" />
+            <LinearLayout android:id="@+id/btnLichTong" style="@style/ONutNhanh">
+                <ImageView android:id="@+id/ivNutLichTong" style="@style/IconNutNhanh" android:src="@drawable/ic_lich_tong" />
+                <TextView style="@style/ChuNutNhanh" android:text="Lịch tổng" />
             </LinearLayout>
 
-            <LinearLayout android:id="@+id/btnDonDat" style="@style/ONutNhanh">
-                <ImageView android:id="@+id/ivNutDonDat" style="@style/IconNutNhanh" android:src="@drawable/ic_receipt" />
-                <TextView style="@style/ChuNutNhanh" android:text="Đơn đặt" />
+            <LinearLayout android:id="@+id/btnKhachHang" style="@style/ONutNhanh">
+                <ImageView android:id="@+id/ivNutKhachHang" style="@style/IconNutNhanh" android:src="@drawable/ic_nhom" />
+                <TextView style="@style/ChuNutNhanh" android:text="Khách hàng" />
             </LinearLayout>
 
             <LinearLayout android:id="@+id/btnThongKe" style="@style/ONutNhanh">
@@ -273,7 +273,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:alpha="0.9"
-                    android:text="Chọn sân, chọn khung giờ trống\nvà tạo đơn chỉ trong 30 giây."
+                    android:text="Chọn sân, chọn khung giờ trống\nvà ghi lịch cho khách chỉ trong 30 giây."
                     android:textColor="@color/white"
                     android:textSize="13sp" />
 
@@ -287,7 +287,7 @@
                     android:paddingTop="7dp"
                     android:paddingEnd="14dp"
                     android:paddingBottom="7dp"
-                    android:text="Đặt sân ngay"
+                    android:text="Tạo lịch ngay"
                     android:textColor="@color/xanh_dam"
                     android:textSize="13sp"
                     android:textStyle="bold" />

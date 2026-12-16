@@ -120,48 +120,92 @@ public class DangNhapActivity extends BaseActivity {
         finish();
     }
 
+    /** Quên mật khẩu: bước 1 gửi mã về email, bước 2 nhập mã 6 số + mật khẩu mới. */
     private void moQuenMatKhau() {
         View v = getLayoutInflater().inflate(R.layout.dialog_quen_mat_khau, null);
-        TextInputLayout tilSdt = v.findViewById(R.id.tilSdt);
+        TextView tvHuongDan = v.findViewById(R.id.tvHuongDan);
         TextInputLayout tilEmail = v.findViewById(R.id.tilEmail);
+        TextInputLayout tilMa = v.findViewById(R.id.tilMa);
         TextInputLayout tilMoi = v.findViewById(R.id.tilMatKhauMoi);
-        KiemTra.xoaLoiKhiGo(tilSdt, tilEmail, tilMoi);
+        KiemTra.xoaLoiKhiGo(tilEmail, tilMa, tilMoi);
+        // Điền sẵn nếu ô tài khoản đang là email
+        String daGo = KiemTra.chu(tilTaiKhoan);
+        if (KiemTra.laEmail(daGo) && tilEmail.getEditText() != null) tilEmail.getEditText().setText(daGo);
 
         AlertDialog dialog = new MaterialAlertDialogBuilder(this)
                 .setTitle("Quên mật khẩu")
                 .setView(v)
-                .setPositiveButton("Đặt lại", null)
+                .setPositiveButton("Gửi mã", null)
+                .setNeutralButton("Gửi lại mã", null)
                 .setNegativeButton("Huỷ", null)
                 .create();
-        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(b -> {
-            String sdt = KiemTra.chu(tilSdt);
-            String email = KiemTra.chu(tilEmail);
-            String moi = tilMoi.getEditText().getText().toString();
-            if (!KiemTra.laSdt(sdt)) {
-                KiemTra.baoLoi(tilSdt, "Số điện thoại gồm 10 số, bắt đầu bằng 0");
-            } else if (!KiemTra.laEmail(email)) {
-                KiemTra.baoLoi(tilEmail, "Email không hợp lệ");
-            } else if (moi.length() < Constants.MAT_KHAU_TOI_THIEU) {
-                KiemTra.baoLoi(tilMoi, "Mật khẩu tối thiểu " + Constants.MAT_KHAU_TOI_THIEU + " ký tự");
-            } else {
-                b.setEnabled(false);
-                ChayNen.chay(this, () -> taiKhoanDAO.datLaiMatKhau(sdt, email, moi), ok -> {
-                    b.setEnabled(true);
-                    if (!ok) {
-                        KiemTra.baoLoi(tilEmail, "Không tìm thấy tài khoản khớp SĐT và email này");
-                        return;
-                    }
-                    dialog.dismiss();
-                    tilTaiKhoan.getEditText().setText(sdt);
-                    tilMatKhau.getEditText().setText("");
-                    tilMatKhau.getEditText().requestFocus();
-                    thongBaoNhe("Đã đặt lại mật khẩu, mời bạn đăng nhập");
+        dialog.setOnShowListener(d -> {
+            android.widget.Button btnChinh = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            android.widget.Button btnGuiLai = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
+            btnGuiLai.setVisibility(View.GONE);
+            boolean[] daGuiMa = {false};
+
+            Runnable guiMa = () -> {
+                String email = KiemTra.chu(tilEmail);
+                if (!KiemTra.laEmail(email)) {
+                    KiemTra.baoLoi(tilEmail, "Email không hợp lệ");
+                    return;
+                }
+                btnChinh.setEnabled(false);
+                btnGuiLai.setEnabled(false);
+                ChayNen.chay(this, () -> {
+                    taiKhoanDAO.guiMaQuenMatKhau(email);
+                    return true;
+                }, ok -> {
+                    btnChinh.setEnabled(true);
+                    btnGuiLai.setEnabled(true);
+                    daGuiMa[0] = true;
+                    tilEmail.setEnabled(false);
+                    tilMa.setVisibility(View.VISIBLE);
+                    tilMoi.setVisibility(View.VISIBLE);
+                    btnGuiLai.setVisibility(View.VISIBLE);
+                    btnChinh.setText("Đặt lại");
+                    tvHuongDan.setText("Nếu " + email + " đã đăng ký, mã 6 số vừa được gửi tới (xem cả mục Spam). "
+                            + "Mã có hiệu lực 10 phút.");
+                    tilMa.requestFocus();
                 }, loi -> {
-                    b.setEnabled(true);
+                    btnChinh.setEnabled(true);
+                    btnGuiLai.setEnabled(true);
                     thongBao(loi);
                 });
-            }
-        }));
+            };
+
+            btnGuiLai.setOnClickListener(b -> guiMa.run());
+            btnChinh.setOnClickListener(b -> {
+                if (!daGuiMa[0]) {
+                    guiMa.run();
+                    return;
+                }
+                String email = KiemTra.chu(tilEmail);
+                String ma = KiemTra.chu(tilMa);
+                String moi = tilMoi.getEditText().getText().toString();
+                if (!ma.matches("\\d{6}")) {
+                    KiemTra.baoLoi(tilMa, "Mã gồm 6 chữ số");
+                } else if (moi.length() < Constants.MAT_KHAU_TOI_THIEU) {
+                    KiemTra.baoLoi(tilMoi, "Mật khẩu tối thiểu " + Constants.MAT_KHAU_TOI_THIEU + " ký tự");
+                } else {
+                    btnChinh.setEnabled(false);
+                    ChayNen.chay(this, () -> {
+                        taiKhoanDAO.datLaiMatKhau(email, ma, moi);
+                        return true;
+                    }, ok -> {
+                        dialog.dismiss();
+                        tilTaiKhoan.getEditText().setText(email);
+                        tilMatKhau.getEditText().setText("");
+                        tilMatKhau.getEditText().requestFocus();
+                        thongBaoNhe("Đã đặt lại mật khẩu, mời bạn đăng nhập");
+                    }, loi -> {
+                        btnChinh.setEnabled(true);
+                        KiemTra.baoLoi(tilMa, loi);
+                    });
+                }
+            });
+        });
         dialog.show();
     }
 }

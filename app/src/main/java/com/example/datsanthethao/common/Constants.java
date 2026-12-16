@@ -39,6 +39,7 @@ public final class Constants {
     };
 
     // ===== Quy định đặt sân =====
+    /** Giờ mở / đóng cửa MẶC ĐỊNH khi thêm sân mới (mỗi sân có giờ riêng: San.getGioMoCua()). */
     public static final String GIO_MO_CUA = "06:00";
     public static final String GIO_DONG_CUA = "22:00";
     public static final int THOI_LUONG_TOI_THIEU_PHUT = 60;
@@ -57,6 +58,13 @@ public final class Constants {
     // ===== Key truyền dữ liệu qua Intent =====
     public static final String EXTRA_SAN_ID = "extra_san_id";
     public static final String EXTRA_DON_ID = "extra_don_id";
+    /** Mở màn đặt sân để SỬA đơn có id này. */
+    public static final String EXTRA_SUA_DON_ID = "extra_sua_don_id";
+    /** Chọn sẵn ngày (yyyy-MM-dd) / giờ bắt đầu (HH:mm) / khách khi mở màn đặt sân. */
+    public static final String EXTRA_NGAY = "extra_ngay";
+    public static final String EXTRA_GIO = "extra_gio";
+    public static final String EXTRA_TEN_KHACH = "extra_ten_khach";
+    public static final String EXTRA_SDT_KHACH = "extra_sdt_khach";
     /** MainActivity: mở sẵn tab nào (R.id.nav_*). */
     public static final String EXTRA_TAB = "extra_tab";
 

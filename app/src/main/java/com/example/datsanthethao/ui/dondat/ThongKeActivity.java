@@ -143,6 +143,8 @@ public class ThongKeActivity extends BaseActivity {
 
     private void hienThi(ThongKe tk, List<ThongKe.TheoSan> theoSan) {
         tvDoanhThu.setText(FormatUtils.tien(tk.doanhThu));
+        ((TextView) findViewById(R.id.tvDaThuConLai)).setText("Đã thu " + FormatUtils.tien(tk.daThu)
+                + (tk.conPhaiThu > 0 ? " · còn phải thu " + FormatUtils.tien(tk.conPhaiThu) : " · đã thu đủ"));
         tvTongDon.setText(tk.tongDon + " đơn · " + FormatUtils.ngayDbSangVn(tuNgay) + " – " + FormatUtils.ngayDbSangVn(denNgay));
         tvSoChoXacNhan.setText(String.valueOf(tk.soChoXacNhan));
         tvSoDaXacNhan.setText(String.valueOf(tk.soDaXacNhan));

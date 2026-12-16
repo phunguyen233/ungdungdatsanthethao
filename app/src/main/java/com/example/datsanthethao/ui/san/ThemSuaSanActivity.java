@@ -19,7 +19,10 @@ import java.util.List;
 
 public class ThemSuaSanActivity extends BaseActivity {
 
-    private TextInputLayout tilTenSan, tilGiaThue, tilDiaChi, tilMoTa;
+    private TextInputLayout tilTenSan, tilGiaThue, tilDiaChi, tilMoTa, tilGiaGioVang;
+    private com.google.android.material.button.MaterialButton btnGioMo, btnGioDong, btnVangTu, btnVangDen;
+    private com.google.android.material.materialswitch.MaterialSwitch swGioVang;
+    private com.google.android.material.checkbox.MaterialCheckBox cbCuoiTuan;
     private ChipGroup nhomLoaiSan;
     private MaterialButtonToggleGroup nhomTrangThai;
     private SanDAO sanDAO;
@@ -39,7 +42,22 @@ public class ThemSuaSanActivity extends BaseActivity {
         tilMoTa = findViewById(R.id.tilMoTa);
         nhomLoaiSan = findViewById(R.id.nhomLoaiSan);
         nhomTrangThai = findViewById(R.id.nhomTrangThai);
-        KiemTra.xoaLoiKhiGo(tilTenSan, tilGiaThue);
+        tilGiaGioVang = findViewById(R.id.tilGiaGioVang);
+        btnGioMo = findViewById(R.id.btnGioMo);
+        btnGioDong = findViewById(R.id.btnGioDong);
+        btnVangTu = findViewById(R.id.btnVangTu);
+        btnVangDen = findViewById(R.id.btnVangDen);
+        swGioVang = findViewById(R.id.swGioVang);
+        cbCuoiTuan = findViewById(R.id.cbCuoiTuan);
+        KiemTra.xoaLoiKhiGo(tilTenSan, tilGiaThue, tilGiaGioVang);
+        btnGioMo.setText(Constants.GIO_MO_CUA);
+        btnGioDong.setText(Constants.GIO_DONG_CUA);
+        for (com.google.android.material.button.MaterialButton b : new com.google.android.material.button.MaterialButton[]{
+                btnGioMo, btnGioDong, btnVangTu, btnVangDen}) {
+            b.setOnClickListener(v -> chonGio(b));
+        }
+        swGioVang.setOnCheckedChangeListener((b, co) ->
+                findViewById(R.id.khungGioVang).setVisibility(co ? View.VISIBLE : View.GONE));
 
         // Chip chọn loại sân (Constants.LOAI_SAN)
         for (int i = 0; i < Constants.LOAI_SAN.length; i++) {
@@ -87,6 +105,34 @@ public class ThemSuaSanActivity extends BaseActivity {
             }
         }
         nhomTrangThai.check(Constants.SAN_BAO_TRI.equals(san.getTrangThai()) ? R.id.btnBaoTri : R.id.btnHoatDong);
+        btnGioMo.setText(san.getGioMoCua());
+        btnGioDong.setText(san.getGioDongCua());
+        swGioVang.setChecked(san.coGioVang());
+        if (san.coGioVang()) tilGiaGioVang.getEditText().setText(String.valueOf(san.getGiaGioVang()));
+        btnVangTu.setText(san.getGioVangTu());
+        btnVangDen.setText(san.getGioVangDen());
+        cbCuoiTuan.setChecked(san.isVangCuoiTuan());
+    }
+
+    /** Chọn giờ theo bước 30 phút (00:00 – 24:00). */
+    private void chonGio(com.google.android.material.button.MaterialButton nut) {
+        String[] gio = new String[49];
+        int dangChon = 0;
+        for (int i = 0; i < gio.length; i++) {
+            gio[i] = com.example.datsanthethao.common.FormatUtils.phutSangGio(i * 30);
+            if (gio[i].equals(nut.getText().toString())) dangChon = i;
+        }
+        androidx.appcompat.app.AlertDialog d = new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle("Chọn giờ")
+                .setSingleChoiceItems(gio, dangChon, (dialog, i) -> {
+                    nut.setText(gio[i]);
+                    dialog.dismiss();
+                })
+                .setNegativeButton("Huỷ", null)
+                .create();
+        d.show();
+        int viTri = dangChon;
+        d.getListView().post(() -> d.getListView().setSelection(Math.max(0, viTri - 3)));
     }
 
     private void luuSan() {
@@ -112,6 +158,26 @@ public class ThemSuaSanActivity extends BaseActivity {
             return;
         }
 
+        String gioMo = btnGioMo.getText().toString(), gioDong = btnGioDong.getText().toString();
+        if (gioDong.compareTo(gioMo) <= 0) {
+            thongBaoNhe("Giờ đóng cửa phải sau giờ mở cửa");
+            return;
+        }
+        Long giaVang = null;
+        String vangTu = btnVangTu.getText().toString(), vangDen = btnVangDen.getText().toString();
+        if (swGioVang.isChecked()) {
+            try {
+                giaVang = Long.parseLong(KiemTra.chu(tilGiaGioVang));
+            } catch (NumberFormatException e) {
+                KiemTra.baoLoi(tilGiaGioVang, "Nhập giá giờ vàng");
+                return;
+            }
+            if (vangDen.compareTo(vangTu) <= 0) {
+                thongBaoNhe("Giờ vàng: giờ kết thúc phải sau giờ bắt đầu");
+                return;
+            }
+        }
+
         String loaiSan = Constants.LOAI_SAN[0];
         for (int i = 0; i < idChipLoai.length; i++) {
             if (idChipLoai[i] == nhomLoaiSan.getCheckedChipId()) loaiSan = Constants.LOAI_SAN[i];
@@ -126,6 +192,12 @@ public class ThemSuaSanActivity extends BaseActivity {
         san.setDiaChi(diaChi);
         san.setMoTa(moTa);
         san.setTrangThai(trangThai);
+        san.setGioMoCua(gioMo);
+        san.setGioDongCua(gioDong);
+        san.setGiaGioVang(giaVang);
+        san.setGioVangTu(vangTu);
+        san.setGioVangDen(vangDen);
+        san.setVangCuoiTuan(cbCuoiTuan.isChecked());
 
         boolean themMoi = sanDangSua == null;
         View btnLuu = findViewById(R.id.btnLuu);

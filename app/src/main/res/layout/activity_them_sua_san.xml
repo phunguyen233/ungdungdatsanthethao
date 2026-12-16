@@ -106,6 +106,115 @@
                 </com.google.android.material.textfield.TextInputLayout>
             </LinearLayout>
 
+            <!-- Giờ mở cửa & giá giờ vàng -->
+            <LinearLayout style="@style/The" android:layout_marginTop="12dp">
+
+                <TextView style="@style/ChuTieuDeMuc" android:text="Giờ mở cửa" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnGioMo"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="06:00"
+                        app:icon="@drawable/ic_clock"
+                        app:iconSize="16dp" />
+
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:layout_marginEnd="10dp" android:text="đến" android:textColor="@color/chu_phu" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnGioDong"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="22:00"
+                        app:icon="@drawable/ic_clock"
+                        app:iconSize="16dp" />
+                </LinearLayout>
+
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="14dp" android:layout_marginBottom="6dp" android:background="@color/vien" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/swGioVang"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Giá giờ vàng (giờ cao điểm)"
+                    android:textColor="@color/chu_chinh" />
+
+                <LinearLayout
+                    android:id="@+id/khungGioVang"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilGiaGioVang"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:hint="Giá giờ vàng (đ/giờ)"
+                        app:startIconDrawable="@drawable/ic_money">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="number"
+                            android:maxLength="9" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <TextView style="@style/SoLieuNhan" android:layout_marginTop="10dp" android:text="Khung giờ vàng các ngày trong tuần" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnVangTu"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="17:00"
+                        app:icon="@drawable/ic_clock"
+                        app:iconSize="16dp" />
+
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:layout_marginEnd="10dp" android:text="đến" android:textColor="@color/chu_phu" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnVangDen"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="22:00"
+                        app:icon="@drawable/ic_clock"
+                        app:iconSize="16dp" />
+                    </LinearLayout>
+
+                    <com.google.android.material.checkbox.MaterialCheckBox
+                        android:id="@+id/cbCuoiTuan"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:checked="true"
+                        android:text="Thứ 7, Chủ nhật tính giá vàng cả ngày"
+                        android:textColor="@color/chu_chinh" />
+                </LinearLayout>
+            </LinearLayout>
+
             <!-- Trạng thái -->
             <LinearLayout style="@style/The" android:layout_marginTop="12dp">
 

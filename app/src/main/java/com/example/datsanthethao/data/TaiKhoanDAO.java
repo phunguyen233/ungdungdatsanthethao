@@ -84,20 +84,22 @@ public class TaiKhoanDAO {
         }
     }
 
-    /**
-     * Quên mật khẩu: xác minh bằng cặp SĐT + email đã đăng ký rồi đặt mật khẩu mới.
-     * @return false nếu không có tài khoản nào khớp cả SĐT và email.
-     */
-    public boolean datLaiMatKhau(String sdt, String email, String matKhauMoi) throws ApiException {
+    /** Quên mật khẩu bước 1: máy chủ gửi mã 6 số về email (luôn báo ok dù email không có tài khoản). */
+    public void guiMaQuenMatKhau(String email) throws ApiException {
         try {
-            api.post("/auth/dat-lai-mat-khau", new JSONObject()
-                    .put("sdt", sdt.trim()).put("email", email.trim()).put("matKhauMoi", matKhauMoi));
-            return true;
+            api.post("/auth/quen-mat-khau", new JSONObject().put("email", email.trim()));
         } catch (JSONException e) {
             throw new ApiException(0, "du_lieu_khong_hop_le");
-        } catch (ApiException e) {
-            if (e.status == 404 || e.status == 400) return false;
-            throw e;
+        }
+    }
+
+    /** Quên mật khẩu bước 2: email + mã 6 số + mật khẩu mới. Mã sai/hết hạn -> ApiException "ma_sai_hoac_het_han". */
+    public void datLaiMatKhau(String email, String ma, String matKhauMoi) throws ApiException {
+        try {
+            api.post("/auth/dat-lai-mat-khau", new JSONObject()
+                    .put("email", email.trim()).put("ma", ma.trim()).put("matKhauMoi", matKhauMoi));
+        } catch (JSONException e) {
+            throw new ApiException(0, "du_lieu_khong_hop_le");
         }
     }
 

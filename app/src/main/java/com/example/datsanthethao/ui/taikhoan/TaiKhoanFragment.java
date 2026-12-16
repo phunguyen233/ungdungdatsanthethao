@@ -195,7 +195,7 @@ public class TaiKhoanFragment extends BaseFragment {
                 .setTitle(getString(R.string.app_name))
                 .setMessage("Ứng dụng quản lý sân thể thao và lịch đặt sân dành cho chủ sân.\n"
                         + "Mỗi tài khoản có dữ liệu riêng: sân, đơn đặt và thống kê của tài khoản nào chỉ tài khoản đó thấy.\n\n"
-                        + "• Giờ mở cửa: " + Constants.GIO_MO_CUA + " – " + Constants.GIO_DONG_CUA + "\n"
+                        + "• Giờ mở cửa và giá giờ vàng: cài riêng cho từng sân\n"
                         + "• Đặt tối thiểu " + Constants.THOI_LUONG_TOI_THIEU_PHUT + " phút, bước "
                         + Constants.BUOC_PHUT + " phút\n"
                         + "• Đơn đã huỷ sẽ mở lại khung giờ cho khách khác\n\n"

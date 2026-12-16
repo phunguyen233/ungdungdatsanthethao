@@ -13,6 +13,13 @@ public class San {
     private String moTa;
     private String trangThai;    // Constants.SAN_*
     private String ngayTao;
+    // Giờ mở cửa riêng của sân + giá giờ vàng (giaGioVang null = không có)
+    private String gioMoCua = "06:00";
+    private String gioDongCua = "22:00";
+    private Long giaGioVang;
+    private String gioVangTu = "17:00";
+    private String gioVangDen = "22:00";
+    private boolean vangCuoiTuan = true;
 
     public San() {
     }
@@ -50,6 +57,49 @@ public class San {
     public String getNgayTao() { return ngayTao; }
     public void setNgayTao(String ngayTao) { this.ngayTao = ngayTao; }
 
+    public String getGioMoCua() { return gioMoCua; }
+    public void setGioMoCua(String v) { gioMoCua = v; }
+    public String getGioDongCua() { return gioDongCua; }
+    public void setGioDongCua(String v) { gioDongCua = v; }
+    public Long getGiaGioVang() { return giaGioVang; }
+    public void setGiaGioVang(Long v) { giaGioVang = v; }
+    public String getGioVangTu() { return gioVangTu; }
+    public void setGioVangTu(String v) { gioVangTu = v; }
+    public String getGioVangDen() { return gioVangDen; }
+    public void setGioVangDen(String v) { gioVangDen = v; }
+    public boolean isVangCuoiTuan() { return vangCuoiTuan; }
+    public void setVangCuoiTuan(boolean v) { vangCuoiTuan = v; }
+
+    public boolean coGioVang() { return giaGioVang != null; }
+
+    /** "Giờ vàng 17:00–22:00 · cả ngày T7, CN" */
+    public String moTaGioVang() {
+        if (!coGioVang()) return "Không có";
+        return gioVangTu + "–" + gioVangDen + (vangCuoiTuan ? " · cả ngày T7, CN" : "");
+    }
+
+    /** Số phút giờ vàng trong [gioBd, gioKt) của ngày (yyyy-MM-dd). */
+    public int phutGioVang(String ngay, String gioBd, String gioKt) {
+        if (!coGioVang()) return 0;
+        int a = com.example.datsanthethao.common.FormatUtils.gioSangPhut(gioBd);
+        int b = com.example.datsanthethao.common.FormatUtils.gioSangPhut(gioKt);
+        if (vangCuoiTuan && ngay != null) {
+            int thu = com.example.datsanthethao.common.UiUtils.ngayDbSangLich(ngay).get(java.util.Calendar.DAY_OF_WEEK);
+            if (thu == java.util.Calendar.SATURDAY || thu == java.util.Calendar.SUNDAY) return b - a;
+        }
+        int tu = com.example.datsanthethao.common.FormatUtils.gioSangPhut(gioVangTu);
+        int den = com.example.datsanthethao.common.FormatUtils.gioSangPhut(gioVangDen);
+        return Math.max(0, Math.min(b, den) - Math.max(a, tu));
+    }
+
+    /** Tiền thuê – công thức y hệt máy chủ (tinhTien trong server/src/app.js). */
+    public long tinhTien(String ngay, String gioBd, String gioKt) {
+        int tong = com.example.datsanthethao.common.FormatUtils.soPhut(gioBd, gioKt);
+        int vang = phutGioVang(ngay, gioBd, gioKt);
+        long gv = giaGioVang == null ? 0 : giaGioVang;
+        return (giaThue * (tong - vang) + gv * vang) / 60;
+    }
+
     /** Spinner dùng toString() để hiện tên sân. */
     @Override
     public String toString() {
@@ -67,6 +117,12 @@ public class San {
         s.moTa = chuoi(o, "moTa");
         s.trangThai = chuoi(o, "trangThai");
         s.ngayTao = chuoi(o, "ngayTao");
+        if (o.has("gioMoCua")) s.gioMoCua = o.optString("gioMoCua", "06:00");
+        if (o.has("gioDongCua")) s.gioDongCua = o.optString("gioDongCua", "22:00");
+        s.giaGioVang = o.isNull("giaGioVang") || !o.has("giaGioVang") ? null : o.optLong("giaGioVang");
+        if (o.has("gioVangTu")) s.gioVangTu = o.optString("gioVangTu", "17:00");
+        if (o.has("gioVangDen")) s.gioVangDen = o.optString("gioVangDen", "22:00");
+        s.vangCuoiTuan = o.optBoolean("vangCuoiTuan", true);
         return s;
     }
 
@@ -78,7 +134,13 @@ public class San {
                 .put("giaThue", giaThue)
                 .put("diaChi", diaChi == null ? "" : diaChi)
                 .put("moTa", moTa == null ? "" : moTa)
-                .put("trangThai", trangThai == null ? "hoat_dong" : trangThai);
+                .put("trangThai", trangThai == null ? "hoat_dong" : trangThai)
+                .put("gioMoCua", gioMoCua)
+                .put("gioDongCua", gioDongCua)
+                .put("giaGioVang", giaGioVang == null ? JSONObject.NULL : giaGioVang)
+                .put("gioVangTu", gioVangTu)
+                .put("gioVangDen", gioVangDen)
+                .put("vangCuoiTuan", vangCuoiTuan);
     }
 
     private static String chuoi(JSONObject o, String k) {

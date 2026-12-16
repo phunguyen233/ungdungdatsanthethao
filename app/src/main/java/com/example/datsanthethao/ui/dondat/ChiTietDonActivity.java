@@ -27,9 +27,12 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 public class ChiTietDonActivity extends BaseActivity {
 
     private TextView tvMaDon, tvTrangThai, tvMoTaTrangThai, tvTenSan, tvThoiGian, tvKhachHang, tvSdtKhach,
-            tvAvatarKhach, tvGhiChu, tvDonGia, tvThoiLuong, tvTongTien, tvNgayTao;
+            tvAvatarKhach, tvGhiChu, tvDonGia, tvThoiLuong, tvTongTien, tvNgayTao, tvDaThu, tvConLai, tvNhanConLai,
+            tvLichCoDinh;
     private ImageView ivTrangThai, ivLoaiSan;
-    private View btnXacNhan, btnHoanThanh, btnHuyDon, btnGoiKhach, thanhHanhDong, khungTienTrinh, khungNhanBuoc;
+    private View btnXacNhan, btnHoanThanh, btnHuyDon, btnGoiKhach, thanhHanhDong, khungTienTrinh, khungNhanBuoc,
+            btnThuTien, khungLichCoDinh;
+    private com.example.datsanthethao.data.DatSanDAO datSanDAO;
     private DonDatDAO donDatDAO;
     private long donId;
     private DonDat don;
@@ -65,13 +68,54 @@ public class ChiTietDonActivity extends BaseActivity {
         thanhHanhDong = findViewById(R.id.thanhHanhDong);
         khungTienTrinh = findViewById(R.id.khungTienTrinh);
         khungNhanBuoc = findViewById(R.id.khungNhanBuoc);
+        tvDaThu = findViewById(R.id.tvDaThu);
+        tvConLai = findViewById(R.id.tvConLai);
+        tvNhanConLai = findViewById(R.id.tvNhanConLai);
+        btnThuTien = findViewById(R.id.btnThuTien);
+        khungLichCoDinh = findViewById(R.id.khungLichCoDinh);
+        tvLichCoDinh = findViewById(R.id.tvLichCoDinh);
+        datSanDAO = new com.example.datsanthethao.data.DatSanDAO(this);
+        btnThuTien.setOnClickListener(v -> moThuTien(null));
+        findViewById(R.id.btnDungLich).setOnClickListener(v -> dungLichCoDinh());
 
         btnXacNhan.setOnClickListener(v -> doiTrangThai(Constants.DON_DA_XAC_NHAN));
         btnHoanThanh.setOnClickListener(v -> xacNhanHoanThanh());
         btnHuyDon.setOnClickListener(v -> huyDon());
         btnGoiKhach.setOnClickListener(v -> goiKhach());
+    }
 
+    /** Tải lại mỗi lần quay về (vd sau khi sửa đơn). */
+    @Override
+    protected void onResume() {
+        super.onResume();
         hienThi();
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(android.view.Menu menu) {
+        android.view.MenuItem sua = menu.add(0, 1, 0, "Sửa đơn");
+        sua.setIcon(R.drawable.ic_edit);
+        if (sua.getIcon() != null) sua.getIcon().setTint(UiUtils.mau(this, R.color.chu_chinh));
+        sua.setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        return true;
+    }
+
+    @Override
+    public boolean onPrepareOptionsMenu(android.view.Menu menu) {
+        android.view.MenuItem sua = menu.findItem(1);
+        if (sua != null) sua.setVisible(don != null && don.suaDuoc());
+        return super.onPrepareOptionsMenu(menu);
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(android.view.MenuItem item) {
+        if (item.getItemId() == 1 && don != null) {
+            Intent i = new Intent(this, com.example.datsanthethao.ui.datsan.DatSanActivity.class);
+            i.putExtra(Constants.EXTRA_SUA_DON_ID, don.getId());
+            startActivity(i);
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
     }
 
     private void hienThi() {
@@ -112,6 +156,9 @@ public class ChiTietDonActivity extends BaseActivity {
         tvThoiLuong.setText(FormatUtils.thoiLuong(don.getSoPhut()));
         tvTongTien.setText(FormatUtils.tien(don.getTongTien()));
         tvNgayTao.setText("Tạo lúc " + dinhDangThoiDiem(don.getNgayTao()));
+        veThanhToan();
+        veLichCoDinh();
+        invalidateOptionsMenu();
 
         // Chỉ hiện nút khi được phép chuyển sang trạng thái đó
         boolean xacNhan = DonDatDAO.coTheChuyen(tt, Constants.DON_DA_XAC_NHAN);
@@ -121,6 +168,104 @@ public class ChiTietDonActivity extends BaseActivity {
         btnHoanThanh.setVisibility(hoanThanh ? View.VISIBLE : View.GONE);
         btnHuyDon.setVisibility(huy ? View.VISIBLE : View.GONE);
         thanhHanhDong.setVisibility(xacNhan || hoanThanh || huy ? View.VISIBLE : View.GONE);
+    }
+
+    private void veThanhToan() {
+        boolean daHuy = Constants.DON_DA_HUY.equals(don.getTrangThai());
+        long conLai = don.getConLai();
+        tvDaThu.setText(FormatUtils.tien(don.getDaThu()));
+        if (daHuy) {
+            tvNhanConLai.setText("Đơn đã huỷ");
+            tvConLai.setText(don.getDaThu() > 0 ? "Giữ lại " + FormatUtils.tien(don.getDaThu()) : "–");
+            tvConLai.setTextColor(UiUtils.mau(this, R.color.chu_phu));
+        } else if (conLai > 0) {
+            tvNhanConLai.setText("Còn phải thu");
+            tvConLai.setText(FormatUtils.tien(conLai));
+            tvConLai.setTextColor(UiUtils.mau(this, R.color.cam));
+        } else {
+            tvNhanConLai.setText("Thanh toán");
+            tvConLai.setText(conLai == 0 ? "Đã thu đủ" : "Thu thừa " + FormatUtils.tien(-conLai));
+            tvConLai.setTextColor(UiUtils.mau(this, R.color.xanh_chinh));
+        }
+        btnThuTien.setVisibility(daHuy ? View.GONE : View.VISIBLE);
+    }
+
+    private void veLichCoDinh() {
+        long lichId = don.getLichCoDinhId();
+        khungLichCoDinh.setVisibility(lichId > 0 ? View.VISIBLE : View.GONE);
+        if (lichId <= 0) return;
+        tvLichCoDinh.setText("Đang tải…");
+        ChayNen.chay(this, () -> datSanDAO.layLichCoDinh(lichId), l -> {
+            if (l == null) {
+                khungLichCoDinh.setVisibility(View.GONE);
+                return;
+            }
+            tvLichCoDinh.setText("Mỗi " + com.example.datsanthethao.model.LichCoDinh.tenCacThu(l.thu) + " · "
+                    + l.gioBatDau + "–" + l.gioKetThuc + "\n" + FormatUtils.ngayDbSangVn(l.tuNgay) + " → "
+                    + FormatUtils.ngayDbSangVn(l.denNgay) + " · còn " + l.soBuoiSapToi + "/" + l.tongBuoi + " buổi");
+            findViewById(R.id.btnDungLich).setVisibility(l.soBuoiSapToi > 0 ? View.VISIBLE : View.GONE);
+        }, loi -> tvLichCoDinh.setText("Không tải được lịch"));
+    }
+
+    private void dungLichCoDinh() {
+        if (don == null) return;
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Dừng lịch cố định")
+                .setMessage("Huỷ tất cả các buổi từ hôm nay trở đi của lịch này? Các buổi đã qua giữ nguyên.")
+                .setPositiveButton("Dừng lịch", (d, w) -> ChayNen.chay(this,
+                        () -> datSanDAO.dungLichCoDinh(don.getLichCoDinhId()), so -> {
+                            thongBao("Đã huỷ " + so + " buổi sắp tới");
+                            hienThi();
+                        }))
+                .setNegativeButton("Không", null)
+                .show();
+    }
+
+    /**
+     * Ghi nhận khách đưa thêm tiền. trangThaiSau != null: lưu xong thì chuyển trạng thái luôn (vd hoàn thành).
+     * Nhập số tiền khách vừa đưa THÊM; nút "Thu đủ" điền sẵn số còn lại.
+     */
+    private void moThuTien(String trangThaiSau) {
+        if (don == null) return;
+        long conLai = Math.max(0, don.getConLai());
+        View v = getLayoutInflater().inflate(R.layout.dialog_thu_tien, null);
+        com.google.android.material.textfield.TextInputLayout til = v.findViewById(R.id.tilSoTien);
+        android.widget.EditText edt = til.getEditText();
+        ((TextView) v.findViewById(R.id.tvTomTat)).setText("Tổng " + FormatUtils.tien(don.getTongTien())
+                + " · đã thu " + FormatUtils.tien(don.getDaThu()) + " · còn " + FormatUtils.tien(conLai));
+        if (edt != null) edt.setText(conLai > 0 ? String.valueOf(conLai) : "");
+        v.findViewById(R.id.btnThuDu).setOnClickListener(x -> { if (edt != null) edt.setText(String.valueOf(conLai)); });
+        v.findViewById(R.id.btnHoanTien).setOnClickListener(x -> { if (edt != null) edt.setText("-" + don.getDaThu()); });
+        v.findViewById(R.id.btnHoanTien).setVisibility(don.getDaThu() > 0 ? View.VISIBLE : View.GONE);
+
+        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(trangThaiSau == null ? "Ghi nhận thu tiền" : "Thu tiền & hoàn thành")
+                .setView(v)
+                .setPositiveButton("Lưu", null)
+                .setNegativeButton("Huỷ", null)
+                .create();
+        dialog.setOnShowListener(d -> dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(b -> {
+            long them;
+            try {
+                them = Long.parseLong(edt == null ? "0" : edt.getText().toString().trim());
+            } catch (NumberFormatException e) {
+                til.setError("Nhập số tiền");
+                return;
+            }
+            long moi = don.getDaThu() + them;
+            if (moi < 0 || moi > don.getTongTien()) {
+                til.setError("Tổng đã thu phải từ 0 đến " + FormatUtils.tien(don.getTongTien()));
+                return;
+            }
+            dialog.dismiss();
+            ChayNen.chay(this, () -> donDatDAO.ghiThanhToan(donId, moi, trangThaiSau), d2 -> {
+                thongBaoNhe(trangThaiSau != null ? "Đã hoàn thành đơn" : them >= 0 ? "Đã thu " + FormatUtils.tien(them)
+                        : "Đã hoàn " + FormatUtils.tien(-them));
+                don = d2;
+                veDon();
+            });
+        }));
+        dialog.show();
     }
 
     /** Tô 3 chấm + 2 vạch theo bước hiện tại. Đơn đã huỷ thì ẩn tiến trình. */
@@ -180,6 +325,16 @@ public class ChiTietDonActivity extends BaseActivity {
     }
 
     private void xacNhanHoanThanh() {
+        if (don != null && don.getConLai() > 0) {
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle("Khách còn nợ " + FormatUtils.tien(don.getConLai()))
+                    .setMessage("Thu nốt tiền rồi hoàn thành đơn, hay hoàn thành mà chưa thu?")
+                    .setPositiveButton("Thu tiền", (d, w) -> moThuTien(Constants.DON_HOAN_THANH))
+                    .setNeutralButton("Chưa thu", (d, w) -> doiTrangThai(Constants.DON_HOAN_THANH))
+                    .setNegativeButton("Huỷ", null)
+                    .show();
+            return;
+        }
         new MaterialAlertDialogBuilder(this)
                 .setTitle("Hoàn thành đơn")
                 .setMessage("Đánh dấu đơn #" + donId + " đã hoàn thành? Sau đó không thể đổi trạng thái nữa.")

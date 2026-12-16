@@ -119,6 +119,22 @@ public class ApiClient {
         public final int status;
         public final String loi;
 
+        /** Câu báo cho các mã lỗi máy chủ trả về. */
+        private static final java.util.Map<String, String> THONG_BAO = new java.util.HashMap<>();
+        static {
+            THONG_BAO.put("trung_lich", "Khung giờ này vừa có người đặt, vui lòng chọn giờ khác.");
+            THONG_BAO.put("ngoai_gio_mo_cua", "Khung giờ nằm ngoài giờ mở cửa của sân.");
+            THONG_BAO.put("tien_thu_qua_lon", "Số tiền đã thu không được lớn hơn tổng tiền.");
+            THONG_BAO.put("tien_thu_khong_hop_le", "Số tiền đã thu không hợp lệ (0 đến tổng tiền).");
+            THONG_BAO.put("khong_the_sua", "Đơn đã hoàn thành hoặc đã huỷ, không sửa được nữa.");
+            THONG_BAO.put("khong_the_chuyen", "Không thể chuyển sang trạng thái này.");
+            THONG_BAO.put("ma_sai_hoac_het_han", "Mã xác nhận sai hoặc đã hết hạn. Hãy xin mã mới.");
+            THONG_BAO.put("chua_cau_hinh_email", "Máy chủ chưa bật gửi email, tạm thời chưa đặt lại mật khẩu được.");
+            THONG_BAO.put("gui_email_that_bai", "Gửi email thất bại, thử lại sau ít phút.");
+            THONG_BAO.put("lich_qua_dai", "Lịch cố định dài tối đa 1 năm.");
+            THONG_BAO.put("mat_khau_qua_ngan", "Mật khẩu tối thiểu 6 ký tự.");
+        }
+
         public ApiException(int status, String loi) {
             super(loi);
             this.status = status;
@@ -130,6 +146,8 @@ public class ApiClient {
             if (status == 0 && MAT_KET_NOI.equals(loi)) return "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.";
             if (status == 401) return "Phiên đăng nhập đã hết hạn, hãy đăng nhập lại.";
             if (status == 404) return "Không tìm thấy dữ liệu (có thể đã bị xoá).";
+            String rieng = THONG_BAO.get(loi);
+            if (rieng != null) return rieng;
             if (status >= 500) return "Máy chủ đang lỗi, thử lại sau.";
             return "Không thực hiện được (" + loi + ").";
         }

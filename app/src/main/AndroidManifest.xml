@@ -40,6 +40,10 @@
         <!-- Người 3: Quản lý đơn đặt + Thống kê (danh sách đơn = DanhSachDonFragment trong MainActivity) -->
         <activity android:name=".ui.dondat.ChiTietDonActivity" />
         <activity android:name=".ui.dondat.ThongKeActivity" />
+
+        <!-- Chức năng thêm cho chủ sân: bảng lịch tổng mọi sân, khách quen -->
+        <activity android:name=".ui.lichtong.LichTongActivity" />
+        <activity android:name=".ui.khach.KhachHangActivity" />
     </application>
 
 </manifest>

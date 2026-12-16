@@ -106,6 +106,25 @@
                         <TextView android:id="@+id/tvThoiGian" style="@style/GiaTri" android:textStyle="bold" />
                     </LinearLayout>
                 </LinearLayout>
+
+                <!-- Thuộc lịch cố định hằng tuần -->
+                <LinearLayout android:id="@+id/khungLichCoDinh" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginStart="54dp" android:background="@color/vien" />
+                    <LinearLayout style="@style/HangThongTin">
+                        <ImageView style="@style/IconTron" android:background="@drawable/bg_bo_goc_12" android:importantForAccessibility="no" android:src="@drawable/ic_repeat" />
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:layout_weight="1" android:orientation="vertical">
+                            <TextView style="@style/SoLieuNhan" android:text="Lịch cố định" />
+                            <TextView android:id="@+id/tvLichCoDinh" style="@style/GiaTri" android:textStyle="bold" />
+                        </LinearLayout>
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnDungLich"
+                            style="@style/Widget.Material3.Button.TextButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Dừng lịch"
+                            android:textColor="@color/mau_do" />
+                    </LinearLayout>
+                </LinearLayout>
             </LinearLayout>
 
             <!-- Khách hàng -->
@@ -198,6 +217,25 @@
                     <TextView style="@style/ChuTienTrai" android:text="Tổng tiền" android:textColor="@color/chu_chinh" android:textStyle="bold" />
                     <TextView android:id="@+id/tvTongTien" style="@style/ChuTienPhai" android:textColor="@color/xanh_chinh" android:textSize="20sp" />
                 </LinearLayout>
+
+                <LinearLayout style="@style/HangTien">
+                    <TextView style="@style/ChuTienTrai" android:text="Đã thu" />
+                    <TextView android:id="@+id/tvDaThu" style="@style/ChuTienPhai" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/HangTien">
+                    <TextView android:id="@+id/tvNhanConLai" style="@style/ChuTienTrai" android:text="Còn phải thu" />
+                    <TextView android:id="@+id/tvConLai" style="@style/ChuTienPhai" android:textStyle="bold" />
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnThuTien"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Ghi nhận thu tiền"
+                    app:icon="@drawable/ic_money" />
             </LinearLayout>
 
             <TextView
