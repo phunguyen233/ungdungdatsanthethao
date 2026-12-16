@@ -732,6 +732,7 @@ public class DatSanActivity extends BaseActivity {
         View dongTT = v.findViewById(R.id.dongThanhToan);
         if (lich != null) {
             tvTieuDe.setText("Xác nhận lịch cố định");
+            ((TextView) v.findViewById(R.id.tvPhuDeSheet)).setText("Mỗi buổi là 1 đơn riêng, thu tiền từng buổi");
             dongThongTin(v.findViewById(R.id.dongNgay), R.drawable.ic_repeat, "Lịch",
                     "Mỗi " + LichCoDinh.tenCacThu(thuDaChon()) + "\n" + FormatUtils.ngayDbSangVn(ngayDaChon)
                             + " → " + FormatUtils.ngayDbSangVn(denNgayLap));
@@ -752,6 +753,7 @@ public class DatSanActivity extends BaseActivity {
             dongThongTin(v.findViewById(R.id.dongGio), R.drawable.ic_clock, "Giờ", gio);
             if (donSua != null) {
                 tvTieuDe.setText("Lưu thay đổi đơn #" + donSua.getId());
+                ((TextView) v.findViewById(R.id.tvPhuDeSheet)).setText("Tổng tiền được tính lại theo sân và giờ mới");
                 long conLai = tongTien - donSua.getDaThu();
                 dongThongTin(dongTT, R.drawable.ic_money, "Đã thu",
                         FormatUtils.tien(donSua.getDaThu()) + (conLai > 0 ? "\nCòn lại " + FormatUtils.tien(conLai) : ""));

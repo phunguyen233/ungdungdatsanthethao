@@ -43,7 +43,7 @@ public class LichTongView extends View {
         void chonOTrong(San san, String gioBatDau);
     }
 
-    private final float rongCotGio, caoHeader, cao30Phut, rongCotToiThieu, boGoc, le;
+    private final float rongCotGio, caoHeader, cao30Phut, rongCotToiThieu, boGoc, le, dem;
     private final Paint pNen = new Paint(), pVach = new Paint(), pDong = new Paint(), pVang = new Paint(),
             pKhoi = new Paint(Paint.ANTI_ALIAS_FLAG), pVachKhoi = new Paint(Paint.ANTI_ALIAS_FLAG),
             pBayGio = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -74,6 +74,7 @@ public class LichTongView extends View {
         rongCotToiThieu = 118 * d;
         boGoc = 8 * d;
         le = 2.5f * d;
+        dem = 10 * d; // khoảng trống trên vạch giờ đầu để nhãn giờ không bị che
 
         Typeface thuong = ResourcesCompat.getFont(c, R.font.be_vietnam_pro_regular);
         Typeface dam = ResourcesCompat.getFont(c, R.font.be_vietnam_pro_bold);
@@ -148,7 +149,8 @@ public class LichTongView extends View {
         phutMo = phutMo / 60 * 60;
         tinhRongCot();
         if (doiNgay) {
-            int phutDau = phutBayGio >= 0 ? phutBayGio - 60 : phutDauTien();
+            // Hôm nay trong giờ mở cửa: tới giờ hiện tại; còn lại: tới đơn đầu tiên
+            int phutDau = phutBayGio >= phutMo && phutBayGio < phutDong ? phutBayGio - 60 : phutDauTien();
             cuonDen(cuonX, yCuaPhut(Math.max(phutMo, phutDau)) - caoHeader);
         } else {
             cuonDen(cuonX, cuonY);
@@ -178,7 +180,7 @@ public class LichTongView extends View {
     }
 
     private float noiDungCao() {
-        return caoHeader + (phutDong - phutMo) / 30f * cao30Phut + cao30Phut / 2;
+        return caoHeader + dem + (phutDong - phutMo) / 30f * cao30Phut + cao30Phut / 2;
     }
 
     private float maxX() {
@@ -197,7 +199,7 @@ public class LichTongView extends View {
 
     /** Toạ độ y (trong nội dung, chưa trừ cuộn) của 1 phút trong ngày. */
     private float yCuaPhut(int phut) {
-        return caoHeader + (phut - phutMo) / 30f * cao30Phut;
+        return caoHeader + dem + (phut - phutMo) / 30f * cao30Phut;
     }
 
     @Override
@@ -218,7 +220,9 @@ public class LichTongView extends View {
         if (khiChon == null || x < rongCotGio || y < caoHeader) return;
         int cot = (int) ((x + cuonX - rongCotGio) / rongCot);
         if (cot < 0 || cot >= ds.size()) return;
-        int phut = phutMo + (int) ((y + cuonY - caoHeader) / cao30Phut) * 30;
+        float yNoiDung = y + cuonY - caoHeader - dem;
+        if (yNoiDung < 0) return;
+        int phut = phutMo + (int) (yNoiDung / cao30Phut) * 30;
         SanTrongNgay s = ds.get(cot);
         for (DonDat d : s.don) {
             if (phut >= FormatUtils.gioSangPhut(d.getGioBatDau()) && phut < FormatUtils.gioSangPhut(d.getGioKetThuc())) {
