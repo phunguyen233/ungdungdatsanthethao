@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.datsanthethao.R;
 import com.example.datsanthethao.common.BaseFragment;
 import com.example.datsanthethao.common.ChayNen;
+import com.example.datsanthethao.common.KhungXuong;
 import com.example.datsanthethao.common.Constants;
 import com.example.datsanthethao.common.OTimKiem;
 import com.example.datsanthethao.common.UiUtils;
@@ -41,6 +42,7 @@ public class DanhSachSanFragment extends BaseFragment {
     private String loaiDangLoc = null;
     /** Đánh số lần tải: gõ tìm kiếm liên tục thì chỉ hiện kết quả của lần gõ cuối. */
     private int lanTai = 0;
+    private androidx.swiperefreshlayout.widget.SwipeRefreshLayout keoLamMoi;
 
     @Nullable
     @Override
@@ -58,6 +60,8 @@ public class DanhSachSanFragment extends BaseFragment {
         rvSan = v.findViewById(R.id.rvSan);
         khungTrong = v.findViewById(R.id.khungTrong);
         rvSan.setLayoutManager(new LinearLayoutManager(requireContext()));
+        keoLamMoi = v.findViewById(R.id.lamMoiSan);
+        ganKeoLamMoi(keoLamMoi);
 
         edtTimKiem = OTimKiem.gan(v.findViewById(R.id.oTimKiem), "Tìm theo tên hoặc địa chỉ sân", this::taiDanhSach);
 
@@ -101,12 +105,17 @@ public class DanhSachSanFragment extends BaseFragment {
         String tuKhoa = edtTimKiem.getText().toString().trim();
         String loai = loaiDangLoc;
         int lan = ++lanTai;
+        if (rvSan.getAdapter() == null) { // lần đầu: hiện khung xương trong lúc chờ máy chủ
+            rvSan.setAdapter(KhungXuong.adapter(5));
+            khungTrong.setVisibility(View.GONE);
+        }
         ChayNen.chay(this, () -> new Object[]{sanDAO.timKiem(tuKhoa, loai), sanDAO.demSoSan()}, kq -> {
             if (lan != lanTai) return; // đã có lần tải mới hơn
+            keoLamMoi.setRefreshing(false);
             @SuppressWarnings("unchecked")
             List<San> ds = (List<San>) kq[0];
             hienDanhSach(ds, (int) kq[1], tuKhoa, loai);
-        });
+        }, loi -> loiTai(keoLamMoi, loi));
     }
 
     private void hienDanhSach(List<San> ds, int soSan, String tuKhoa, String loaiDangLoc) {

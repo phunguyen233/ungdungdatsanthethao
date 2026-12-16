@@ -24,6 +24,12 @@ public final class UiUtils {
     private UiUtils() {
     }
 
+    /** Máy đang bật giao diện tối? */
+    public static boolean laCheDoToi(Context c) {
+        return (c.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    }
+
     public static int dp(Context c, int giaTri) {
         return Math.round(giaTri * c.getResources().getDisplayMetrics().density);
     }
@@ -158,7 +164,7 @@ public final class UiUtils {
         float tiLe = Math.min(1f, cuon.getScrollY() / (float) nguong);
         nen.setAlpha(tiLe);
         androidx.core.view.WindowCompat.getInsetsController(activity.getWindow(), activity.getWindow().getDecorView())
-                .setAppearanceLightStatusBars(tiLe >= 1f);
+                .setAppearanceLightStatusBars(tiLe >= 1f && !laCheDoToi(activity));
     }
 
     /**

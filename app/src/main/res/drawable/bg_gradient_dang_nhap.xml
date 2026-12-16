@@ -5,8 +5,8 @@
         <shape>
             <gradient
                 android:angle="300"
-                android:endColor="#FF065F2C"
-                android:startColor="#FF22C55E" />
+                android:endColor="@color/gradient_cuoi_dam"
+                android:startColor="@color/gradient_dau" />
         </shape>
     </item>
     <!-- 2 vòng tròn trang trí mờ -->

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Khối xám bo góc của khung xương khi đang tải -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@color/khung_xuong" />
+    <corners android:radius="8dp" />
+</shape>

@@ -58,7 +58,7 @@ public abstract class BaseActivity extends AppCompatActivity {
         MaterialToolbar toolbar = new MaterialToolbar(this);
         toolbar.setBackgroundColor(ContextCompat.getColor(this, R.color.nen));
         toolbar.setTitleTextColor(ContextCompat.getColor(this, R.color.chu_chinh));
-        toolbar.setTitleTextAppearance(this, com.google.android.material.R.style.TextAppearance_Material3_TitleLarge);
+        toolbar.setTitleTextAppearance(this, R.style.TextAppearance_DatSan_TitleLarge);
         goc.addView(toolbar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -68,7 +68,7 @@ public abstract class BaseActivity extends AppCompatActivity {
         super.setContentView(goc);
         setSupportActionBar(toolbar);
         toolbar.setNavigationIconTint(ContextCompat.getColor(this, R.color.chu_chinh));
-        WindowCompat.getInsetsController(getWindow(), goc).setAppearanceLightStatusBars(true);
+        WindowCompat.getInsetsController(getWindow(), goc).setAppearanceLightStatusBars(!UiUtils.laCheDoToi(this));
 
         ViewCompat.setOnApplyWindowInsetsListener(goc, (v, insets) -> {
             Insets he = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
@@ -88,7 +88,9 @@ public abstract class BaseActivity extends AppCompatActivity {
 
     /** Đổi màu icon thanh trạng thái: true = icon tối (nền sáng), false = icon trắng (nền xanh). */
     protected void iconThanhTrangThaiToi(boolean toi) {
-        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightStatusBars(toi);
+        // Giao diện tối: nền tối nên icon luôn sáng
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView())
+                .setAppearanceLightStatusBars(toi && !UiUtils.laCheDoToi(this));
     }
 
     @Override

@@ -333,7 +333,8 @@ public class DatSanActivity extends BaseActivity {
                     : oBiKhoa[i] ? R.color.chu_mo
                     : R.color.chu_chinh;
             o.setTextColor(UiUtils.mau(this, mau));
-            o.setTypeface(null, chon ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+            o.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(this,
+                    chon ? R.font.be_vietnam_pro_bold : R.font.be_vietnam_pro_regular));
         }
         if (chiSoBD == -1) {
             gioBatDau = gioKetThuc = null;

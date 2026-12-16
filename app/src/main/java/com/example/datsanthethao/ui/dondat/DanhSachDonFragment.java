@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.datsanthethao.R;
 import com.example.datsanthethao.common.BaseFragment;
 import com.example.datsanthethao.common.ChayNen;
+import com.example.datsanthethao.common.KhungXuong;
 import com.example.datsanthethao.common.Constants;
 import com.example.datsanthethao.common.FormatUtils;
 import com.example.datsanthethao.common.OTimKiem;
@@ -48,6 +49,7 @@ public class DanhSachDonFragment extends BaseFragment {
     private DonDatDAO donDatDAO;
     /** Đánh số lần tải: gõ tìm kiếm / đổi lọc liên tục thì chỉ hiện kết quả của lần cuối. */
     private int lanTai = 0;
+    private androidx.swiperefreshlayout.widget.SwipeRefreshLayout keoLamMoi;
 
     private String trangThaiLoc = null; // null = tất cả
     private String ngayLoc = null;      // yyyy-MM-dd, null = tất cả
@@ -73,6 +75,8 @@ public class DanhSachDonFragment extends BaseFragment {
         chipSapToi = v.findViewById(R.id.chipSapToi);
         chipChonNgay = v.findViewById(R.id.chipChonNgay);
         rvDonDat.setLayoutManager(new LinearLayoutManager(requireContext()));
+        keoLamMoi = v.findViewById(R.id.lamMoiDon);
+        ganKeoLamMoi(keoLamMoi);
 
         edtTimKiem = OTimKiem.gan(v.findViewById(R.id.oTimKiem), "Tìm tên khách, SĐT, tên sân", this::taiDanhSach);
 
@@ -179,13 +183,18 @@ public class DanhSachDonFragment extends BaseFragment {
         String tuKhoa = edtTimKiem.getText().toString();
         String trangThai = trangThaiLoc, ngay = ngayLoc;
         int lan = ++lanTai;
+        if (rvDonDat.getAdapter() == null) { // lần đầu: hiện khung xương trong lúc chờ máy chủ
+            rvDonDat.setAdapter(KhungXuong.adapter(5));
+            khungTrong.setVisibility(View.GONE);
+        }
         ChayNen.chay(this, () -> new Object[]{donDatDAO.timKiem(tuKhoa, trangThai, ngay), donDatDAO.demDonChoXacNhan()},
                 kq -> {
                     if (lan != lanTai) return; // đã có lần tải mới hơn
+                    keoLamMoi.setRefreshing(false);
                     @SuppressWarnings("unchecked")
                     List<DonDat> ds = (List<DonDat>) kq[0];
                     hienDanhSach(ds, (int) kq[1], tuKhoa);
-                });
+                }, loi -> loiTai(keoLamMoi, loi));
     }
 
     private void hienDanhSach(List<DonDat> ds, int soChoXacNhan, String tuKhoa) {

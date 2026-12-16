@@ -9,6 +9,14 @@
     <color name="xanh_dam">#FF0E7A3A</color>
     <color name="xanh_nhat">#FFE8F7EE</color>
 
+    <!-- Dải màu header xanh (Dashboard, Tài khoản, Đăng nhập) -->
+    <color name="gradient_dau">#FF22C55E</color>
+    <color name="gradient_cuoi">#FF0E7A3A</color>
+    <color name="gradient_cuoi_dam">#FF065F2C</color>
+
+    <!-- Lớp khung xương khi đang tải -->
+    <color name="khung_xuong">#FFE9EDF2</color>
+
     <!-- Nền, chữ, viền -->
     <color name="nen">#FFF4F6F8</color>
     <color name="be_mat">#FFFFFFFF</color>

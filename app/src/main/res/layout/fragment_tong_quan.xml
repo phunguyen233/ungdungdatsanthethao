@@ -6,6 +6,12 @@
     android:layout_height="match_parent"
     android:background="@color/nen">
 
+<!-- Kéo xuống để tải lại số liệu -->
+<androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+    android:id="@+id/lamMoiTongQuan"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
 <androidx.core.widget.NestedScrollView
     android:id="@+id/cuonTongQuan"
     android:layout_width="match_parent"
@@ -412,6 +418,7 @@
         </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>
+</androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
     <!-- Nền sau thanh trạng thái: hiện dần khi cuộn qua header xanh (UiUtils.ganNenThanhTrangThai) -->
     <View

@@ -15,6 +15,7 @@ import androidx.annotation.Nullable;
 import com.example.datsanthethao.R;
 import com.example.datsanthethao.common.BaseFragment;
 import com.example.datsanthethao.common.ChayNen;
+import com.example.datsanthethao.common.KhungXuong;
 import com.example.datsanthethao.common.Constants;
 import com.example.datsanthethao.common.FormatUtils;
 import com.example.datsanthethao.common.PhienDangNhap;
@@ -51,6 +52,9 @@ public class TongQuanFragment extends BaseFragment {
     private View khungLichTrong;
     private SanDAO sanDAO;
     private DonDatDAO donDatDAO;
+    private androidx.swiperefreshlayout.widget.SwipeRefreshLayout keoLamMoi;
+    /** Đã có số liệu lần nào chưa (chưa thì hiện khung xương). */
+    private boolean daCoDuLieu = false;
 
     @Nullable
     @Override
@@ -65,6 +69,10 @@ public class TongQuanFragment extends BaseFragment {
         donDatDAO = new DonDatDAO(requireContext());
         UiUtils.chenInsetTren(v.findViewById(R.id.vungTren));
         cuon = v.findViewById(R.id.cuonTongQuan);
+        keoLamMoi = v.findViewById(R.id.lamMoiTongQuan);
+        ganKeoLamMoi(keoLamMoi);
+        // vòng xoay hiện dưới thanh trạng thái, không bị che
+        keoLamMoi.setProgressViewOffset(false, UiUtils.dp(requireContext(), 24), UiUtils.dp(requireContext(), 96));
         nenThanhTrangThai = v.findViewById(R.id.nenThanhTrangThai);
         vungTren = v.findViewById(R.id.vungTren);
         UiUtils.ganNenThanhTrangThai(cuon, nenThanhTrangThai, vungTren, requireActivity());
@@ -132,6 +140,8 @@ public class TongQuanFragment extends BaseFragment {
         Calendar c = Calendar.getInstance();
         String dauThang = FormatUtils.taoNgayDb(c.get(Calendar.YEAR), c.get(Calendar.MONTH), 1);
 
+        if (!daCoDuLieu) hienKhungXuong();
+
         // Lấy hết số liệu ở luồng nền (gọi máy chủ), xong mới vẽ lên màn hình
         ChayNen.chay(this, () -> {
             DuLieu d = new DuLieu();
@@ -142,7 +152,19 @@ public class TongQuanFragment extends BaseFragment {
             d.choXacNhan = donDatDAO.demDonChoXacNhan();
             d.lichHomNay = donDatDAO.timKiem(null, null, homNay);
             return d;
-        }, this::hienDuLieu);
+        }, this::hienDuLieu, loi -> loiTai(keoLamMoi, loi));
+    }
+
+    /** Lần tải đầu: số liệu thành khối nhấp nháy, lịch hôm nay hiện 2 thẻ xám. */
+    private void hienKhungXuong() {
+        KhungXuong.choChu(tvDoanhThuHomNay, true);
+        KhungXuong.choChu(tvDoanhThuThang, true);
+        KhungXuong.choChu(tvSoSan, false);
+        KhungXuong.choChu(tvDonHomNay, false);
+        KhungXuong.choChu(tvDonChoXacNhan, false);
+        dsLichHomNay.removeAllViews();
+        KhungXuong.themThe(dsLichHomNay, 2);
+        khungLichTrong.setVisibility(View.GONE);
     }
 
     /** Số liệu Dashboard lấy từ máy chủ. */
@@ -154,6 +176,11 @@ public class TongQuanFragment extends BaseFragment {
     }
 
     private void hienDuLieu(DuLieu d) {
+        daCoDuLieu = true;
+        keoLamMoi.setRefreshing(false);
+        for (TextView tv : new TextView[]{tvDoanhThuHomNay, tvDoanhThuThang, tvSoSan, tvDonHomNay, tvDonChoXacNhan}) {
+            KhungXuong.tat(tv);
+        }
         tvDoanhThuHomNay.setText(FormatUtils.tien(d.doanhThuHomNay));
         tvDoanhThuThang.setText("Tháng này: " + FormatUtils.tien(d.doanhThuThang));
 
