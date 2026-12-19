@@ -28,7 +28,13 @@ public class KhachHangDAO {
 
     /** Lọc sân: tham số null / <= 0 = không lọc. */
     public List<San> timSan(String tuKhoa, long danhMucId, long coSoId, long giaTu, long giaDen) throws ApiException {
-        StringBuilder q = new StringBuilder("/kh/san?");
+        return timSan(tuKhoa, danhMucId, coSoId, giaTu, giaDen, null);
+    }
+
+    /** viTri = {vĩ độ, kinh độ} của khách (null = không rõ): có thì sân gần nhất lên đầu, kèm khoảng cách. */
+    public List<San> timSan(String tuKhoa, long danhMucId, long coSoId, long giaTu, long giaDen, double[] viTri)
+            throws ApiException {
+        StringBuilder q = new StringBuilder("/kh/san?").append(thamSoViTri(viTri));
         if (tuKhoa != null && !tuKhoa.trim().isEmpty()) q.append("tuKhoa=").append(ApiClient.ma(tuKhoa.trim())).append('&');
         if (danhMucId > 0) q.append("danhMucId=").append(danhMucId).append('&');
         if (coSoId > 0) q.append("coSoId=").append(coSoId).append('&');
@@ -56,7 +62,27 @@ public class KhachHangDAO {
     }
 
     public List<CoSo> layCoSo() throws ApiException {
-        return CoSoDAO.docMang(api.getMang("/kh/co-so"));
+        return layCoSo(null);
+    }
+
+    /** Cơ sở của mọi chủ sân; có vị trí khách thì gần nhất lên đầu. */
+    public List<CoSo> layCoSo(double[] viTri) throws ApiException {
+        return CoSoDAO.docMang(api.getMang("/kh/co-so?" + thamSoViTri(viTri)));
+    }
+
+    private static String thamSoViTri(double[] viTri) {
+        return viTri == null ? "" : "viDo=" + viTri[0] + "&kinhDo=" + viTri[1] + "&";
+    }
+
+    /** Khách xin làm chủ sân ngay trong tài khoản này (chờ Super Admin duyệt). Cơ sở đầu tiên có thể bỏ trống. */
+    public com.example.datsanthethao.model.TaiKhoan troThanhChuSan(String tenCoSo, String diaChiCoSo) throws ApiException {
+        try {
+            JSONObject b = new JSONObject();
+            if (tenCoSo != null && !tenCoSo.isEmpty()) b.put("tenCoSo", tenCoSo).put("diaChiCoSo", diaChiCoSo);
+            return com.example.datsanthethao.model.TaiKhoan.tuJson(api.post("/kh/tro-thanh-chu-san", b));
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** Gửi yêu cầu đặt sân (đơn "chờ xác nhận"). Lỗi trung_lich / gio_da_qua… ném ApiException. */

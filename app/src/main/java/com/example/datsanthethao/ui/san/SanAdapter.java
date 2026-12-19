@@ -60,7 +60,9 @@ public class SanAdapter extends RecyclerView.Adapter<SanAdapter.SanViewHolder> {
         if (cheDoKhach) {
             String dc = diaChi != null && !diaChi.isEmpty() ? diaChi : san.getDiaChiCoSo();
             holder.tvLoaiSan.setText(san.getLoaiSan() + " · " + san.getTenCoSo());
-            holder.tvDiaChi.setText(dc != null && !dc.isEmpty() ? dc : "Chưa có địa chỉ");
+            String chu = dc != null && !dc.isEmpty() ? dc : "Chưa có địa chỉ";
+            Double kc = san.getKhoangCach();
+            holder.tvDiaChi.setText(kc == null ? chu : com.example.datsanthethao.common.ViTri.dinhDang(kc) + " · " + chu);
         } else {
             holder.tvDiaChi.setText(diaChi != null && !diaChi.isEmpty() ? diaChi : "Chưa có địa chỉ");
         }

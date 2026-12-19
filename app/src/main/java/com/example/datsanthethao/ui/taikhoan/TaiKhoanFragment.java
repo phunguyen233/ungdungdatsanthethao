@@ -75,14 +75,15 @@ public class TaiKhoanFragment extends BaseFragment {
             v.findViewById(R.id.mucThongKe).setVisibility(View.GONE);
             v.findViewById(R.id.vachThongKe).setVisibility(View.GONE);
         } else if (tk != null && tk.laKhach()) {
-            v.findViewById(R.id.tvNhomQuanLy).setVisibility(View.GONE);
-            v.findViewById(R.id.mucDanhMuc).setVisibility(View.GONE);
-            v.findViewById(R.id.vachDanhMuc).setVisibility(View.GONE);
+            // Khách có sân cho thuê: đăng ký làm chủ sân ngay trong tài khoản này
+            ((TextView) v.findViewById(R.id.tvNhomQuanLy)).setText("Kinh doanh sân");
+            ganMuc(v.findViewById(R.id.mucDanhMuc), R.drawable.ic_shield, R.color.xanh_chinh,
+                    "Đăng ký làm chủ sân", "Có sân cho thuê? Đưa sân của bạn lên Booking Sport", x -> troThanhChuSan());
             v.findViewById(R.id.mucThongKe).setVisibility(View.GONE);
             v.findViewById(R.id.vachThongKe).setVisibility(View.GONE);
         } else {
             ganMuc(v.findViewById(R.id.mucDanhMuc), R.drawable.ic_san, R.color.xanh_ngoc,
-                    "Cơ sở của tôi", "Thông tin cơ sở, trạng thái duyệt, tạm ngừng",
+                    "Cơ sở của tôi", "Thêm cơ sở ở nhiều nơi, ghim vị trí, tạm ngừng",
                     x -> startActivity(new Intent(requireContext(),
                             com.example.datsanthethao.ui.coso.CoSoActivity.class)));
             ganMuc(v.findViewById(R.id.mucThongKe), R.drawable.ic_chart, R.color.tim,
@@ -122,6 +123,53 @@ public class TaiKhoanFragment extends BaseFragment {
         String ngayTao = taiKhoan.getNgayTao();
         tvNgayThamGia.setText(ngayTao != null && ngayTao.length() >= 10
                 ? FormatUtils.ngayDbSangVn(ngayTao.substring(0, 10)) : "—");
+    }
+
+    /** Khách -> chủ sân (chờ Super Admin duyệt tài khoản). Cơ sở đầu tiên có thể bỏ trống, thêm sau. */
+    private void troThanhChuSan() {
+        View v = getLayoutInflater().inflate(R.layout.dialog_co_so, null);
+        v.findViewById(R.id.tilSdtCoSo).setVisibility(View.GONE);
+        v.findViewById(R.id.tilMoTaCoSo).setVisibility(View.GONE);
+        v.findViewById(R.id.khungViTri).setVisibility(View.GONE);
+        TextInputLayout tilTen = v.findViewById(R.id.tilTenCoSo);
+        TextInputLayout tilDiaChi = v.findViewById(R.id.tilDiaChiCoSo);
+        tilTen.setHint("Tên cơ sở (không bắt buộc)");
+        tilDiaChi.setHint("Địa chỉ cơ sở (không bắt buộc)");
+        KiemTra.xoaLoiKhiGo(tilTen, tilDiaChi);
+        AlertDialog d = new MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Đăng ký làm chủ sân")
+                .setMessage("Tài khoản của bạn sẽ chuyển sang chủ sân và chờ quản trị Booking Sport duyệt. "
+                        + "Sau đó bạn tự thêm bao nhiêu cơ sở cũng được. Các đơn bạn đã đặt vẫn được giữ.")
+                .setView(v)
+                .setPositiveButton("Gửi đăng ký", null)
+                .setNegativeButton("Huỷ", null)
+                .create();
+        d.setOnShowListener(x -> d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(b -> {
+            String ten = KiemTra.chu(tilTen);
+            String diaChi = KiemTra.chu(tilDiaChi);
+            if (ten.isEmpty() && !diaChi.isEmpty()) {
+                KiemTra.baoLoi(tilTen, "Nhập tên cơ sở");
+                return;
+            }
+            if (diaChi.isEmpty() && !ten.isEmpty()) {
+                KiemTra.baoLoi(tilDiaChi, "Nhập địa chỉ cơ sở");
+                return;
+            }
+            b.setEnabled(false);
+            ChayNen.chay(this, () -> new com.example.datsanthethao.data.KhachHangDAO(requireContext())
+                    .troThanhChuSan(ten, diaChi), moi -> {
+                d.dismiss();
+                PhienDangNhap.capNhatTaiKhoan(requireContext(), moi);
+                thongBao("Đã gửi đăng ký chủ sân. Chờ quản trị duyệt nhé!");
+                Intent i = new Intent(requireContext(), PhienDangNhap.manChinh(requireContext()));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(i);
+            }, loi -> {
+                b.setEnabled(true);
+                thongBao(loi);
+            });
+        }));
+        d.show();
     }
 
     private void suaThongTin() {
@@ -215,7 +263,7 @@ public class TaiKhoanFragment extends BaseFragment {
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(getString(R.string.app_name))
                 .setMessage("Booking Sport: khách hàng tìm và đặt sân ở nhiều cơ sở; chủ sân quản lý sân, lịch đặt, doanh thu; "
-                        + "quản trị hệ thống duyệt cơ sở và quản lý tài khoản.\n\n"
+                        + "quản trị hệ thống duyệt chủ sân, khoá cơ sở vi phạm và quản lý tài khoản.\n\n"
                         + "• Giờ mở cửa và giá giờ vàng: cài riêng cho từng sân\n"
                         + "• Đặt tối thiểu " + Constants.THOI_LUONG_TOI_THIEU_PHUT + " phút, bước "
                         + Constants.BUOC_PHUT + " phút\n"

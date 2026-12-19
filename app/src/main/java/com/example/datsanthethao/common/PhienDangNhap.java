@@ -82,6 +82,8 @@ public final class PhienDangNhap {
                     .put("email", t.getEmail())
                     .put("vaiTro", t.getVaiTro())
                     .put("ngayTao", t.getNgayTao())
+                    .put("trangThaiChu", t.getTrangThaiChu())
+                    .put("lyDoChu", t.getLyDoChu())
                     .toString();
         } catch (JSONException e) {
             throw new IllegalStateException(e);

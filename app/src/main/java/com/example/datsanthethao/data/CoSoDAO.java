@@ -25,7 +25,7 @@ public class CoSoDAO {
         return docMang(api.getMang("/co-so"));
     }
 
-    /** Cơ sở mới cần Super Admin duyệt rồi khách mới thấy. */
+    /** Cơ sở mới hoạt động ngay (khách thấy khi tài khoản chủ sân đã được duyệt). */
     public CoSo them(CoSo c) throws ApiException {
         return CoSo.tuJson(api.post("/co-so", json(c)));
     }

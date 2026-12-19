@@ -38,10 +38,14 @@ public final class Constants {
     };
 
     // ===== Cơ sở kinh doanh (cột co_so.trang_thai) =====
-    public static final String CO_SO_CHO_DUYET = "cho_duyet";
-    public static final String CO_SO_DA_DUYET = "da_duyet";
-    public static final String CO_SO_TU_CHOI = "tu_choi";
+    // Cơ sở không cần duyệt: hoạt động ngay, Super Admin chỉ khoá / mở khoá
+    public static final String CO_SO_HOAT_DONG = "da_duyet";
     public static final String CO_SO_BI_KHOA = "bi_khoa";
+
+    // Tài khoản chủ sân: Super Admin duyệt 1 lần, sau đó chủ sân tự thêm bao nhiêu cơ sở cũng được
+    public static final String CHU_CHO_DUYET = "cho_duyet";
+    public static final String CHU_DA_DUYET = "da_duyet";
+    public static final String CHU_TU_CHOI = "tu_choi";
 
     // ===== Quy định đặt sân =====
     /** Giờ mở / đóng cửa MẶC ĐỊNH khi thêm sân mới (mỗi sân có giờ riêng: San.getGioMoCua()). */
@@ -103,10 +107,13 @@ public final class Constants {
     }
 
     public static String tenTrangThaiCoSo(String ma) {
-        if (CO_SO_CHO_DUYET.equals(ma)) return "Chờ duyệt";
-        if (CO_SO_DA_DUYET.equals(ma)) return "Đã duyệt";
-        if (CO_SO_TU_CHOI.equals(ma)) return "Bị từ chối";
         if (CO_SO_BI_KHOA.equals(ma)) return "Bị khoá";
-        return ma;
+        return "Đang hoạt động";
+    }
+
+    public static String tenTrangThaiChu(String ma) {
+        if (CHU_DA_DUYET.equals(ma)) return "Đã duyệt";
+        if (CHU_TU_CHOI.equals(ma)) return "Bị từ chối";
+        return "Chờ duyệt";
     }
 }

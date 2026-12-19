@@ -6,7 +6,7 @@ import com.example.datsanthethao.R;
 import com.example.datsanthethao.common.TabActivity;
 import com.example.datsanthethao.ui.taikhoan.TaiKhoanFragment;
 
-/** App SUPER ADMIN: Tổng quan · Cơ sở (duyệt / khoá) · Người dùng (khoá tài khoản) · Cá nhân (+ danh mục sân chung). */
+/** App SUPER ADMIN: Tổng quan · Chủ sân (duyệt tài khoản, khoá cơ sở) · Người dùng (khoá tài khoản) · Cá nhân (+ danh mục sân chung). */
 public class QuanTriActivity extends TabActivity {
 
     @Override
@@ -21,7 +21,7 @@ public class QuanTriActivity extends TabActivity {
 
     @Override
     protected Fragment taoFragment(int tab) {
-        if (tab == R.id.nav_qt_co_so) return new QtCoSoFragment();
+        if (tab == R.id.nav_qt_chu_san) return new QtChuSanFragment();
         if (tab == R.id.nav_qt_tai_khoan_ds) return new QtTaiKhoanFragment();
         if (tab == R.id.nav_qt_ca_nhan) return new TaiKhoanFragment();
         return new QtTongQuanFragment();
@@ -37,10 +37,10 @@ public class QuanTriActivity extends TabActivity {
         return tab != R.id.nav_qt_ca_nhan;
     }
 
-    /** Từ Tổng quan bấm "xem cơ sở chờ duyệt". */
-    public void moCoSoChoDuyet() {
-        QtCoSoFragment f = layFragment(R.id.nav_qt_co_so);
-        f.datLoc(com.example.datsanthethao.common.Constants.CO_SO_CHO_DUYET);
-        chonTab(R.id.nav_qt_co_so);
+    /** Từ Tổng quan bấm "xem chủ sân chờ duyệt". */
+    public void moChuSanChoDuyet() {
+        QtChuSanFragment f = layFragment(R.id.nav_qt_chu_san);
+        f.datLoc(com.example.datsanthethao.common.Constants.CHU_CHO_DUYET);
+        chonTab(R.id.nav_qt_chu_san);
     }
 }

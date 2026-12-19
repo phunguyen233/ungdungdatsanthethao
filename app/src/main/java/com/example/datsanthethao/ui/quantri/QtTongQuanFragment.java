@@ -24,7 +24,7 @@ import com.example.datsanthethao.model.TaiKhoan;
 
 import org.json.JSONObject;
 
-/** Super Admin – số liệu toàn nền tảng: người dùng, cơ sở, sân, đơn, doanh thu (đơn hợp lệ). */
+/** Super Admin – số liệu toàn nền tảng: người dùng, chủ sân, cơ sở, sân, đơn, doanh thu (đơn hợp lệ). */
 public class QtTongQuanFragment extends BaseFragment {
 
     private QuanTriDAO dao;
@@ -48,7 +48,7 @@ public class QtTongQuanFragment extends BaseFragment {
         luoi = v.findViewById(R.id.luoiSoLieu);
         tvChoDuyet = v.findViewById(R.id.tvChoDuyet);
         tvLoiChao = v.findViewById(R.id.tvLoiChao);
-        tvChoDuyet.setOnClickListener(x -> ((QuanTriActivity) requireActivity()).moCoSoChoDuyet());
+        tvChoDuyet.setOnClickListener(x -> ((QuanTriActivity) requireActivity()).moChuSanChoDuyet());
     }
 
     @Override
@@ -62,12 +62,13 @@ public class QtTongQuanFragment extends BaseFragment {
         keo.setRefreshing(false);
         int choDuyet = o.optInt("soChoDuyet");
         tvChoDuyet.setVisibility(choDuyet > 0 ? View.VISIBLE : View.GONE);
-        tvChoDuyet.setText("⏳ " + choDuyet + " cơ sở đang chờ duyệt · bấm để xem");
+        tvChoDuyet.setText("⏳ " + choDuyet + " chủ sân đang chờ duyệt · bấm để xem");
         luoi.removeAllViews();
         o_(R.drawable.ic_person, R.color.xanh_duong, String.valueOf(o.optInt("soKhach")), "Khách hàng");
-        o_(R.drawable.ic_shield, R.color.tim, String.valueOf(o.optInt("soChuSan")), "Chủ sân");
-        o_(R.drawable.ic_san, R.color.xanh_chinh, o.optInt("soDaDuyet") + "/" + o.optInt("soCoSo"), "Cơ sở đã duyệt");
-        o_(R.drawable.ic_hourglass, R.color.cam, String.valueOf(choDuyet), "Cơ sở chờ duyệt");
+        o_(R.drawable.ic_shield, R.color.tim, o.optInt("soChuSanDaDuyet") + "/" + o.optInt("soChuSan"), "Chủ sân đã duyệt");
+        o_(R.drawable.ic_hourglass, R.color.cam, String.valueOf(choDuyet), "Chủ sân chờ duyệt");
+        o_(R.drawable.ic_san, R.color.xanh_chinh, String.valueOf(o.optInt("soCoSo")), "Cơ sở");
+        o_(R.drawable.ic_lock, R.color.mau_do, String.valueOf(o.optInt("soCoSoBiKhoa")), "Cơ sở bị khoá");
         o_(R.drawable.ic_bong, R.color.xanh_ngoc, String.valueOf(o.optInt("soSan")), "Sân");
         o_(R.drawable.ic_lock, R.color.mau_do, String.valueOf(o.optInt("soBiKhoa")), "Tài khoản bị khoá");
         o_(R.drawable.ic_receipt, R.color.xanh_duong, String.valueOf(o.optInt("soDon")), "Đơn đặt");

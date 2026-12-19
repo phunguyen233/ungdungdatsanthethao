@@ -12,8 +12,11 @@ public class TaiKhoan {
     private String vaiTro;     // Constants.VAI_TRO_*
     private String ngayTao;    // yyyy-MM-dd HH:mm:ss
     private boolean biKhoa;
-    // Chỉ có khi Super Admin xem danh sách tài khoản
-    private int soCoSo, soDonDat;
+    // Chủ sân: tài khoản chờ / đã được Super Admin duyệt (Constants.CHU_*), lý do khi bị từ chối
+    private String trangThaiChu, lyDoChu;
+    // Chỉ có khi Super Admin xem danh sách tài khoản / chủ sân
+    private int soCoSo, soDonDat, soSan;
+    private java.util.List<CoSo> dsCoSo = new java.util.ArrayList<>();
 
     public long getId() { return id; }
     public void setId(long id) { this.id = id; }
@@ -34,6 +37,12 @@ public class TaiKhoan {
     public boolean isBiKhoa() { return biKhoa; }
     public int getSoCoSo() { return soCoSo; }
     public int getSoDonDat() { return soDonDat; }
+    public int getSoSan() { return soSan; }
+    public java.util.List<CoSo> getDsCoSo() { return dsCoSo; }
+    public String getTrangThaiChu() { return trangThaiChu; }
+    public String getLyDoChu() { return lyDoChu; }
+    /** Chủ sân đã được duyệt: khách thấy được sân. */
+    public boolean chuSanDaDuyet() { return com.example.datsanthethao.common.Constants.CHU_DA_DUYET.equals(trangThaiChu); }
 
     public boolean laKhach() { return com.example.datsanthethao.common.Constants.VAI_TRO_KHACH.equals(vaiTro); }
     public boolean laQuanTri() { return com.example.datsanthethao.common.Constants.VAI_TRO_QUAN_TRI.equals(vaiTro); }
@@ -53,6 +62,11 @@ public class TaiKhoan {
         t.biKhoa = o.optBoolean("biKhoa");
         t.soCoSo = o.optInt("soCoSo");
         t.soDonDat = o.optInt("soDonDat");
+        t.soSan = o.optInt("soSan");
+        t.trangThaiChu = chuoi(o, "trangThaiChu");
+        t.lyDoChu = chuoi(o, "lyDoChu");
+        org.json.JSONArray mang = o.optJSONArray("dsCoSo");
+        if (mang != null) for (int i = 0; i < mang.length(); i++) t.dsCoSo.add(CoSo.tuJson(mang.optJSONObject(i)));
         return t;
     }
 

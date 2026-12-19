@@ -26,6 +26,7 @@ import com.example.datsanthethao.common.KhungXuong;
 import com.example.datsanthethao.common.OTimKiem;
 import com.example.datsanthethao.common.PhienDangNhap;
 import com.example.datsanthethao.common.UiUtils;
+import com.example.datsanthethao.common.ViTri;
 import com.example.datsanthethao.data.DanhMucDAO;
 import com.example.datsanthethao.data.KhachHangDAO;
 import com.example.datsanthethao.model.CoSo;
@@ -43,12 +44,23 @@ import java.util.Set;
  * Khách hàng – Trang chủ (bố cục kiểu các app đặt sân phổ biến):
  * header xanh + ô tìm kiếm → hàng môn thể thao → dải cơ sở cuộn ngang → danh sách sân.
  * Bấm cơ sở mở trang cơ sở (đặt nhanh theo giờ trống); bấm sân mở màn chọn giờ chi tiết.
+ * Sân / cơ sở của MỌI chủ sân hiện chung; có vị trí của khách thì gần nhất lên đầu, kèm khoảng cách.
  */
 public class KhachTrangChuFragment extends BaseFragment {
 
     private KhachHangDAO dao;
     private DanhMucDAO danhMucDAO;
-    private TextView tvLoiChao, tvDemSan, tvTieuDeSan;
+    private TextView tvLoiChao, tvDemSan, tvTieuDeSan, tvViTri, tvTieuDeCoSo;
+    /** Chỉ tự hỏi quyền vị trí 1 lần mỗi lần mở app; sau đó khách tự bấm "Bật vị trí". */
+    private static boolean daHoiQuyen;
+    private boolean dangLayViTri;
+
+    private final androidx.activity.result.ActivityResultLauncher<String[]> xinQuyen =
+            registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
+                    kq -> {
+                        if (ViTri.coQuyen(requireContext())) capNhatViTri();
+                        else veViTri();
+                    });
     private EditText edtTimKiem;
     private LinearLayout dsMon, dsCoSo, dsSan;
     private View khungCoSo, khungTrong, nenThanhTrangThai, vungTren;
@@ -86,6 +98,43 @@ public class KhachTrangChuFragment extends BaseFragment {
         keoLamMoi = v.findViewById(R.id.lamMoiSan);
         ganKeoLamMoi(keoLamMoi);
         edtTimKiem = OTimKiem.gan(v.findViewById(R.id.oTimKiem), "Tìm sân, cơ sở, khu vực…", this::taiSan);
+        tvViTri = v.findViewById(R.id.tvViTri);
+        tvTieuDeCoSo = v.findViewById(R.id.tvTieuDeCoSo);
+        tvViTri.setOnClickListener(x -> {
+            if (ViTri.coQuyen(requireContext())) capNhatViTri();
+            else xinQuyen.launch(ViTri.QUYEN);
+        });
+        veViTri();
+        if (ViTri.coQuyen(requireContext())) {
+            if (ViTri.daBiet() == null) capNhatViTri();
+        } else if (!daHoiQuyen) {
+            daHoiQuyen = true;
+            xinQuyen.launch(ViTri.QUYEN);
+        }
+    }
+
+    // ===== Vị trí của khách =====
+
+    private void capNhatViTri() {
+        if (dangLayViTri) return;
+        dangLayViTri = true;
+        tvViTri.setText("Đang xác định vị trí…");
+        ViTri.layHienTai(requireContext(), vt -> {
+            dangLayViTri = false;
+            if (!isAdded() || getView() == null) return;
+            if (vt == null) thongBao("Không lấy được vị trí. Hãy bật định vị (GPS) rồi bấm lại.");
+            veViTri();
+            lamMoi();
+        });
+    }
+
+    private void veViTri() {
+        if (tvViTri == null || dangLayViTri) return;
+        boolean co = ViTri.daBiet() != null;
+        tvViTri.setText(co ? "Đang xếp sân gần bạn nhất trước · bấm để cập nhật"
+                : ViTri.coQuyen(requireContext()) ? "Chưa xác định được vị trí · bấm để thử lại"
+                : "Bật vị trí để xem sân gần bạn");
+        if (tvTieuDeCoSo != null) tvTieuDeCoSo.setText(co ? "Cơ sở gần bạn" : "Cơ sở trên Booking Sport");
     }
 
     @Override
@@ -93,7 +142,9 @@ public class KhachTrangChuFragment extends BaseFragment {
         cuon.post(() -> UiUtils.capNhatNenThanhTrangThai(cuon, nenThanhTrangThai, vungTren, requireActivity()));
         TaiKhoan tk = PhienDangNhap.layTaiKhoan(requireContext());
         tvLoiChao.setText(UiUtils.loiChao() + (tk == null ? "" : ", " + tk.getHoTen()) + " 👋");
-        ChayNen.chay(this, () -> new Object[]{danhMucDAO.layTatCa(), dao.layCoSo()}, kq -> {
+        double[] vt = ViTri.daBiet();
+        veViTri();
+        ChayNen.chay(this, () -> new Object[]{danhMucDAO.layTatCa(), dao.layCoSo(vt)}, kq -> {
             @SuppressWarnings("unchecked")
             List<DanhMucSan> dm = (List<DanhMucSan>) kq[0];
             @SuppressWarnings("unchecked")
@@ -145,7 +196,8 @@ public class KhachTrangChuFragment extends BaseFragment {
         long mon = monDangChon;
         int lan = ++lanTai;
         if (dsSan.getChildCount() == 0) KhungXuong.themThe(dsSan, 3);
-        ChayNen.chay(this, () -> dao.timSan(tuKhoa, mon, 0, 0, 0), ds -> {
+        double[] vt = ViTri.daBiet();
+        ChayNen.chay(this, () -> dao.timSan(tuKhoa, mon, 0, 0, 0, vt), ds -> {
             if (lan != lanTai) return;
             keoLamMoi.setRefreshing(false);
             boolean coLoc = !tuKhoa.isEmpty() || mon > 0;
@@ -189,7 +241,9 @@ public class KhachTrangChuFragment extends BaseFragment {
                 icons.addView(iv, lp);
             }
             ((TextView) the.findViewById(R.id.tvTen)).setText(c.getTen());
-            ((TextView) the.findViewById(R.id.tvDiaChi)).setText(c.getDiaChi().isEmpty() ? "Chưa có địa chỉ" : c.getDiaChi());
+            String dc = c.getDiaChi().isEmpty() ? "Chưa có địa chỉ" : c.getDiaChi();
+            ((TextView) the.findViewById(R.id.tvDiaChi)).setText(
+                    c.getKhoangCach() == null ? dc : ViTri.dinhDang(c.getKhoangCach()) + " · " + dc);
             ((TextView) the.findViewById(R.id.tvGiaTu)).setText("Từ " + FormatUtils.tien(giaTu) + "/giờ");
             the.setOnClickListener(x -> moCoSo(c.getId()));
             dsCoSo.addView(the);

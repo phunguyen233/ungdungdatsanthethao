@@ -3,6 +3,9 @@
 
     <!-- Gọi API trên Render (dữ liệu online ở Supabase) -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Vị trí: khách tìm sân gần nhất, chủ sân ghim vị trí cơ sở -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
     <!-- FILE CHUNG – do Người 3 (tích hợp) giữ. Ai thêm màn hình mới thì báo Người 3. -->
     <application

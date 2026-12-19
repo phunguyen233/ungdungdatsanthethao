@@ -18,7 +18,7 @@ import com.google.android.material.materialswitch.MaterialSwitch;
 
 import java.util.List;
 
-/** Danh sách cơ sở dùng chung: chủ sân (Cơ sở của tôi) và Super Admin (duyệt cơ sở). Phần nút do màn gọi tự gắn. */
+/** Danh sách thẻ dùng chung: Cơ sở của tôi (chủ sân); màn Chủ sân của Super Admin dùng lại VH. Phần nút do màn gọi tự gắn. */
 public class CoSoAdapter extends RecyclerView.Adapter<CoSoAdapter.VH> {
 
     public interface GanThem {
@@ -45,12 +45,12 @@ public class CoSoAdapter extends RecyclerView.Adapter<CoSoAdapter.VH> {
         h.tvTen.setText(c.getTen());
         h.tvDiaChi.setText(c.getDiaChi().isEmpty() ? "Chưa có địa chỉ" : c.getDiaChi());
         String tt = c.getTrangThai();
-        boolean tamNgung = Constants.CO_SO_DA_DUYET.equals(tt) && c.isTamNgung();
+        boolean tamNgung = !Constants.CO_SO_BI_KHOA.equals(tt) && c.isTamNgung();
         UiUtils.toNhan(h.tvTrangThai, tamNgung ? "Tạm ngừng" : Constants.tenTrangThaiCoSo(tt),
                 tamNgung ? R.color.chu_phu : UiUtils.mauTrangThaiCoSo(tt));
         UiUtils.toIcon(h.ivIcon, tamNgung ? R.color.chu_phu : UiUtils.mauTrangThaiCoSo(tt));
         boolean coLyDo = c.getLyDo() != null && !c.getLyDo().isEmpty()
-                && (Constants.CO_SO_TU_CHOI.equals(tt) || Constants.CO_SO_BI_KHOA.equals(tt));
+                && Constants.CO_SO_BI_KHOA.equals(tt);
         h.tvLyDo.setVisibility(coLyDo ? View.VISIBLE : View.GONE);
         if (coLyDo) h.tvLyDo.setText("Lý do: " + c.getLyDo());
         h.swTamNgung.setOnCheckedChangeListener(null);
@@ -72,7 +72,7 @@ public class CoSoAdapter extends RecyclerView.Adapter<CoSoAdapter.VH> {
         public final MaterialSwitch swTamNgung;
         public final MaterialButton btnPhu, btnChinh;
 
-        VH(View v) {
+        public VH(View v) {
             super(v);
             ivIcon = v.findViewById(R.id.ivIcon);
             tvTen = v.findViewById(R.id.tvTen);

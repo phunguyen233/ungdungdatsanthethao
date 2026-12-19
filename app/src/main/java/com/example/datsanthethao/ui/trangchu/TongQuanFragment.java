@@ -161,6 +161,7 @@ public class TongQuanFragment extends BaseFragment {
             d.lichHomNay = donDatDAO.timKiem(null, null, homNay);
             try {
                 d.dsCoSo = new com.example.datsanthethao.data.CoSoDAO(requireContext()).layCuaToi();
+                d.toi = new com.example.datsanthethao.data.TaiKhoanDAO(requireContext()).layToi();
             } catch (Exception ignored) {
                 d.dsCoSo = new java.util.ArrayList<>(); // máy chủ cũ chưa có /co-so
             }
@@ -187,27 +188,40 @@ public class TongQuanFragment extends BaseFragment {
         List<San> dsSan;
         List<DonDat> lichHomNay;
         List<com.example.datsanthethao.model.CoSo> dsCoSo;
+        com.example.datsanthethao.model.TaiKhoan toi;
     }
 
-    /** Báo khi cơ sở chưa hiện với khách: chờ duyệt, bị từ chối, bị khoá. */
-    private void hienBaoCoSo(List<com.example.datsanthethao.model.CoSo> ds) {
+    /**
+     * Báo khi khách chưa thấy sân: tài khoản chủ sân chờ duyệt / bị từ chối, chưa có cơ sở, cơ sở bị khoá.
+     */
+    private void hienBaoCoSo(com.example.datsanthethao.model.TaiKhoan toi, List<com.example.datsanthethao.model.CoSo> ds) {
         TextView tv = requireView().findViewById(R.id.tvBaoCoSo);
         StringBuilder sb = new StringBuilder();
         boolean nghiemTrong = false;
-        for (com.example.datsanthethao.model.CoSo c : ds) {
-            String tt = c.getTrangThai();
-            if (Constants.CO_SO_DA_DUYET.equals(tt)) continue;
+        String tt = toi == null ? null : toi.getTrangThaiChu();
+        if (Constants.CHU_CHO_DUYET.equals(tt)) {
+            sb.append("Tài khoản chủ sân đang chờ quản trị Booking Sport duyệt. Bạn vẫn thêm cơ sở, sân và ghi lịch "
+                    + "bình thường; khách sẽ thấy sân ngay khi được duyệt.");
+        } else if (Constants.CHU_TU_CHOI.equals(tt)) {
+            nghiemTrong = true;
+            sb.append("Tài khoản chủ sân bị từ chối")
+                    .append(toi.getLyDoChu() == null ? "" : ": " + toi.getLyDoChu())
+                    .append(". Liên hệ quản trị Booking Sport.");
+        }
+        if (ds.isEmpty()) {
             if (sb.length() > 0) sb.append('\n');
-            sb.append(c.getTen()).append(": ").append(Constants.tenTrangThaiCoSo(tt).toLowerCase());
-            if (Constants.CO_SO_CHO_DUYET.equals(tt)) sb.append(" – khách chưa thấy sân của cơ sở này");
-            else {
-                nghiemTrong = true;
-                if (c.getLyDo() != null && !c.getLyDo().isEmpty()) sb.append(" (").append(c.getLyDo()).append(')');
-            }
+            sb.append("Bạn chưa có cơ sở nào: thêm cơ sở (kèm vị trí) để khách tìm thấy sân của bạn.");
+        }
+        for (com.example.datsanthethao.model.CoSo c : ds) {
+            if (!Constants.CO_SO_BI_KHOA.equals(c.getTrangThai())) continue;
+            nghiemTrong = true;
+            if (sb.length() > 0) sb.append('\n');
+            sb.append(c.getTen()).append(": bị khoá");
+            if (c.getLyDo() != null && !c.getLyDo().isEmpty()) sb.append(" (").append(c.getLyDo()).append(')');
         }
         tv.setVisibility(sb.length() == 0 ? View.GONE : View.VISIBLE);
         if (sb.length() == 0) return;
-        tv.setText(sb.append("\nBấm để xem cơ sở").toString());
+        tv.setText(sb.append("\nBấm để xem cơ sở của tôi").toString());
         tv.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
                 UiUtils.mau(requireContext(), nghiemTrong ? R.color.do_nhat : R.color.xanh_nhat)));
         tv.setOnClickListener(x -> moManHinh(com.example.datsanthethao.ui.coso.CoSoActivity.class));
@@ -234,7 +248,7 @@ public class TongQuanFragment extends BaseFragment {
 
         hienLichHomNay(d.lichHomNay);
         hienDanhSachSan(d.dsSan);
-        hienBaoCoSo(d.dsCoSo);
+        hienBaoCoSo(d.toi, d.dsCoSo);
     }
 
     /** Các đơn chưa huỷ của hôm nay, sắp theo giờ bắt đầu. */

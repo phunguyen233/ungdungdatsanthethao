@@ -12,6 +12,8 @@ public class CoSo {
     private String lyDo;        // lý do từ chối / khoá
     private int soSan;
     private long giaTu;         // khách xem: giá thấp nhất
+    private Double viDo, kinhDo; // vị trí đã ghim (null = chưa ghim)
+    private Double khoangCach;   // khách xem: km tới vị trí khách (null = không rõ)
     private String ngayTao;
     // Super Admin xem: thông tin chủ sân
     private long chuId;
@@ -31,6 +33,14 @@ public class CoSo {
     public String getLyDo() { return lyDo; }
     public int getSoSan() { return soSan; }
     public long getGiaTu() { return giaTu; }
+    public Double getViDo() { return viDo; }
+    public Double getKinhDo() { return kinhDo; }
+    public boolean coViTri() { return viDo != null && kinhDo != null; }
+    public void datViTri(Double viDo, Double kinhDo) {
+        this.viDo = viDo;
+        this.kinhDo = kinhDo;
+    }
+    public Double getKhoangCach() { return khoangCach; }
     public String getNgayTao() { return ngayTao; }
     public long getChuId() { return chuId; }
     public String getTenChu() { return tenChu; }
@@ -39,7 +49,7 @@ public class CoSo {
 
     /** Khách đang thấy được sân của cơ sở này. */
     public boolean dangMoChoKhach() {
-        return com.example.datsanthethao.common.Constants.CO_SO_DA_DUYET.equals(trangThai) && !tamNgung;
+        return com.example.datsanthethao.common.Constants.CO_SO_HOAT_DONG.equals(trangThai) && !tamNgung;
     }
 
     public static CoSo tuJson(JSONObject o) {
@@ -54,12 +64,20 @@ public class CoSo {
         c.lyDo = chuoi(o, "lyDo", null);
         c.soSan = o.optInt("soSan");
         c.giaTu = o.optLong("giaTu");
+        c.viDo = so(o, "viDo");
+        c.kinhDo = so(o, "kinhDo");
+        c.khoangCach = so(o, "khoangCach");
         c.ngayTao = chuoi(o, "ngayTao", null);
         c.chuId = o.optLong("chuId");
         c.tenChu = chuoi(o, "tenChu", null);
         c.sdtChu = chuoi(o, "sdtChu", null);
         c.emailChu = chuoi(o, "emailChu", null);
         return c;
+    }
+
+    /** Số thực có thể null. */
+    public static Double so(JSONObject o, String k) {
+        return o.isNull(k) || !o.has(k) ? null : o.optDouble(k);
     }
 
     /** optString trả "null" cho giá trị null của JSON: tự xử lý. */
@@ -69,6 +87,8 @@ public class CoSo {
 
     public JSONObject sangJson() throws JSONException {
         return new JSONObject().put("ten", ten).put("diaChi", diaChi).put("sdt", sdt == null ? "" : sdt)
-                .put("moTa", moTa == null ? "" : moTa);
+                .put("moTa", moTa == null ? "" : moTa)
+                .put("viDo", viDo == null ? JSONObject.NULL : viDo)
+                .put("kinhDo", kinhDo == null ? JSONObject.NULL : kinhDo);
     }
 }

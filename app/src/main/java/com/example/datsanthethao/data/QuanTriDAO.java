@@ -13,7 +13,7 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Phân hệ SUPER ADMIN: số liệu toàn hệ thống, duyệt / khoá cơ sở, khoá tài khoản. Chỉ gọi trong ChayNen.chay(...). */
+/** Phân hệ SUPER ADMIN: số liệu toàn hệ thống, duyệt chủ sân, khoá cơ sở, khoá tài khoản. Chỉ gọi trong ChayNen.chay(...). */
 public class QuanTriDAO {
 
     private final ApiClient api;
@@ -27,7 +27,27 @@ public class QuanTriDAO {
         return api.get("/qt/tong-quan");
     }
 
-    /** trangThai null = tất cả; chờ duyệt lên đầu. */
+    /** Chủ sân kèm các cơ sở. trangThai (Constants.CHU_*) null = tất cả; chờ duyệt lên đầu. */
+    public List<TaiKhoan> dsChuSan(String trangThai, String tuKhoa) throws ApiException {
+        StringBuilder q = new StringBuilder("/qt/chu-san?");
+        if (trangThai != null) q.append("trangThai=").append(trangThai).append('&');
+        if (tuKhoa != null && !tuKhoa.trim().isEmpty()) q.append("tuKhoa=").append(ApiClient.ma(tuKhoa.trim()));
+        JSONArray mang = api.getMang(q.toString());
+        List<TaiKhoan> ds = new ArrayList<>();
+        for (int i = 0; i < mang.length(); i++) ds.add(TaiKhoan.tuJson(mang.optJSONObject(i)));
+        return ds;
+    }
+
+    /** Duyệt (da_duyet) / từ chối (tu_choi, cần lý do) tài khoản chủ sân. */
+    public void xuLyChuSan(long id, String trangThai, String lyDo) throws ApiException {
+        try {
+            api.patch("/qt/chu-san/" + id, new JSONObject().put("trangThai", trangThai).put("lyDo", lyDo == null ? "" : lyDo));
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** trangThai null = tất cả. */
     public List<CoSo> dsCoSo(String trangThai, String tuKhoa) throws ApiException {
         StringBuilder q = new StringBuilder("/qt/co-so?");
         if (trangThai != null) q.append("trangThai=").append(trangThai).append('&');
@@ -35,7 +55,7 @@ public class QuanTriDAO {
         return CoSoDAO.docMang(api.getMang(q.toString()));
     }
 
-    /** trangThai: da_duyet | tu_choi | bi_khoa (2 cái sau cần lý do). */
+    /** Khoá cơ sở: bi_khoa (cần lý do); mở khoá: da_duyet. */
     public void xuLyCoSo(long id, String trangThai, String lyDo) throws ApiException {
         try {
             api.patch("/qt/co-so/" + id, new JSONObject().put("trangThai", trangThai).put("lyDo", lyDo == null ? "" : lyDo));

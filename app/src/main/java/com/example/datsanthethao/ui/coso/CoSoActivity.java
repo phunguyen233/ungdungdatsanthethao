@@ -17,6 +17,7 @@ import com.example.datsanthethao.common.KhungXuong;
 import com.example.datsanthethao.common.KiemTra;
 import com.example.datsanthethao.common.OTimKiem;
 import com.example.datsanthethao.common.UiUtils;
+import com.example.datsanthethao.common.ViTri;
 import com.example.datsanthethao.data.CoSoDAO;
 import com.example.datsanthethao.model.CoSo;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -26,8 +27,9 @@ import com.google.android.material.textfield.TextInputLayout;
 import androidx.appcompat.app.AlertDialog;
 
 /**
- * Cơ sở của tôi (chủ sân): xem trạng thái duyệt + lý do, thêm / sửa cơ sở, tạm ngừng nhận khách.
- * Cơ sở mới hoặc bị từ chối rồi sửa lại sẽ chờ Super Admin duyệt.
+ * Cơ sở của tôi (chủ sân): một chủ sân có bao nhiêu cơ sở cũng được, ở nhiều nơi.
+ * Thêm / sửa cơ sở (kèm vị trí để khách tìm "sân gần nhất"), tạm ngừng nhận khách.
+ * Cơ sở không cần duyệt riêng: khách thấy sân khi tài khoản chủ sân đã được Super Admin duyệt.
  */
 public class CoSoActivity extends BaseActivity {
 
@@ -43,7 +45,7 @@ public class CoSoActivity extends BaseActivity {
         datTieuDe("Cơ sở của tôi", true);
         dao = new CoSoDAO(this);
         ((TextView) findViewById(R.id.tvMoTaDanhMuc)).setText(
-                "Khách chỉ thấy sân của cơ sở đã được quản trị Booking Sport duyệt và không tạm ngừng.");
+                "Bạn có thể thêm nhiều cơ sở ở nhiều nơi. Ghim vị trí để khách ở gần tìm thấy sân của bạn.");
         ExtendedFloatingActionButton fab = findViewById(R.id.fabThemDanhMuc);
         fab.setText("Thêm cơ sở");
         fab.setOnClickListener(v -> moHopThoai(null));
@@ -72,30 +74,62 @@ public class CoSoActivity extends BaseActivity {
 
     private void ganNut(CoSoAdapter.VH h, CoSo c) {
         h.tvPhu.setText(c.getSoSan() + " sân" + (c.getSdt().isEmpty() ? "" : " · " + c.getSdt())
-                + (Constants.CO_SO_CHO_DUYET.equals(c.getTrangThai()) ? "\nĐang chờ quản trị duyệt" : ""));
+                + (c.coViTri() ? " · đã ghim vị trí" : "\nChưa ghim vị trí: khách tìm \"gần nhất\" sẽ không thấy khoảng cách"));
         h.itemView.setOnClickListener(v -> moHopThoai(c));
-        if (Constants.CO_SO_DA_DUYET.equals(c.getTrangThai())) {
-            h.swTamNgung.setVisibility(View.VISIBLE);
-            h.swTamNgung.setChecked(c.isTamNgung());
-            h.swTamNgung.setOnCheckedChangeListener((b, chon) -> ChayNen.chay(this, () -> dao.tamNgung(c.getId(), chon),
-                    moi -> {
-                        thongBaoNhe(chon ? "Đã tạm ngừng: khách không thấy sân của cơ sở này" : "Cơ sở đã mở lại cho khách");
-                        tai();
-                    }, loi -> {
-                        thongBao(loi);
-                        tai();
-                    }));
-        }
-        if (!Constants.CO_SO_BI_KHOA.equals(c.getTrangThai())) {
-            h.btnChinh.setVisibility(View.VISIBLE);
-            h.btnChinh.setText(Constants.CO_SO_TU_CHOI.equals(c.getTrangThai()) ? "Sửa & gửi duyệt lại" : "Sửa");
-            h.btnChinh.setOnClickListener(v -> moHopThoai(c));
-        }
+        if (Constants.CO_SO_BI_KHOA.equals(c.getTrangThai())) return;
+        h.swTamNgung.setVisibility(View.VISIBLE);
+        h.swTamNgung.setChecked(c.isTamNgung());
+        h.swTamNgung.setOnCheckedChangeListener((b, chon) -> ChayNen.chay(this, () -> dao.tamNgung(c.getId(), chon),
+                moi -> {
+                    thongBaoNhe(chon ? "Đã tạm ngừng: khách không thấy sân của cơ sở này" : "Cơ sở đã mở lại cho khách");
+                    tai();
+                }, loi -> {
+                    thongBao(loi);
+                    tai();
+                }));
+        h.btnChinh.setVisibility(View.VISIBLE);
+        h.btnChinh.setText("Sửa");
+        h.btnChinh.setOnClickListener(v -> moHopThoai(c));
+    }
+
+    // ===== Thêm / sửa cơ sở (kèm vị trí trên bản đồ) =====
+
+    /** Vị trí vừa lấy bằng "Tôi đang ở đây" trong hộp thoại đang mở (null = chưa bấm). */
+    private double[] viTriMoi;
+    private TextView tvViTriDangMo;
+    private com.google.android.material.button.MaterialButton btnViTriDangMo;
+
+    private final androidx.activity.result.ActivityResultLauncher<String[]> xinQuyenViTri =
+            registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
+                    kq -> {
+                        if (ViTri.coQuyen(this)) layViTriHienTai();
+                        else thongBaoNhe("Cần quyền vị trí để ghim cơ sở. App sẽ tự tìm theo địa chỉ khi lưu.");
+                    });
+
+    private void layViTriHienTai() {
+        if (btnViTriDangMo == null) return;
+        btnViTriDangMo.setEnabled(false);
+        tvViTriDangMo.setText("Đang lấy vị trí…");
+        ViTri.layHienTai(this, vt -> {
+            if (btnViTriDangMo == null) return;
+            btnViTriDangMo.setEnabled(true);
+            if (vt == null) {
+                tvViTriDangMo.setText("Không lấy được vị trí. Hãy bật định vị rồi thử lại, hoặc để app tìm theo địa chỉ.");
+                return;
+            }
+            viTriMoi = vt;
+            tvViTriDangMo.setText("Đã ghim vị trí hiện tại của bạn (" + toaDo(vt[0], vt[1]) + ")");
+        });
+    }
+
+    private static String toaDo(double vi, double kinh) {
+        return String.format(java.util.Locale.US, "%.5f, %.5f", vi, kinh);
     }
 
     private void moHopThoai(CoSo c) {
         if (c != null && Constants.CO_SO_BI_KHOA.equals(c.getTrangThai())) {
-            thongBaoNhe("Cơ sở đang bị khoá. Liên hệ quản trị Booking Sport.");
+            thongBaoNhe("Cơ sở đang bị khoá" + (c.getLyDo() == null ? "" : " (" + c.getLyDo() + ")")
+                    + ". Liên hệ quản trị Booking Sport.");
             return;
         }
         View v = LayoutInflater.from(this).inflate(R.layout.dialog_co_so, null, false);
@@ -104,20 +138,33 @@ public class CoSoActivity extends BaseActivity {
         TextInputLayout tilSdt = v.findViewById(R.id.tilSdtCoSo);
         TextInputLayout tilMoTa = v.findViewById(R.id.tilMoTaCoSo);
         KiemTra.xoaLoiKhiGo(tilTen, tilDiaChi, tilSdt);
+        viTriMoi = null;
+        tvViTriDangMo = v.findViewById(R.id.tvViTri);
+        btnViTriDangMo = v.findViewById(R.id.btnLayViTri);
         if (c != null) {
             tilTen.getEditText().setText(c.getTen());
             tilDiaChi.getEditText().setText(c.getDiaChi());
             tilSdt.getEditText().setText(c.getSdt());
             tilMoTa.getEditText().setText(c.getMoTa());
+            if (c.coViTri()) {
+                tvViTriDangMo.setText("Đã ghim (" + toaDo(c.getViDo(), c.getKinhDo()) + "). Đổi địa chỉ thì app tìm lại theo địa chỉ mới.");
+            }
         }
+        btnViTriDangMo.setOnClickListener(x -> {
+            if (ViTri.coQuyen(this)) layViTriHienTai();
+            else xinQuyenViTri.launch(ViTri.QUYEN);
+        });
         AlertDialog d = new MaterialAlertDialogBuilder(this)
                 .setTitle(c == null ? "Thêm cơ sở" : "Sửa cơ sở")
-                .setMessage(c == null ? "Cơ sở mới cần quản trị duyệt trước khi khách thấy." :
-                        Constants.CO_SO_TU_CHOI.equals(c.getTrangThai()) ? "Lưu xong cơ sở sẽ được gửi duyệt lại." : null)
+                .setMessage(c == null ? "Cơ sở mới hoạt động ngay, không cần chờ duyệt." : null)
                 .setView(v)
                 .setPositiveButton("Lưu", null)
                 .setNegativeButton("Huỷ", null)
                 .create();
+        d.setOnDismissListener(x -> {
+            tvViTriDangMo = null;
+            btnViTriDangMo = null;
+        });
         d.setOnShowListener(x -> d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(b -> {
             String ten = KiemTra.chu(tilTen);
             String diaChi = KiemTra.chu(tilDiaChi);
@@ -135,14 +182,24 @@ public class CoSoActivity extends BaseActivity {
                 return;
             }
             CoSo moi = c == null ? new CoSo() : c;
+            boolean doiDiaChi = c == null || !diaChi.equals(c.getDiaChi());
             moi.setTen(ten);
             moi.setDiaChi(diaChi);
             moi.setSdt(sdt);
             moi.setMoTa(KiemTra.chu(tilMoTa));
+            double[] ghim = viTriMoi;
             b.setEnabled(false);
-            ChayNen.chay(this, () -> c == null ? dao.them(moi) : dao.sua(moi), kq -> {
+            ChayNen.chay(this, () -> {
+                // Ưu tiên vị trí vừa ghim; không thì (cơ sở mới / đổi địa chỉ / chưa có vị trí) tìm theo địa chỉ
+                double[] vt = ghim;
+                if (vt == null && (doiDiaChi || !moi.coViTri())) vt = ViTri.timToaDo(this, diaChi);
+                if (vt != null) moi.datViTri(vt[0], vt[1]);
+                CoSo kq = c == null ? dao.them(moi) : dao.sua(moi);
+                return kq;
+            }, kq -> {
                 d.dismiss();
-                thongBao(c == null ? "Đã gửi cơ sở mới chờ duyệt" : "Đã lưu cơ sở");
+                thongBao((c == null ? "Đã thêm cơ sở" : "Đã lưu cơ sở")
+                        + (kq.coViTri() ? "" : ". Chưa xác định được vị trí: mở lại và bấm \"Tôi đang ở đây\" khi đang ở cơ sở."));
                 tai();
             }, loi -> {
                 b.setEnabled(true);

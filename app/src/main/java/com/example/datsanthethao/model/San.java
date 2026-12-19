@@ -11,6 +11,7 @@ public class San {
     private long danhMucId;      // 0 = chưa gắn danh mục
     private long coSoId;         // cơ sở kinh doanh chứa sân
     private String tenCoSo, diaChiCoSo, sdtCoSo;   // khách xem
+    private Double khoangCach;                     // khách xem: km tới cơ sở (null = không rõ)
     private long giaThue;        // VNĐ / 1 giờ
     private String diaChi;
     private String moTa;
@@ -50,6 +51,7 @@ public class San {
     public String getTenCoSo() { return tenCoSo; }
     public String getDiaChiCoSo() { return diaChiCoSo; }
     public String getSdtCoSo() { return sdtCoSo; }
+    public Double getKhoangCach() { return khoangCach; }
     public void setDanhMucId(long danhMucId) { this.danhMucId = danhMucId; }
 
     public long getGiaThue() { return giaThue; }
@@ -127,6 +129,7 @@ public class San {
         s.tenCoSo = chuoi(o, "tenCoSo");
         s.diaChiCoSo = chuoi(o, "diaChiCoSo");
         s.sdtCoSo = chuoi(o, "sdtCoSo");
+        s.khoangCach = CoSo.so(o, "khoangCach");
         s.giaThue = o.optLong("giaThue");
         s.diaChi = chuoi(o, "diaChi");
         s.moTa = chuoi(o, "moTa");

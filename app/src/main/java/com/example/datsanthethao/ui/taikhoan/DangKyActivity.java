@@ -109,11 +109,12 @@ public class DangKyActivity extends BaseActivity {
         boolean laChuSan = nhomLoai.getCheckedButtonId() == R.id.btnLaChuSan;
         String tenCoSo = laChuSan ? KiemTra.chu(tilTenCoSo) : null;
         String diaChiCoSo = laChuSan ? KiemTra.chu(tilDiaChiCoSo) : null;
-        if (laChuSan && tenCoSo.isEmpty()) {
+        // Cơ sở đầu tiên không bắt buộc, nhưng đã nhập tên thì phải có địa chỉ (và ngược lại)
+        if (laChuSan && tenCoSo.isEmpty() && !diaChiCoSo.isEmpty()) {
             KiemTra.baoLoi(tilTenCoSo, "Nhập tên cơ sở");
             return;
         }
-        if (laChuSan && diaChiCoSo.isEmpty()) {
+        if (laChuSan && diaChiCoSo.isEmpty() && !tenCoSo.isEmpty()) {
             KiemTra.baoLoi(tilDiaChiCoSo, "Nhập địa chỉ cơ sở");
             return;
         }
@@ -140,7 +141,7 @@ public class DangKyActivity extends BaseActivity {
                 return;
             }
             // Đăng ký thành công thì TaiKhoanDAO đã tự đăng nhập (lưu token)
-            thongBao(laChuSan ? "Đăng ký thành công. Cơ sở đang chờ duyệt." : "Đăng ký thành công. Chào mừng " + hoTen + "!");
+            thongBao(laChuSan ? "Đăng ký thành công. Tài khoản chủ sân đang chờ duyệt." : "Đăng ký thành công. Chào mừng " + hoTen + "!");
             Intent i = new Intent(this, PhienDangNhap.manChinh(this));
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             startActivity(i);

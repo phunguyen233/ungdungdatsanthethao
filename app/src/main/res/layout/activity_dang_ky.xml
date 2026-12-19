@@ -100,7 +100,7 @@
                     app:iconTint="@color/sl_toggle_chu" />
             </com.google.android.material.button.MaterialButtonToggleGroup>
 
-            <!-- Chỉ hiện khi đăng ký chủ sân: cơ sở gửi Super Admin duyệt -->
+            <!-- Chỉ hiện khi đăng ký chủ sân: tài khoản chờ Super Admin duyệt; cơ sở đầu tiên không bắt buộc -->
             <LinearLayout
                 android:id="@+id/khungCoSo"
                 android:layout_width="match_parent"
@@ -115,7 +115,7 @@
                     android:background="@drawable/bg_bo_goc_12"
                     android:backgroundTint="@color/xanh_nhat"
                     android:padding="12dp"
-                    android:text="Cơ sở của bạn sẽ được quản trị Booking Sport duyệt. Trong lúc chờ, bạn vẫn thêm sân và ghi lịch bình thường; khách chỉ thấy sân sau khi được duyệt."
+                    android:text="Tài khoản chủ sân sẽ được quản trị Booking Sport duyệt một lần. Sau đó bạn tự thêm bao nhiêu cơ sở cũng được, ở nhiều nơi. Trong lúc chờ, bạn vẫn thêm sân và ghi lịch bình thường."
                     android:textColor="@color/xanh_dam"
                     android:textSize="13sp" />
 
@@ -124,7 +124,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
-                    android:hint="Tên cơ sở (vd: Sân bóng Hoàng Gia)"
+                    android:hint="Tên cơ sở (không bắt buộc)"
                     app:startIconDrawable="@drawable/ic_san">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -140,7 +140,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
-                    android:hint="Địa chỉ cơ sở"
+                    android:hint="Địa chỉ cơ sở (không bắt buộc)"
                     app:startIconDrawable="@drawable/ic_location">
 
                     <com.google.android.material.textfield.TextInputEditText

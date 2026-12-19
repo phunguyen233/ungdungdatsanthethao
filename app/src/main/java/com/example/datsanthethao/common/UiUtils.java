@@ -148,9 +148,16 @@ public final class UiUtils {
 
     @ColorRes
     public static int mauTrangThaiCoSo(String tt) {
-        if (Constants.CO_SO_DA_DUYET.equals(tt)) return R.color.xanh_chinh;
-        if (Constants.CO_SO_CHO_DUYET.equals(tt)) return R.color.cam;
-        return R.color.mau_do; // từ chối / bị khoá
+        if (Constants.CO_SO_BI_KHOA.equals(tt)) return R.color.mau_do;
+        return R.color.xanh_chinh;
+    }
+
+    /** Màu trạng thái tài khoản chủ sân: chờ duyệt cam, đã duyệt xanh, bị từ chối đỏ. */
+    @ColorRes
+    public static int mauTrangThaiChu(String tt) {
+        if (Constants.CHU_DA_DUYET.equals(tt)) return R.color.xanh_chinh;
+        if (Constants.CHU_TU_CHOI.equals(tt)) return R.color.mau_do;
+        return R.color.cam;
     }
 
     // ===== Chữ =====

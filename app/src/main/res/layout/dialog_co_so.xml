@@ -38,6 +38,44 @@
             android:maxLines="2" />
     </com.google.android.material.textfield.TextInputLayout>
 
+    <!-- Vị trí trên bản đồ: để khách tìm thấy khi tìm "sân gần nhất" -->
+    <LinearLayout
+        android:id="@+id/khungViTri"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        android:background="@drawable/bg_bo_goc_12"
+        android:backgroundTint="@color/xanh_nhat"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="10dp">
+
+        <ImageView
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_location"
+            app:tint="@color/xanh_chinh" />
+
+        <TextView
+            android:id="@+id/tvViTri"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:text="Chưa ghim vị trí. Khi lưu, app tự tìm theo địa chỉ."
+            android:textColor="@color/chu_phu"
+            android:textSize="12sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnLayViTri"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="0dp"
+            android:text="Tôi đang ở đây" />
+    </LinearLayout>
+
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/tilSdtCoSo"
         android:layout_width="match_parent"
