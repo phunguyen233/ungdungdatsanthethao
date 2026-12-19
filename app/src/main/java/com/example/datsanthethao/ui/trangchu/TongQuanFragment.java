@@ -147,7 +147,11 @@ public class TongQuanFragment extends BaseFragment {
         // Lấy hết số liệu ở luồng nền (gọi máy chủ), xong mới vẽ lên màn hình
         com.example.datsanthethao.data.DanhMucDAO dmDAO = new com.example.datsanthethao.data.DanhMucDAO(requireContext());
         ChayNen.chay(this, () -> {
-            dmDAO.layTatCa(); // nhớ danh mục sân để tô icon/màu đúng ở mọi màn hình
+            try {
+                dmDAO.layTatCa(); // nhớ danh mục sân để tô icon/màu đúng ở mọi màn hình
+            } catch (Exception ignored) {
+                // không tải được danh mục: vẫn hiện tổng quan, icon/màu đoán theo tên loại sân
+            }
             DuLieu d = new DuLieu();
             d.doanhThuHomNay = donDatDAO.thongKe(homNay, homNay).doanhThu;
             d.doanhThuThang = donDatDAO.thongKe(dauThang, homNay).doanhThu;

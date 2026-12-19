@@ -116,8 +116,10 @@ public class ThemSuaSanActivity extends BaseActivity {
             chip.setText(d.getTen());
             chip.setCheckable(true);
             chip.setChipIconResource(UiUtils.iconTheoBieuTuong(d.getBieuTuong()));
-            chip.setChipIconTint(android.content.res.ColorStateList.valueOf(
-                    UiUtils.mau(this, UiUtils.mauTheoMa(d.getMau()))));
+            // Icon màu của danh mục; chip đang chọn (nền xanh) thì icon trắng cho dễ nhìn
+            chip.setChipIconTint(new android.content.res.ColorStateList(
+                    new int[][]{{android.R.attr.state_checked}, {}},
+                    new int[]{UiUtils.mau(this, R.color.white), UiUtils.mau(this, UiUtils.mauTheoMa(d.getMau()))}));
             chip.setChipIconVisible(true);
             chip.setCheckedIconVisible(false);
             nhomLoaiSan.addView(chip);
