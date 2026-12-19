@@ -44,6 +44,7 @@
         <!-- Chức năng thêm cho chủ sân: bảng lịch tổng mọi sân, khách quen -->
         <activity android:name=".ui.lichtong.LichTongActivity" />
         <activity android:name=".ui.khach.KhachHangActivity" />
+        <activity android:name=".ui.danhmuc.DanhMucSanActivity" />
     </application>
 
 </manifest>

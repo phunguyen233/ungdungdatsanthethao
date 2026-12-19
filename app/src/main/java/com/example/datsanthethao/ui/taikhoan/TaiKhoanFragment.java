@@ -65,6 +65,10 @@ public class TaiKhoanFragment extends BaseFragment {
                 "Sửa thông tin cá nhân", "Họ tên, email", x -> suaThongTin());
         ganMuc(v.findViewById(R.id.mucDoiMatKhau), R.drawable.ic_lock, R.color.cam,
                 "Đổi mật khẩu", "Nên đổi định kỳ để bảo mật", x -> doiMatKhau());
+        ganMuc(v.findViewById(R.id.mucDanhMuc), R.drawable.ic_san, R.color.xanh_ngoc,
+                "Danh mục sân", "Thêm, sửa các loại sân bạn cho thuê",
+                x -> startActivity(new Intent(requireContext(),
+                        com.example.datsanthethao.ui.danhmuc.DanhMucSanActivity.class)));
         ganMuc(v.findViewById(R.id.mucThongKe), R.drawable.ic_chart, R.color.tim,
                 "Báo cáo & thống kê", "Doanh thu, số đơn theo sân",
                 x -> startActivity(new Intent(requireContext(), ThongKeActivity.class)));

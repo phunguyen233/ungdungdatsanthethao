@@ -60,9 +60,46 @@ public final class UiUtils {
         iv.setBackgroundTintList(ColorStateList.valueOf(mauNhat(m)));
     }
 
-    // ===== Loại sân -> màu + icon =====
+    // ===== Danh mục sân -> màu + icon =====
+    /** Mã biểu tượng chọn được cho danh mục (cùng thứ tự với TEN_BIEU_TUONG). */
+    public static final String[] BIEU_TUONG = {"bong_da", "cau_long", "tennis", "bong_ro", "pickleball", "khac"};
+    public static final String[] TEN_BIEU_TUONG = {"Bóng đá", "Cầu lông", "Tennis", "Bóng rổ", "Pickleball", "Khác"};
+    /** Mã màu chọn được cho danh mục. */
+    public static final String[] MAU_DANH_MUC = {"xanh_chinh", "xanh_duong", "cam", "hong", "tim", "mau_do", "xanh_ngoc"};
+
+    @ColorRes
+    public static int mauTheoMa(String ma) {
+        if ("xanh_duong".equals(ma)) return R.color.xanh_duong;
+        if ("cam".equals(ma)) return R.color.cam;
+        if ("hong".equals(ma)) return R.color.hong;
+        if ("tim".equals(ma)) return R.color.tim;
+        if ("mau_do".equals(ma)) return R.color.mau_do;
+        if ("xanh_ngoc".equals(ma)) return R.color.xanh_ngoc;
+        return R.color.xanh_chinh;
+    }
+
+    @DrawableRes
+    public static int iconTheoBieuTuong(String bt) {
+        if ("cau_long".equals(bt) || "tennis".equals(bt) || "pickleball".equals(bt)) return R.drawable.ic_vot;
+        if ("bong_ro".equals(bt)) return R.drawable.ic_bong_ro;
+        if ("bong_da".equals(bt)) return R.drawable.ic_bong;
+        return R.drawable.ic_san;
+    }
+
+    @DrawableRes
+    public static int hinhTheoBieuTuong(String bt) {
+        if ("cau_long".equals(bt)) return R.drawable.hinh_san_cau_long;
+        if ("tennis".equals(bt) || "khac".equals(bt)) return R.drawable.hinh_san_tennis;
+        if ("pickleball".equals(bt)) return R.drawable.hinh_san_pickleball;
+        if ("bong_ro".equals(bt)) return R.drawable.hinh_san_bong_ro;
+        return R.drawable.hinh_san_bong_da;
+    }
+
+    /** Màu của loại sân: theo danh mục (nếu đã tải), không thì đoán theo tên. */
     @ColorRes
     public static int mauLoaiSan(String loai) {
+        com.example.datsanthethao.model.DanhMucSan dm = com.example.datsanthethao.model.DanhMucSan.timTheoTen(loai);
+        if (dm != null) return mauTheoMa(dm.getMau());
         if ("Cầu lông".equals(loai)) return R.color.xanh_duong;
         if ("Tennis".equals(loai)) return R.color.cam;
         if ("Bóng rổ".equals(loai)) return R.color.hong;
@@ -73,6 +110,8 @@ public final class UiUtils {
     /** Minh hoạ mặt sân (vạch kẻ trắng) theo loại sân. */
     @DrawableRes
     public static int hinhSan(String loai) {
+        com.example.datsanthethao.model.DanhMucSan dm = com.example.datsanthethao.model.DanhMucSan.timTheoTen(loai);
+        if (dm != null) return hinhTheoBieuTuong(dm.getBieuTuong());
         if ("Cầu lông".equals(loai)) return R.drawable.hinh_san_cau_long;
         if ("Tennis".equals(loai)) return R.drawable.hinh_san_tennis;
         if ("Pickleball".equals(loai)) return R.drawable.hinh_san_pickleball;
@@ -82,6 +121,8 @@ public final class UiUtils {
 
     @DrawableRes
     public static int iconLoaiSan(String loai) {
+        com.example.datsanthethao.model.DanhMucSan dm = com.example.datsanthethao.model.DanhMucSan.timTheoTen(loai);
+        if (dm != null) return iconTheoBieuTuong(dm.getBieuTuong());
         if ("Cầu lông".equals(loai) || "Tennis".equals(loai) || "Pickleball".equals(loai)) {
             return R.drawable.ic_vot;
         }

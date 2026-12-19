@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 1 dòng "icon · nhãn · giá trị" trong bảng xác nhận -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
@@ -12,7 +13,7 @@
         android:layout_width="20dp"
         android:layout_height="20dp"
         android:importantForAccessibility="no"
-        android:tint="@color/chu_phu" />
+        app:tint="@color/chu_phu" />
 
     <TextView
         android:id="@+id/tvNhan"

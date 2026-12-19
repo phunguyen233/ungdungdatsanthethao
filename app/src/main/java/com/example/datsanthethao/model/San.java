@@ -7,7 +7,8 @@ import org.json.JSONObject;
 public class San {
     private long id;
     private String tenSan;
-    private String loaiSan;
+    private String loaiSan;      // tên danh mục (máy chủ tự đồng bộ khi đổi tên danh mục)
+    private long danhMucId;      // 0 = chưa gắn danh mục
     private long giaThue;        // VNĐ / 1 giờ
     private String diaChi;
     private String moTa;
@@ -41,6 +42,8 @@ public class San {
 
     public String getLoaiSan() { return loaiSan; }
     public void setLoaiSan(String loaiSan) { this.loaiSan = loaiSan; }
+    public long getDanhMucId() { return danhMucId; }
+    public void setDanhMucId(long danhMucId) { this.danhMucId = danhMucId; }
 
     public long getGiaThue() { return giaThue; }
     public void setGiaThue(long giaThue) { this.giaThue = giaThue; }
@@ -112,6 +115,7 @@ public class San {
         s.id = o.optLong("id");
         s.tenSan = chuoi(o, "tenSan");
         s.loaiSan = chuoi(o, "loaiSan");
+        s.danhMucId = o.optLong("danhMucId", 0);
         s.giaThue = o.optLong("giaThue");
         s.diaChi = chuoi(o, "diaChi");
         s.moTa = chuoi(o, "moTa");
@@ -131,6 +135,7 @@ public class San {
         return new JSONObject()
                 .put("tenSan", tenSan)
                 .put("loaiSan", loaiSan)
+                .put("danhMucId", danhMucId > 0 ? danhMucId : JSONObject.NULL)
                 .put("giaThue", giaThue)
                 .put("diaChi", diaChi == null ? "" : diaChi)
                 .put("moTa", moTa == null ? "" : moTa)

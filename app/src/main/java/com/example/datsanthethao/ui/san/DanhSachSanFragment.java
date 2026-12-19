@@ -20,7 +20,10 @@ import com.example.datsanthethao.common.KhungXuong;
 import com.example.datsanthethao.common.Constants;
 import com.example.datsanthethao.common.OTimKiem;
 import com.example.datsanthethao.common.UiUtils;
+import com.example.datsanthethao.data.DanhMucDAO;
 import com.example.datsanthethao.data.SanDAO;
+import com.example.datsanthethao.model.DanhMucSan;
+import com.example.datsanthethao.ui.danhmuc.DanhMucSanActivity;
 import com.example.datsanthethao.model.San;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
@@ -38,6 +41,7 @@ public class DanhSachSanFragment extends BaseFragment {
     private TextView tvDemSan;
     private View khungTrong;
     private SanDAO sanDAO;
+    private DanhMucDAO danhMucDAO;
     /** null = tất cả loại */
     private String loaiDangLoc = null;
     /** Đánh số lần tải: gõ tìm kiếm liên tục thì chỉ hiện kết quả của lần gõ cuối. */
@@ -54,6 +58,7 @@ public class DanhSachSanFragment extends BaseFragment {
     @Override
     public void onViewCreated(@NonNull View v, @Nullable Bundle savedInstanceState) {
         sanDAO = new SanDAO(requireContext());
+        danhMucDAO = new DanhMucDAO(requireContext());
         UiUtils.chenInsetTren(v.findViewById(R.id.vungTren));
         tvDemSan = v.findViewById(R.id.tvDemSan);
         nhomLoaiSan = v.findViewById(R.id.nhomLoaiSan);
@@ -65,9 +70,8 @@ public class DanhSachSanFragment extends BaseFragment {
 
         edtTimKiem = OTimKiem.gan(v.findViewById(R.id.oTimKiem), "Tìm theo tên hoặc địa chỉ sân", this::taiDanhSach);
 
-        // Chip lọc loại sân: "Tất cả" + Constants.LOAI_SAN
-        themChip("Tất cả", null, true);
-        for (String loai : Constants.LOAI_SAN) themChip(loai, loai, false);
+        // Chip lọc loại sân: "Tất cả" + danh mục sân (vẽ lại mỗi lần tải danh mục)
+        veChipLoc(DanhMucSan.daGhiNho());
 
         v.findViewById(R.id.fabThemSan).setOnClickListener(x ->
                 startActivity(new Intent(requireContext(), ThemSuaSanActivity.class)));
@@ -81,6 +85,23 @@ public class DanhSachSanFragment extends BaseFragment {
                 else if (dy < -6 && !fab.isExtended()) fab.extend();
             }
         });
+    }
+
+    private void veChipLoc(List<DanhMucSan> ds) {
+        boolean conLoai = loaiDangLoc == null;
+        for (DanhMucSan d : ds) conLoai |= d.getTen().equals(loaiDangLoc);
+        if (!conLoai) loaiDangLoc = null; // danh mục đang lọc vừa bị xoá / đổi tên
+        nhomLoaiSan.removeAllViews();
+        themChip("Tất cả", null, loaiDangLoc == null);
+        for (DanhMucSan d : ds) themChip(d.getTen(), d.getTen(), d.getTen().equals(loaiDangLoc));
+
+        Chip quanLy = new Chip(requireContext());
+        quanLy.setText("Danh mục");
+        quanLy.setChipIconResource(R.drawable.ic_edit);
+        quanLy.setChipIconVisible(true);
+        quanLy.setCheckable(false);
+        quanLy.setOnClickListener(x -> startActivity(new Intent(requireContext(), DanhMucSanActivity.class)));
+        nhomLoaiSan.addView(quanLy);
     }
 
     private void themChip(String chu, String loai, boolean chon) {
@@ -97,7 +118,11 @@ public class DanhSachSanFragment extends BaseFragment {
 
     @Override
     protected void lamMoi() {
-        taiDanhSach();
+        // Tải danh mục trước (để tô icon/màu đúng), rồi mới tải danh sách sân
+        ChayNen.chay(this, danhMucDAO::layTatCa, ds -> {
+            veChipLoc(ds);
+            taiDanhSach();
+        }, loi -> taiDanhSach());
     }
 
     private void taiDanhSach() {

@@ -133,6 +133,9 @@ public class ApiClient {
             THONG_BAO.put("gui_email_that_bai", "Gửi email thất bại, thử lại sau ít phút.");
             THONG_BAO.put("lich_qua_dai", "Lịch cố định dài tối đa 1 năm.");
             THONG_BAO.put("mat_khau_qua_ngan", "Mật khẩu tối thiểu 6 ký tự.");
+            THONG_BAO.put("trung_danh_muc", "Đã có danh mục tên này.");
+            THONG_BAO.put("danh_muc_dang_dung", "Danh mục đang có sân. Hãy chuyển các sân sang danh mục khác trước khi xoá.");
+            THONG_BAO.put("danh_muc_khong_hop_le", "Danh mục không còn tồn tại, hãy chọn lại.");
         }
 
         public ApiException(int status, String loi) {

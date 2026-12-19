@@ -13,10 +13,7 @@ public final class Constants {
     /** API trên Render (server/ trong repo), dữ liệu nằm ở CSDL Supabase. Không có dấu / ở cuối. */
     public static final String API_URL = "https://datsanthethao-api.onrender.com";
 
-    // ===== Loại sân =====
-    public static final String[] LOAI_SAN = {
-            "Bóng đá mini", "Cầu lông", "Tennis", "Bóng rổ", "Pickleball"
-    };
+    // Loại sân: không còn viết cứng – lấy từ danh mục sân (DanhMucDAO / bảng danh_muc_san).
 
     // ===== Trạng thái sân (cột san.trang_thai) =====
     public static final String SAN_HOAT_DONG = "hoat_dong";

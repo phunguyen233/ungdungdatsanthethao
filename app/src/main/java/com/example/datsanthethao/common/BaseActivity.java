@@ -99,12 +99,12 @@ public abstract class BaseActivity extends AppCompatActivity {
         return true;
     }
 
-    protected void thongBao(String noiDung) {
+    public void thongBao(String noiDung) {
         Toast.makeText(this, noiDung, Toast.LENGTH_SHORT).show();
     }
 
     /** Thông báo dạng Snackbar ở đáy màn hình (đẹp hơn Toast, dùng khi màn hình vẫn còn mở). */
-    protected void thongBaoNhe(String noiDung) {
+    public void thongBaoNhe(String noiDung) {
         View goc = findViewById(android.R.id.content);
         if (goc == null) {
             thongBao(noiDung);
