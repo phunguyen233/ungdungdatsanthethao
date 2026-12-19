@@ -142,8 +142,15 @@ public final class UiUtils {
     public static int mauTrangThaiDon(String tt) {
         if (Constants.DON_CHO_XAC_NHAN.equals(tt)) return R.color.cam;
         if (Constants.DON_DA_XAC_NHAN.equals(tt)) return R.color.xanh_duong;
-        if (Constants.DON_DA_HUY.equals(tt)) return R.color.mau_do;
+        if (Constants.DON_DA_HUY.equals(tt) || Constants.DON_TU_CHOI.equals(tt)) return R.color.mau_do;
         return R.color.xanh_chinh; // hoàn thành
+    }
+
+    @ColorRes
+    public static int mauTrangThaiCoSo(String tt) {
+        if (Constants.CO_SO_DA_DUYET.equals(tt)) return R.color.xanh_chinh;
+        if (Constants.CO_SO_CHO_DUYET.equals(tt)) return R.color.cam;
+        return R.color.mau_do; // từ chối / bị khoá
     }
 
     // ===== Chữ =====

@@ -159,6 +159,11 @@ public class TongQuanFragment extends BaseFragment {
             d.donHomNay = donDatDAO.demDonTrongNgay(homNay);
             d.choXacNhan = donDatDAO.demDonChoXacNhan();
             d.lichHomNay = donDatDAO.timKiem(null, null, homNay);
+            try {
+                d.dsCoSo = new com.example.datsanthethao.data.CoSoDAO(requireContext()).layCuaToi();
+            } catch (Exception ignored) {
+                d.dsCoSo = new java.util.ArrayList<>(); // máy chủ cũ chưa có /co-so
+            }
             return d;
         }, this::hienDuLieu, loi -> loiTai(keoLamMoi, loi));
     }
@@ -181,6 +186,31 @@ public class TongQuanFragment extends BaseFragment {
         int donHomNay, choXacNhan;
         List<San> dsSan;
         List<DonDat> lichHomNay;
+        List<com.example.datsanthethao.model.CoSo> dsCoSo;
+    }
+
+    /** Báo khi cơ sở chưa hiện với khách: chờ duyệt, bị từ chối, bị khoá. */
+    private void hienBaoCoSo(List<com.example.datsanthethao.model.CoSo> ds) {
+        TextView tv = requireView().findViewById(R.id.tvBaoCoSo);
+        StringBuilder sb = new StringBuilder();
+        boolean nghiemTrong = false;
+        for (com.example.datsanthethao.model.CoSo c : ds) {
+            String tt = c.getTrangThai();
+            if (Constants.CO_SO_DA_DUYET.equals(tt)) continue;
+            if (sb.length() > 0) sb.append('\n');
+            sb.append(c.getTen()).append(": ").append(Constants.tenTrangThaiCoSo(tt).toLowerCase());
+            if (Constants.CO_SO_CHO_DUYET.equals(tt)) sb.append(" – khách chưa thấy sân của cơ sở này");
+            else {
+                nghiemTrong = true;
+                if (c.getLyDo() != null && !c.getLyDo().isEmpty()) sb.append(" (").append(c.getLyDo()).append(')');
+            }
+        }
+        tv.setVisibility(sb.length() == 0 ? View.GONE : View.VISIBLE);
+        if (sb.length() == 0) return;
+        tv.setText(sb.append("\nBấm để xem cơ sở").toString());
+        tv.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                UiUtils.mau(requireContext(), nghiemTrong ? R.color.do_nhat : R.color.xanh_nhat)));
+        tv.setOnClickListener(x -> moManHinh(com.example.datsanthethao.ui.coso.CoSoActivity.class));
     }
 
     private void hienDuLieu(DuLieu d) {
@@ -204,6 +234,7 @@ public class TongQuanFragment extends BaseFragment {
 
         hienLichHomNay(d.lichHomNay);
         hienDanhSachSan(d.dsSan);
+        hienBaoCoSo(d.dsCoSo);
     }
 
     /** Các đơn chưa huỷ của hôm nay, sắp theo giờ bắt đầu. */
@@ -212,7 +243,7 @@ public class TongQuanFragment extends BaseFragment {
         LayoutInflater inf = getLayoutInflater();
         int dem = 0;
         for (DonDat d : dsDon) {
-            if (Constants.DON_DA_HUY.equals(d.getTrangThai())) continue;
+            if (Constants.DON_DA_HUY.equals(d.getTrangThai()) || Constants.DON_TU_CHOI.equals(d.getTrangThai())) continue;
             if (dem++ >= SO_LICH_TOI_DA) break;
 
             View item = inf.inflate(R.layout.item_lich_hom_nay, dsLichHomNay, false);

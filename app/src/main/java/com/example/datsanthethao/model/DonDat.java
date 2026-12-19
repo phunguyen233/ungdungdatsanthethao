@@ -23,6 +23,13 @@ public class DonDat {
     private String ngayTao;      // yyyy-MM-dd HH:mm:ss
     private long daThu;          // tiền khách đã đưa (cọc + trả thêm)
     private long lichCoDinhId;   // 0 = đơn lẻ, không thuộc lịch cố định
+    private long khachId;        // 0 = chủ sân tự ghi lịch; >0 = khách đặt qua app
+    private String lyDo;         // lý do từ chối / huỷ
+    // Thông tin cơ sở (đơn khách xem)
+    private long coSoId;
+    private String tenCoSo, diaChiCoSo, sdtCoSo;
+    /** Lịch khách xem: khung giờ này là của chính mình. */
+    private boolean cuaToi;
 
     public DonDat() {
     }
@@ -37,6 +44,14 @@ public class DonDat {
     public void setTenSan(String tenSan) { this.tenSan = tenSan; }
 
     public String getLoaiSan() { return loaiSan; }
+    public long getKhachId() { return khachId; }
+    public boolean datQuaApp() { return khachId > 0; }
+    public String getLyDo() { return lyDo; }
+    public long getCoSoId() { return coSoId; }
+    public String getTenCoSo() { return tenCoSo; }
+    public String getDiaChiCoSo() { return diaChiCoSo; }
+    public String getSdtCoSo() { return sdtCoSo; }
+    public boolean isCuaToi() { return cuaToi; }
     public void setLoaiSan(String loaiSan) { this.loaiSan = loaiSan; }
 
     public String getTenKhach() { return tenKhach; }
@@ -108,6 +123,13 @@ public class DonDat {
         d.ngayTao = chuoi(o, "ngayTao");
         d.daThu = o.optLong("daThu");
         d.lichCoDinhId = o.isNull("lichCoDinhId") ? 0 : o.optLong("lichCoDinhId");
+        d.khachId = o.isNull("khachId") ? 0 : o.optLong("khachId");
+        d.lyDo = chuoi(o, "lyDo");
+        d.coSoId = o.isNull("coSoId") ? 0 : o.optLong("coSoId");
+        d.tenCoSo = chuoi(o, "tenCoSo");
+        d.diaChiCoSo = chuoi(o, "diaChiCoSo");
+        d.sdtCoSo = chuoi(o, "sdtCoSo");
+        d.cuaToi = o.optBoolean("cuaToi");
         return d;
     }
 

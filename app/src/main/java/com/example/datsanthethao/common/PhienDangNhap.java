@@ -61,6 +61,14 @@ public final class PhienDangNhap {
         }
     }
 
+    /** Màn chính theo vai trò: khách -> app khách, Super Admin -> app quản trị, còn lại -> app chủ sân. */
+    public static Class<?> manChinh(Context c) {
+        TaiKhoan t = layTaiKhoan(c);
+        if (t != null && t.laKhach()) return com.example.datsanthethao.ui.khachhang.KhachMainActivity.class;
+        if (t != null && t.laQuanTri()) return com.example.datsanthethao.ui.quantri.QuanTriActivity.class;
+        return com.example.datsanthethao.ui.trangchu.MainActivity.class;
+    }
+
     public static void dangXuat(Context c) {
         prefs(c).edit().remove(KEY_TOKEN).remove(KEY_TAI_KHOAN).apply();
     }

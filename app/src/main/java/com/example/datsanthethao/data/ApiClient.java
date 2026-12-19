@@ -134,6 +134,17 @@ public class ApiClient {
             THONG_BAO.put("lich_qua_dai", "Lịch cố định dài tối đa 1 năm.");
             THONG_BAO.put("mat_khau_qua_ngan", "Mật khẩu tối thiểu 6 ký tự.");
             THONG_BAO.put("trung_danh_muc", "Đã có danh mục tên này.");
+            THONG_BAO.put("khong_co_quyen", "Tài khoản của bạn không có quyền làm việc này.");
+            THONG_BAO.put("tai_khoan_bi_khoa", "Tài khoản đã bị khoá. Liên hệ quản trị Booking Sport để được hỗ trợ.");
+            THONG_BAO.put("thieu_thong_tin_co_so", "Nhập tên và địa chỉ cơ sở.");
+            THONG_BAO.put("co_so_khong_hop_le", "Cơ sở không hợp lệ, hãy chọn lại.");
+            THONG_BAO.put("chua_co_co_so", "Bạn chưa có cơ sở nào. Hãy tạo cơ sở trước khi thêm sân.");
+            THONG_BAO.put("san_khong_nhan_dat", "Sân này hiện không nhận đặt.");
+            THONG_BAO.put("gio_da_qua", "Khung giờ này đã qua, hãy chọn giờ khác.");
+            THONG_BAO.put("khong_the_huy", "Đơn này không huỷ được nữa.");
+            THONG_BAO.put("qua_han_huy", "Đã tới giờ chơi, không huỷ được. Hãy liên hệ chủ sân.");
+            THONG_BAO.put("can_ly_do", "Hãy nhập lý do.");
+            THONG_BAO.put("khong_the_khoa", "Không khoá được tài khoản này.");
             THONG_BAO.put("danh_muc_dang_dung", "Danh mục đang có sân. Hãy chuyển các sân sang danh mục khác trước khi xoá.");
             THONG_BAO.put("danh_muc_khong_hop_le", "Danh mục không còn tồn tại, hãy chọn lại.");
         }

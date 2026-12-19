@@ -33,6 +33,14 @@ public class DonDatAdapter extends RecyclerView.Adapter<DonDatAdapter.DonViewHol
     private final List<DonDat> dsDon;
     private final OnDonClickListener listener;
 
+    /** Khách xem đơn của mình: dòng phụ là cơ sở thay vì tên khách. */
+    private boolean cheDoKhach;
+
+    public DonDatAdapter cheDoKhach() {
+        cheDoKhach = true;
+        return this;
+    }
+
     public DonDatAdapter(Context context, List<DonDat> dsDon, OnDonClickListener listener) {
         this.context = context;
         this.dsDon = dsDon;
@@ -65,7 +73,12 @@ public class DonDatAdapter extends RecyclerView.Adapter<DonDatAdapter.DonViewHol
         holder.tvTenSan.setText(don.getTenSan());
         holder.tvThoiGian.setText(nhanNgay(don.getNgayDat()) + " · "
                 + don.getGioBatDau() + " – " + don.getGioKetThuc());
-        holder.tvKhachHang.setText(don.getTenKhach() + " · " + don.getSdtKhach());
+        if (cheDoKhach) {
+            holder.tvKhachHang.setText(don.getTenCoSo() == null ? "" : don.getTenCoSo());
+        } else {
+            holder.tvKhachHang.setText(don.getTenKhach() + " · " + don.getSdtKhach()
+                    + (don.datQuaApp() ? " · đặt qua app" : ""));
+        }
         holder.tvTongTien.setText(FormatUtils.tien(don.getTongTien()));
         ganNhanTrangThai(holder.tvTrangThai, don.getTrangThai());
 
@@ -75,7 +88,8 @@ public class DonDatAdapter extends RecyclerView.Adapter<DonDatAdapter.DonViewHol
         holder.ivLoai.setImageTintList(ColorStateList.valueOf(mau));
 
         // Đơn đã huỷ: làm mờ để dễ phân biệt
-        holder.itemView.setAlpha(Constants.DON_DA_HUY.equals(don.getTrangThai()) ? 0.6f : 1f);
+        holder.itemView.setAlpha(Constants.DON_DA_HUY.equals(don.getTrangThai())
+                || Constants.DON_TU_CHOI.equals(don.getTrangThai()) ? 0.6f : 1f);
 
         holder.itemView.setOnClickListener(v -> {
             if (listener != null) {

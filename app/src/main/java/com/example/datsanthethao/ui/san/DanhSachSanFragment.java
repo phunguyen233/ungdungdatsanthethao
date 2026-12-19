@@ -23,7 +23,6 @@ import com.example.datsanthethao.common.UiUtils;
 import com.example.datsanthethao.data.DanhMucDAO;
 import com.example.datsanthethao.data.SanDAO;
 import com.example.datsanthethao.model.DanhMucSan;
-import com.example.datsanthethao.ui.danhmuc.DanhMucSanActivity;
 import com.example.datsanthethao.model.San;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
@@ -95,13 +94,6 @@ public class DanhSachSanFragment extends BaseFragment {
         themChip("Tất cả", null, loaiDangLoc == null);
         for (DanhMucSan d : ds) themChip(d.getTen(), d.getTen(), d.getTen().equals(loaiDangLoc));
 
-        Chip quanLy = new Chip(requireContext());
-        quanLy.setText("Danh mục");
-        quanLy.setChipIconResource(R.drawable.ic_edit);
-        quanLy.setChipIconVisible(true);
-        quanLy.setCheckable(false);
-        quanLy.setOnClickListener(x -> startActivity(new Intent(requireContext(), DanhMucSanActivity.class)));
-        nhomLoaiSan.addView(quanLy);
     }
 
     private void themChip(String chu, String loai, boolean chon) {

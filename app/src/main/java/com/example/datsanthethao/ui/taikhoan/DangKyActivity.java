@@ -15,13 +15,14 @@ import com.example.datsanthethao.common.ChayNen;
 import com.example.datsanthethao.common.Constants;
 import com.example.datsanthethao.common.KiemTra;
 import com.example.datsanthethao.data.TaiKhoanDAO;
-import com.example.datsanthethao.ui.trangchu.MainActivity;
+import com.example.datsanthethao.common.PhienDangNhap;
 import com.google.android.material.textfield.TextInputLayout;
 
 /** Đăng ký tài khoản chủ sân (dữ liệu riêng, bắt đầu trống). Đăng ký xong tự đăng nhập và vào Trang chủ. */
 public class DangKyActivity extends BaseActivity {
 
-    private TextInputLayout tilHoTen, tilSdt, tilEmail, tilMatKhau, tilNhapLai;
+    private TextInputLayout tilHoTen, tilSdt, tilEmail, tilMatKhau, tilNhapLai, tilTenCoSo, tilDiaChiCoSo;
+    private com.google.android.material.button.MaterialButtonToggleGroup nhomLoai;
     private CheckBox cbDongY;
     private View vungTren, vungForm;
     private int dauTren, dauDuoi;
@@ -48,7 +49,16 @@ public class DangKyActivity extends BaseActivity {
         tilMatKhau = findViewById(R.id.tilMatKhau);
         tilNhapLai = findViewById(R.id.tilNhapLai);
         cbDongY = findViewById(R.id.cbDongY);
-        KiemTra.xoaLoiKhiGo(tilHoTen, tilSdt, tilEmail, tilMatKhau, tilNhapLai);
+        tilTenCoSo = findViewById(R.id.tilTenCoSo);
+        tilDiaChiCoSo = findViewById(R.id.tilDiaChiCoSo);
+        KiemTra.xoaLoiKhiGo(tilHoTen, tilSdt, tilEmail, tilMatKhau, tilNhapLai, tilTenCoSo, tilDiaChiCoSo);
+
+        // Khách hàng (mặc định) / Chủ sân: chủ sân điền thêm thông tin cơ sở
+        nhomLoai = findViewById(R.id.nhomLoaiTaiKhoan);
+        nhomLoai.check(R.id.btnLaKhach);
+        nhomLoai.addOnButtonCheckedListener((g, id, chon) -> {
+            if (chon) findViewById(R.id.khungCoSo).setVisibility(id == R.id.btnLaChuSan ? View.VISIBLE : View.GONE);
+        });
 
         findViewById(R.id.btnQuayLai).setOnClickListener(v -> finish());
         findViewById(R.id.tvDangNhap).setOnClickListener(v -> finish());
@@ -96,6 +106,17 @@ public class DangKyActivity extends BaseActivity {
             KiemTra.baoLoi(tilNhapLai, "Mật khẩu nhập lại không khớp");
             return;
         }
+        boolean laChuSan = nhomLoai.getCheckedButtonId() == R.id.btnLaChuSan;
+        String tenCoSo = laChuSan ? KiemTra.chu(tilTenCoSo) : null;
+        String diaChiCoSo = laChuSan ? KiemTra.chu(tilDiaChiCoSo) : null;
+        if (laChuSan && tenCoSo.isEmpty()) {
+            KiemTra.baoLoi(tilTenCoSo, "Nhập tên cơ sở");
+            return;
+        }
+        if (laChuSan && diaChiCoSo.isEmpty()) {
+            KiemTra.baoLoi(tilDiaChiCoSo, "Nhập địa chỉ cơ sở");
+            return;
+        }
         if (!cbDongY.isChecked()) {
             thongBaoNhe("Bạn cần đồng ý với điều khoản sử dụng");
             return;
@@ -104,7 +125,7 @@ public class DangKyActivity extends BaseActivity {
         TaiKhoanDAO dao = new TaiKhoanDAO(this);
         View btn = findViewById(R.id.btnDangKy);
         btn.setEnabled(false);
-        ChayNen.chay(this, () -> dao.dangKy(hoTen, sdt, email, matKhau), kq -> {
+        ChayNen.chay(this, () -> dao.dangKy(hoTen, sdt, email, matKhau, tenCoSo, diaChiCoSo), kq -> {
             btn.setEnabled(true);
             if (kq == TaiKhoanDAO.DK_TRUNG_SDT) {
                 KiemTra.baoLoi(tilSdt, "Số điện thoại đã được đăng ký");
@@ -119,8 +140,8 @@ public class DangKyActivity extends BaseActivity {
                 return;
             }
             // Đăng ký thành công thì TaiKhoanDAO đã tự đăng nhập (lưu token)
-            thongBao("Đăng ký thành công. Chào mừng " + hoTen + "!");
-            Intent i = new Intent(this, MainActivity.class);
+            thongBao(laChuSan ? "Đăng ký thành công. Cơ sở đang chờ duyệt." : "Đăng ký thành công. Chào mừng " + hoTen + "!");
+            Intent i = new Intent(this, PhienDangNhap.manChinh(this));
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             startActivity(i);
             finish();

@@ -30,10 +30,18 @@ public final class Constants {
     public static final String DON_DA_XAC_NHAN = "da_xac_nhan";
     public static final String DON_HOAN_THANH = "hoan_thanh";
     public static final String DON_DA_HUY = "da_huy";
+    /** Chủ sân từ chối đơn khách đặt qua app (không giữ chỗ). */
+    public static final String DON_TU_CHOI = "tu_choi";
 
     public static final String[] TRANG_THAI_DON = {
-            DON_CHO_XAC_NHAN, DON_DA_XAC_NHAN, DON_HOAN_THANH, DON_DA_HUY
+            DON_CHO_XAC_NHAN, DON_DA_XAC_NHAN, DON_HOAN_THANH, DON_DA_HUY, DON_TU_CHOI
     };
+
+    // ===== Cơ sở kinh doanh (cột co_so.trang_thai) =====
+    public static final String CO_SO_CHO_DUYET = "cho_duyet";
+    public static final String CO_SO_DA_DUYET = "da_duyet";
+    public static final String CO_SO_TU_CHOI = "tu_choi";
+    public static final String CO_SO_BI_KHOA = "bi_khoa";
 
     // ===== Quy định đặt sân =====
     /** Giờ mở / đóng cửa MẶC ĐỊNH khi thêm sân mới (mỗi sân có giờ riêng: San.getGioMoCua()). */
@@ -46,6 +54,10 @@ public final class Constants {
     // ===== Tài khoản =====
     public static final String VAI_TRO_QUAN_LY = "quan_ly";
     public static final String VAI_TRO_NHAN_VIEN = "nhan_vien";
+    /** Khách hàng: tìm và đặt sân ở mọi cơ sở. */
+    public static final String VAI_TRO_KHACH = "khach_hang";
+    /** Super Admin: quản trị toàn nền tảng. */
+    public static final String VAI_TRO_QUAN_TRI = "quan_tri";
     /** Tài khoản quản lý tạo sẵn khi cài app (đăng nhập bằng SĐT hoặc email). */
     public static final String TK_MAC_DINH_SDT = "0123456789";
     public static final String TK_MAC_DINH_EMAIL = "admin@datsan.vn";
@@ -76,6 +88,8 @@ public final class Constants {
     public static String tenVaiTro(String ma) {
         if (VAI_TRO_QUAN_LY.equals(ma)) return "Chủ sân";
         if (VAI_TRO_NHAN_VIEN.equals(ma)) return "Nhân viên";
+        if (VAI_TRO_KHACH.equals(ma)) return "Khách hàng";
+        if (VAI_TRO_QUAN_TRI.equals(ma)) return "Quản trị hệ thống";
         return ma;
     }
 
@@ -84,6 +98,15 @@ public final class Constants {
         if (DON_DA_XAC_NHAN.equals(ma)) return "Đã xác nhận";
         if (DON_HOAN_THANH.equals(ma)) return "Hoàn thành";
         if (DON_DA_HUY.equals(ma)) return "Đã huỷ";
+        if (DON_TU_CHOI.equals(ma)) return "Bị từ chối";
+        return ma;
+    }
+
+    public static String tenTrangThaiCoSo(String ma) {
+        if (CO_SO_CHO_DUYET.equals(ma)) return "Chờ duyệt";
+        if (CO_SO_DA_DUYET.equals(ma)) return "Đã duyệt";
+        if (CO_SO_TU_CHOI.equals(ma)) return "Bị từ chối";
+        if (CO_SO_BI_KHOA.equals(ma)) return "Bị khoá";
         return ma;
     }
 }

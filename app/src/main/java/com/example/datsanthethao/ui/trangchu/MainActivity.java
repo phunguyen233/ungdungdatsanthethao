@@ -46,6 +46,12 @@ public class MainActivity extends BaseActivity {
             finish();
             return;
         }
+        // Khách hàng / Super Admin không vào khu chủ sân (máy chủ cũng chặn: 403)
+        if (PhienDangNhap.manChinh(this) != MainActivity.class) {
+            startActivity(new Intent(this, PhienDangNhap.manChinh(this)));
+            finish();
+            return;
+        }
         setContentView(R.layout.activity_main);
 
         bottomNav = findViewById(R.id.bottomNav);

@@ -16,7 +16,6 @@ import com.example.datsanthethao.common.Constants;
 import com.example.datsanthethao.common.KiemTra;
 import com.example.datsanthethao.common.PhienDangNhap;
 import com.example.datsanthethao.data.TaiKhoanDAO;
-import com.example.datsanthethao.ui.trangchu.MainActivity;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -114,7 +113,8 @@ public class DangNhapActivity extends BaseActivity {
     }
 
     private void vaoTrangChu() {
-        Intent i = new Intent(this, MainActivity.class);
+        // Mỗi vai trò một màn chính: khách hàng / chủ sân / Super Admin
+        Intent i = new Intent(this, PhienDangNhap.manChinh(this));
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(i);
         finish();

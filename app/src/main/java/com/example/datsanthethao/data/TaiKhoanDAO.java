@@ -47,11 +47,19 @@ public class TaiKhoanDAO {
         }
     }
 
-    /** Mỗi tài khoản đăng ký là 1 chủ sân, bắt đầu với dữ liệu trống. Thành công thì tự đăng nhập. @return DK_* */
-    public int dangKy(String hoTen, String sdt, String email, String matKhau) throws ApiException {
+    /**
+     * Đăng ký khách hàng (tenCoSo == null) hoặc chủ sân (kèm cơ sở, chờ Super Admin duyệt).
+     * Thành công thì tự đăng nhập. @return DK_*
+     */
+    public int dangKy(String hoTen, String sdt, String email, String matKhau,
+                      String tenCoSo, String diaChiCoSo) throws ApiException {
         try {
-            JSONObject kq = api.post("/auth/dang-ky", new JSONObject()
-                    .put("hoTen", hoTen).put("sdt", sdt).put("email", email).put("matKhau", matKhau));
+            JSONObject body = new JSONObject()
+                    .put("hoTen", hoTen).put("sdt", sdt).put("email", email).put("matKhau", matKhau);
+            if (tenCoSo != null) {
+                body.put("loaiTaiKhoan", "chu_san").put("tenCoSo", tenCoSo).put("diaChiCoSo", diaChiCoSo);
+            }
+            JSONObject kq = api.post("/auth/dang-ky", body);
             luuPhien(kq);
             return DK_THANH_CONG;
         } catch (JSONException e) {

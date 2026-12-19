@@ -1,0 +1,74 @@
+package com.example.datsanthethao.model;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/** Cơ sở kinh doanh sân – ánh xạ bảng "co_so". Một chủ sân có 1 hoặc nhiều cơ sở, mỗi sân thuộc 1 cơ sở. */
+public class CoSo {
+    private long id;
+    private String ten, diaChi, sdt, moTa;
+    private String trangThai;   // Constants.CO_SO_*
+    private boolean tamNgung;
+    private String lyDo;        // lý do từ chối / khoá
+    private int soSan;
+    private long giaTu;         // khách xem: giá thấp nhất
+    private String ngayTao;
+    // Super Admin xem: thông tin chủ sân
+    private long chuId;
+    private String tenChu, sdtChu, emailChu;
+
+    public long getId() { return id; }
+    public String getTen() { return ten; }
+    public void setTen(String ten) { this.ten = ten; }
+    public String getDiaChi() { return diaChi; }
+    public void setDiaChi(String diaChi) { this.diaChi = diaChi; }
+    public String getSdt() { return sdt; }
+    public void setSdt(String sdt) { this.sdt = sdt; }
+    public String getMoTa() { return moTa; }
+    public void setMoTa(String moTa) { this.moTa = moTa; }
+    public String getTrangThai() { return trangThai; }
+    public boolean isTamNgung() { return tamNgung; }
+    public String getLyDo() { return lyDo; }
+    public int getSoSan() { return soSan; }
+    public long getGiaTu() { return giaTu; }
+    public String getNgayTao() { return ngayTao; }
+    public long getChuId() { return chuId; }
+    public String getTenChu() { return tenChu; }
+    public String getSdtChu() { return sdtChu; }
+    public String getEmailChu() { return emailChu; }
+
+    /** Khách đang thấy được sân của cơ sở này. */
+    public boolean dangMoChoKhach() {
+        return com.example.datsanthethao.common.Constants.CO_SO_DA_DUYET.equals(trangThai) && !tamNgung;
+    }
+
+    public static CoSo tuJson(JSONObject o) {
+        CoSo c = new CoSo();
+        c.id = o.optLong("id");
+        c.ten = chuoi(o, "ten", "");
+        c.diaChi = chuoi(o, "diaChi", "");
+        c.sdt = chuoi(o, "sdt", "");
+        c.moTa = chuoi(o, "moTa", "");
+        c.trangThai = chuoi(o, "trangThai", "");
+        c.tamNgung = o.optBoolean("tamNgung");
+        c.lyDo = chuoi(o, "lyDo", null);
+        c.soSan = o.optInt("soSan");
+        c.giaTu = o.optLong("giaTu");
+        c.ngayTao = chuoi(o, "ngayTao", null);
+        c.chuId = o.optLong("chuId");
+        c.tenChu = chuoi(o, "tenChu", null);
+        c.sdtChu = chuoi(o, "sdtChu", null);
+        c.emailChu = chuoi(o, "emailChu", null);
+        return c;
+    }
+
+    /** optString trả "null" cho giá trị null của JSON: tự xử lý. */
+    private static String chuoi(JSONObject o, String k, String macDinh) {
+        return o.isNull(k) ? macDinh : o.optString(k, macDinh);
+    }
+
+    public JSONObject sangJson() throws JSONException {
+        return new JSONObject().put("ten", ten).put("diaChi", diaChi).put("sdt", sdt == null ? "" : sdt)
+                .put("moTa", moTa == null ? "" : moTa);
+    }
+}

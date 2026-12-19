@@ -9,6 +9,8 @@ public class San {
     private String tenSan;
     private String loaiSan;      // tên danh mục (máy chủ tự đồng bộ khi đổi tên danh mục)
     private long danhMucId;      // 0 = chưa gắn danh mục
+    private long coSoId;         // cơ sở kinh doanh chứa sân
+    private String tenCoSo, diaChiCoSo, sdtCoSo;   // khách xem
     private long giaThue;        // VNĐ / 1 giờ
     private String diaChi;
     private String moTa;
@@ -43,6 +45,11 @@ public class San {
     public String getLoaiSan() { return loaiSan; }
     public void setLoaiSan(String loaiSan) { this.loaiSan = loaiSan; }
     public long getDanhMucId() { return danhMucId; }
+    public long getCoSoId() { return coSoId; }
+    public void setCoSoId(long coSoId) { this.coSoId = coSoId; }
+    public String getTenCoSo() { return tenCoSo; }
+    public String getDiaChiCoSo() { return diaChiCoSo; }
+    public String getSdtCoSo() { return sdtCoSo; }
     public void setDanhMucId(long danhMucId) { this.danhMucId = danhMucId; }
 
     public long getGiaThue() { return giaThue; }
@@ -116,6 +123,10 @@ public class San {
         s.tenSan = chuoi(o, "tenSan");
         s.loaiSan = chuoi(o, "loaiSan");
         s.danhMucId = o.optLong("danhMucId", 0);
+        s.coSoId = o.isNull("coSoId") ? 0 : o.optLong("coSoId", 0);
+        s.tenCoSo = chuoi(o, "tenCoSo");
+        s.diaChiCoSo = chuoi(o, "diaChiCoSo");
+        s.sdtCoSo = chuoi(o, "sdtCoSo");
         s.giaThue = o.optLong("giaThue");
         s.diaChi = chuoi(o, "diaChi");
         s.moTa = chuoi(o, "moTa");
@@ -136,6 +147,7 @@ public class San {
                 .put("tenSan", tenSan)
                 .put("loaiSan", loaiSan)
                 .put("danhMucId", danhMucId > 0 ? danhMucId : JSONObject.NULL)
+                .put("coSoId", coSoId > 0 ? coSoId : JSONObject.NULL)
                 .put("giaThue", giaThue)
                 .put("diaChi", diaChi == null ? "" : diaChi)
                 .put("moTa", moTa == null ? "" : moTa)

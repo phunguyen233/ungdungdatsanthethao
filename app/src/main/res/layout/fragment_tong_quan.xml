@@ -196,6 +196,24 @@
             </LinearLayout>
         </LinearLayout>
 
+        <!-- Cơ sở chờ duyệt / bị từ chối / bị khoá: bấm để mở "Cơ sở của tôi" -->
+        <TextView
+            android:id="@+id/tvBaoCoSo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginEnd="16dp"
+            android:background="@drawable/bg_bo_goc_12"
+            android:backgroundTint="@color/do_nhat"
+            android:drawablePadding="10dp"
+            android:gravity="center_vertical"
+            android:padding="14dp"
+            android:textColor="@color/chu_chinh"
+            android:textSize="13sp"
+            android:visibility="gone"
+            app:drawableStartCompat="@drawable/ic_info" />
+
         <!-- ===== Thao tác nhanh ===== -->
         <TextView
             style="@style/ChuTieuDeMuc"

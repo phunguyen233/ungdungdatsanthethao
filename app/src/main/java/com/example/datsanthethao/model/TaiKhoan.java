@@ -11,6 +11,9 @@ public class TaiKhoan {
     private String email;
     private String vaiTro;     // Constants.VAI_TRO_*
     private String ngayTao;    // yyyy-MM-dd HH:mm:ss
+    private boolean biKhoa;
+    // Chỉ có khi Super Admin xem danh sách tài khoản
+    private int soCoSo, soDonDat;
 
     public long getId() { return id; }
     public void setId(long id) { this.id = id; }
@@ -28,6 +31,14 @@ public class TaiKhoan {
     public void setVaiTro(String vaiTro) { this.vaiTro = vaiTro; }
 
     public String getNgayTao() { return ngayTao; }
+    public boolean isBiKhoa() { return biKhoa; }
+    public int getSoCoSo() { return soCoSo; }
+    public int getSoDonDat() { return soDonDat; }
+
+    public boolean laKhach() { return com.example.datsanthethao.common.Constants.VAI_TRO_KHACH.equals(vaiTro); }
+    public boolean laQuanTri() { return com.example.datsanthethao.common.Constants.VAI_TRO_QUAN_TRI.equals(vaiTro); }
+    /** Chủ sân (vai trò cũ "quan_ly" / "nhan_vien"). */
+    public boolean laChuSan() { return !laKhach() && !laQuanTri(); }
     public void setNgayTao(String ngayTao) { this.ngayTao = ngayTao; }
 
     /** Đọc từ JSON máy chủ trả về. */
@@ -39,6 +50,9 @@ public class TaiKhoan {
         t.email = chuoi(o, "email");
         t.vaiTro = chuoi(o, "vaiTro");
         t.ngayTao = chuoi(o, "ngayTao");
+        t.biKhoa = o.optBoolean("biKhoa");
+        t.soCoSo = o.optInt("soCoSo");
+        t.soDonDat = o.optInt("soDonDat");
         return t;
     }
 

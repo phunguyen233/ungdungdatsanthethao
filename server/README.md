@@ -15,7 +15,24 @@ App Android ──HTTPS──> API (Render, thư mục server/) ──> PostgreS
 
 **Lưu ý gói free của Render:** không ai dùng 15 phút thì máy chủ "ngủ"; lần mở app đầu tiên sau đó có thể mất khoảng 50 giây. Trước khi demo, mở https://datsanthethao-api.onrender.com/health một lần cho máy chủ thức dậy.
 
-Tài khoản mẫu: `0123456789` (hoặc `admin@datsan.vn`) / `123456`.
+Tài khoản mẫu (chủ sân): `0123456789` (hoặc `admin@datsan.vn`) / `123456`.
+
+## Booking Sport: 3 vai trò
+| Vai trò (`tai_khoan.vai_tro`) | App mở ra | Được gọi |
+|---|---|---|
+| `khach_hang` – Khách hàng | Trang chủ tìm sân · Đơn của tôi · Tài khoản | `/kh/...`, `/danh-muc` (xem) |
+| `quan_ly` (và `nhan_vien`) – Chủ sân (Admin) | App quản lý sân như trước + Cơ sở của tôi | `/san`, `/don`, `/lich-co-dinh`, `/lich-tong`, `/khach`, `/thong-ke`, `/co-so` |
+| `quan_tri` – Super Admin | Tổng quan · Cơ sở (duyệt) · Người dùng (khoá) · Danh mục sân chung | `/qt/...`, `POST/PUT/DELETE /danh-muc` |
+
+- Quyền kiểm tra ở **máy chủ** (`chiCho(...)` trong `src/app.js`): gọi sai vai trò trả 403 `khong_co_quyen`. Tài khoản bị khoá (`bi_khoa`) trả 403 `tai_khoan_bi_khoa` ở mọi đường dẫn, kể cả đăng nhập.
+- Mỗi chủ sân có 1 hoặc nhiều **cơ sở** (`co_so`), mỗi sân thuộc 1 cơ sở. Cơ sở mới ở trạng thái `cho_duyet`; Super Admin duyệt (`da_duyet`), từ chối (`tu_choi`, có lý do) hoặc khoá (`bi_khoa`). Khách chỉ thấy sân đang hoạt động của cơ sở đã duyệt, không tạm ngừng và chủ không bị khoá.
+- Đơn khách đặt qua app có `khach_id`, bắt đầu ở `cho_xac_nhan`; chủ sân xác nhận hoặc **từ chối** (`tu_choi`, kèm `lyDo`). Đơn `da_huy` / `tu_choi` không giữ chỗ và không tính doanh thu.
+- Danh mục sân (`danh_muc_san`) dùng chung cho mọi cơ sở, chỉ Super Admin sửa.
+
+Tạo / đặt lại tài khoản Super Admin (chạy trên máy có `DATABASE_URL`):
+```bash
+node scripts/tao-quan-tri.js <email> <sdt> <mat-khau> ["Họ tên"]
+```
 
 ## Bảo mật
 - Mật khẩu băm bằng bcrypt trên máy chủ.
@@ -34,12 +51,12 @@ cd server
 npm install
 DATABASE_URL='postgresql://...' JWT_SECRET='...' npm start   # http://localhost:3000
 ```
-Muốn app gọi server trên máy thì đổi `Constants.API_URL` thành `http://10.0.2.2:3000` (máy ảo) và cho phép HTTP thường (cleartext).
+Muốn app gọi server trên máy thì đổi `Constants.API_URL` thành `http://127.0.0.1:3000`, chạy `adb reverse tcp:3000 tcp:3000` và cho phép HTTP thường (`android:usesCleartextTraffic="true"`). Nhớ đổi lại trước khi commit. Lưu ý server chạy trên máy vẫn dùng CSDL Supabase thật.
 
 ## Các đường dẫn chính
 | | |
 |---|---|
-| `POST /auth/dang-nhap`, `/auth/dang-ky` | Tài khoản (không cần token) |
+| `POST /auth/dang-nhap`, `/auth/dang-ky` | Tài khoản (không cần token). Đăng ký mặc định là khách hàng; `loaiTaiKhoan: "chu_san"` kèm `tenCoSo`, `diaChiCoSo` thì tạo chủ sân + 1 cơ sở chờ duyệt |
 | `POST /auth/quen-mat-khau` → `POST /auth/dat-lai-mat-khau` | Quên mật khẩu: gửi mã 6 số về email (hết hạn 10 phút, sai 5 lần huỷ mã) rồi đặt mật khẩu mới |
 | `GET/PUT /toi`, `PUT /toi/mat-khau` | Tài khoản đang đăng nhập |
 | `GET/POST /san`, `GET/PUT/DELETE /san/:id`, `GET /san/dem`, `GET /san/:id/lich?ngay=` | Sân |
@@ -48,8 +65,13 @@ Muốn app gọi server trên máy thì đổi `Constants.API_URL` thành `http:
 | `GET /lich-tong?ngay=` | Bảng lịch tổng: mọi sân kèm đơn trong ngày |
 | `GET /khach?tuKhoa=` / `?sdt=` | Khách quen gom theo SĐT: số lần đặt, tổng chi, còn nợ |
 | `GET /thong-ke?tuNgay=&denNgay=` | Thống kê: doanh thu = đơn đã xác nhận + hoàn thành, kèm đã thu / còn phải thu |
+| `GET /danh-muc` (mọi vai trò), `POST/PUT/DELETE /danh-muc[/:id]` (Super Admin) | Danh mục sân chung |
+| `GET/POST /co-so`, `PUT/PATCH /co-so/:id` | Chủ sân: cơ sở của mình; sửa cơ sở bị từ chối thì gửi duyệt lại; `PATCH {tamNgung}` |
+| `GET /kh/san?tuKhoa=&danhMucId=&coSoId=&giaTu=&giaDen=`, `GET /kh/san/:id`, `GET /kh/san/:id/lich?ngay=`, `GET /kh/co-so` | Khách: tìm sân trên mọi cơ sở đã duyệt; lịch chỉ trả khung giờ đã giữ, không lộ thông tin khách khác |
+| `POST /kh/don`, `GET /kh/don`, `GET /kh/don/:id`, `POST /kh/don/:id/huy` | Khách: đặt sân (chờ xác nhận), đơn của tôi, huỷ trước giờ chơi |
+| `GET /qt/tong-quan`, `GET/PATCH /qt/co-so[/:id]`, `GET/PATCH /qt/tai-khoan[/:id]` | Super Admin: số liệu toàn hệ thống, duyệt / từ chối / khoá cơ sở, khoá / mở khoá tài khoản |
+| `GET /health` | Kiểm tra máy chủ + CSDL |
 
 Giá thuê: mỗi sân có giờ mở/đóng cửa riêng và có thể có **giá giờ vàng** (khung giờ trong tuần + cả ngày T7/CN). Máy chủ tính tiền theo từng phút rơi vào giờ thường / giờ vàng (`tinhTien` trong `src/app.js`; app tính y hệt ở `San.tinhTien` để hiện trước).
 
-CSDL: chạy lần lượt `sql/01_schema.sql`, `02_du_lieu_mau.sql`, `03_chuc_nang_chu_san.sql`.
-| `GET /health` | Kiểm tra máy chủ + CSDL |
+CSDL: chạy lần lượt `sql/01_schema.sql`, `02_du_lieu_mau.sql`, `03_chuc_nang_chu_san.sql`, `04_danh_muc_san.sql`, `05_booking_sport.sql` (đều chỉ thêm, server cũ vẫn chạy được trên CSDL mới).

@@ -150,7 +150,10 @@ public class ChiTietDonActivity extends BaseActivity {
         tvSdtKhach.setText(don.getSdtKhach());
 
         String ghiChu = don.getGhiChu();
-        tvGhiChu.setText(ghiChu == null || ghiChu.trim().isEmpty() ? "Không có ghi chú" : ghiChu.trim());
+        String chuGhiChu = ghiChu == null || ghiChu.trim().isEmpty() ? "Không có ghi chú" : ghiChu.trim();
+        if (don.datQuaApp()) chuGhiChu = "Khách tự đặt qua app\n" + chuGhiChu;
+        if (don.getLyDo() != null && !don.getLyDo().isEmpty()) chuGhiChu += "\nLý do huỷ / từ chối: " + don.getLyDo();
+        tvGhiChu.setText(chuGhiChu);
 
         tvDonGia.setText(FormatUtils.tien(don.getDonGia()) + "/giờ");
         tvThoiLuong.setText(FormatUtils.thoiLuong(don.getSoPhut()));
@@ -164,6 +167,9 @@ public class ChiTietDonActivity extends BaseActivity {
         boolean xacNhan = DonDatDAO.coTheChuyen(tt, Constants.DON_DA_XAC_NHAN);
         boolean hoanThanh = DonDatDAO.coTheChuyen(tt, Constants.DON_HOAN_THANH);
         boolean huy = DonDatDAO.coTheChuyen(tt, Constants.DON_DA_HUY);
+        // Đơn khách đặt qua app còn chờ xác nhận: "Từ chối" (kèm lý do) thay cho "Huỷ đơn"
+        ((com.google.android.material.button.MaterialButton) btnHuyDon).setText(
+                don.datQuaApp() && Constants.DON_CHO_XAC_NHAN.equals(tt) ? "Từ chối" : "Huỷ đơn");
         btnXacNhan.setVisibility(xacNhan ? View.VISIBLE : View.GONE);
         btnHoanThanh.setVisibility(hoanThanh ? View.VISIBLE : View.GONE);
         btnHuyDon.setVisibility(huy ? View.VISIBLE : View.GONE);
@@ -171,7 +177,7 @@ public class ChiTietDonActivity extends BaseActivity {
     }
 
     private void veThanhToan() {
-        boolean daHuy = Constants.DON_DA_HUY.equals(don.getTrangThai());
+        boolean daHuy = Constants.DON_DA_HUY.equals(don.getTrangThai()) || Constants.DON_TU_CHOI.equals(don.getTrangThai());
         long conLai = don.getConLai();
         tvDaThu.setText(FormatUtils.tien(don.getDaThu()));
         if (daHuy) {
@@ -270,7 +276,7 @@ public class ChiTietDonActivity extends BaseActivity {
 
     /** Tô 3 chấm + 2 vạch theo bước hiện tại. Đơn đã huỷ thì ẩn tiến trình. */
     private void veTienTrinh(String tt) {
-        boolean daHuy = Constants.DON_DA_HUY.equals(tt);
+        boolean daHuy = Constants.DON_DA_HUY.equals(tt) || Constants.DON_TU_CHOI.equals(tt);
         khungTienTrinh.setVisibility(daHuy ? View.GONE : View.VISIBLE);
         khungNhanBuoc.setVisibility(daHuy ? View.GONE : View.VISIBLE);
         if (daHuy) return;
@@ -294,7 +300,7 @@ public class ChiTietDonActivity extends BaseActivity {
     private static int iconTrangThai(String tt) {
         if (Constants.DON_CHO_XAC_NHAN.equals(tt)) return R.drawable.ic_hourglass;
         if (Constants.DON_DA_XAC_NHAN.equals(tt)) return R.drawable.ic_check_circle;
-        if (Constants.DON_DA_HUY.equals(tt)) return R.drawable.ic_cancel;
+        if (Constants.DON_DA_HUY.equals(tt) || Constants.DON_TU_CHOI.equals(tt)) return R.drawable.ic_cancel;
         return R.drawable.ic_check_circle;
     }
 
@@ -302,6 +308,7 @@ public class ChiTietDonActivity extends BaseActivity {
         if (Constants.DON_CHO_XAC_NHAN.equals(tt)) return "Gọi lại cho khách để xác nhận lịch đặt";
         if (Constants.DON_DA_XAC_NHAN.equals(tt)) return "Đã chốt lịch – chờ khách đến sân";
         if (Constants.DON_DA_HUY.equals(tt)) return "Đơn đã huỷ, khung giờ đã được mở lại";
+        if (Constants.DON_TU_CHOI.equals(tt)) return "Đã từ chối yêu cầu đặt sân của khách";
         return "Khách đã sử dụng sân xong";
     }
 
@@ -312,8 +319,12 @@ public class ChiTietDonActivity extends BaseActivity {
     }
 
     private void doiTrangThai(String trangThaiMoi) {
+        doiTrangThai(trangThaiMoi, null);
+    }
+
+    private void doiTrangThai(String trangThaiMoi, String lyDo) {
         thanhHanhDong.setEnabled(false);
-        ChayNen.chay(this, () -> donDatDAO.capNhatTrangThai(donId, trangThaiMoi), ok -> {
+        ChayNen.chay(this, () -> donDatDAO.capNhatTrangThai(donId, trangThaiMoi, lyDo), ok -> {
             thanhHanhDong.setEnabled(true);
             if (ok) {
                 thongBaoNhe("Đã cập nhật: " + Constants.tenTrangThaiDon(trangThaiMoi));
@@ -344,6 +355,17 @@ public class ChiTietDonActivity extends BaseActivity {
     }
 
     private void huyDon() {
+        if (don != null && don.datQuaApp()) {
+            // Khách đặt qua app sẽ thấy lý do trong "Đơn của tôi"
+            boolean tuChoi = Constants.DON_CHO_XAC_NHAN.equals(don.getTrangThai());
+            com.example.datsanthethao.common.HopThoaiLyDo.hoi(this,
+                    tuChoi ? "Từ chối đơn #" + donId : "Huỷ đơn #" + donId,
+                    "Khách " + don.getTenKhach() + " sẽ thấy lý do này. Khung giờ được mở lại cho khách khác.",
+                    "Lý do (vd: sân bảo trì, trùng lịch giải đấu…)",
+                    tuChoi ? "Từ chối" : "Huỷ đơn", true,
+                    lyDo -> doiTrangThai(tuChoi ? Constants.DON_TU_CHOI : Constants.DON_DA_HUY, lyDo));
+            return;
+        }
         new MaterialAlertDialogBuilder(this)
                 .setTitle("Huỷ đơn")
                 .setMessage("Bạn chắc chắn muốn huỷ đơn #" + donId + "?\n"

@@ -65,13 +65,30 @@ public class TaiKhoanFragment extends BaseFragment {
                 "Sửa thông tin cá nhân", "Họ tên, email", x -> suaThongTin());
         ganMuc(v.findViewById(R.id.mucDoiMatKhau), R.drawable.ic_lock, R.color.cam,
                 "Đổi mật khẩu", "Nên đổi định kỳ để bảo mật", x -> doiMatKhau());
-        ganMuc(v.findViewById(R.id.mucDanhMuc), R.drawable.ic_san, R.color.xanh_ngoc,
-                "Danh mục sân", "Thêm, sửa các loại sân bạn cho thuê",
-                x -> startActivity(new Intent(requireContext(),
-                        com.example.datsanthethao.ui.danhmuc.DanhMucSanActivity.class)));
-        ganMuc(v.findViewById(R.id.mucThongKe), R.drawable.ic_chart, R.color.tim,
-                "Báo cáo & thống kê", "Doanh thu, số đơn theo sân",
-                x -> startActivity(new Intent(requireContext(), ThongKeActivity.class)));
+        // Mục "Quản lý" theo vai trò: chủ sân = cơ sở + thống kê; Super Admin = danh mục chung; khách = ẩn
+        com.example.datsanthethao.model.TaiKhoan tk = PhienDangNhap.layTaiKhoan(requireContext());
+        if (tk != null && tk.laQuanTri()) {
+            ganMuc(v.findViewById(R.id.mucDanhMuc), R.drawable.ic_san, R.color.xanh_ngoc,
+                    "Danh mục sân", "Loại sân dùng chung cho mọi cơ sở",
+                    x -> startActivity(new Intent(requireContext(),
+                            com.example.datsanthethao.ui.danhmuc.DanhMucSanActivity.class)));
+            v.findViewById(R.id.mucThongKe).setVisibility(View.GONE);
+            v.findViewById(R.id.vachThongKe).setVisibility(View.GONE);
+        } else if (tk != null && tk.laKhach()) {
+            v.findViewById(R.id.tvNhomQuanLy).setVisibility(View.GONE);
+            v.findViewById(R.id.mucDanhMuc).setVisibility(View.GONE);
+            v.findViewById(R.id.vachDanhMuc).setVisibility(View.GONE);
+            v.findViewById(R.id.mucThongKe).setVisibility(View.GONE);
+            v.findViewById(R.id.vachThongKe).setVisibility(View.GONE);
+        } else {
+            ganMuc(v.findViewById(R.id.mucDanhMuc), R.drawable.ic_san, R.color.xanh_ngoc,
+                    "Cơ sở của tôi", "Thông tin cơ sở, trạng thái duyệt, tạm ngừng",
+                    x -> startActivity(new Intent(requireContext(),
+                            com.example.datsanthethao.ui.coso.CoSoActivity.class)));
+            ganMuc(v.findViewById(R.id.mucThongKe), R.drawable.ic_chart, R.color.tim,
+                    "Báo cáo & thống kê", "Doanh thu, số đơn theo sân",
+                    x -> startActivity(new Intent(requireContext(), ThongKeActivity.class)));
+        }
         ganMuc(v.findViewById(R.id.mucGioiThieu), R.drawable.ic_info, R.color.xanh_chinh,
                 "Giới thiệu ứng dụng", "Phiên bản, quy định đặt sân", x -> gioiThieu());
 
@@ -197,8 +214,8 @@ public class TaiKhoanFragment extends BaseFragment {
     private void gioiThieu() {
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(getString(R.string.app_name))
-                .setMessage("Ứng dụng quản lý sân thể thao và lịch đặt sân dành cho chủ sân.\n"
-                        + "Mỗi tài khoản có dữ liệu riêng: sân, đơn đặt và thống kê của tài khoản nào chỉ tài khoản đó thấy.\n\n"
+                .setMessage("Booking Sport: khách hàng tìm và đặt sân ở nhiều cơ sở; chủ sân quản lý sân, lịch đặt, doanh thu; "
+                        + "quản trị hệ thống duyệt cơ sở và quản lý tài khoản.\n\n"
                         + "• Giờ mở cửa và giá giờ vàng: cài riêng cho từng sân\n"
                         + "• Đặt tối thiểu " + Constants.THOI_LUONG_TOI_THIEU_PHUT + " phút, bước "
                         + Constants.BUOC_PHUT + " phút\n"

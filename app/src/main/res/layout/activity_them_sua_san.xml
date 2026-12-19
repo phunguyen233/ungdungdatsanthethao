@@ -65,6 +65,17 @@
                     android:layout_height="wrap_content"
                     app:selectionRequired="true"
                     app:singleSelection="true" />
+
+                <!-- Chỉ hiện khi chủ sân có từ 2 cơ sở -->
+                <TextView android:id="@+id/nhanCoSo" style="@style/NhanTruong" android:text="Thuộc cơ sở *" android:visibility="gone" />
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/nhomCoSo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone"
+                    app:selectionRequired="true"
+                    app:singleSelection="true" />
             </LinearLayout>
 
             <!-- Vị trí & mô tả -->

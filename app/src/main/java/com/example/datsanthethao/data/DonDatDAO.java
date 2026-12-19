@@ -69,7 +69,8 @@ public class DonDatDAO {
      */
     public static boolean coTheChuyen(String cu, String moi) {
         if (Constants.DON_CHO_XAC_NHAN.equals(cu)) {
-            return Constants.DON_DA_XAC_NHAN.equals(moi) || Constants.DON_DA_HUY.equals(moi);
+            return Constants.DON_DA_XAC_NHAN.equals(moi) || Constants.DON_DA_HUY.equals(moi)
+                    || Constants.DON_TU_CHOI.equals(moi);
         }
         if (Constants.DON_DA_XAC_NHAN.equals(cu)) {
             return Constants.DON_HOAN_THANH.equals(moi) || Constants.DON_DA_HUY.equals(moi);
@@ -79,8 +80,15 @@ public class DonDatDAO {
 
     /** @return false nếu không tìm thấy đơn hoặc chuyển trạng thái không hợp lệ. */
     public boolean capNhatTrangThai(long donId, String trangThaiMoi) throws ApiException {
+        return capNhatTrangThai(donId, trangThaiMoi, null);
+    }
+
+    /** Đổi trạng thái kèm lý do (từ chối / huỷ đơn khách đặt qua app). */
+    public boolean capNhatTrangThai(long donId, String trangThaiMoi, String lyDo) throws ApiException {
         try {
-            api.patch("/don/" + donId, new JSONObject().put("trangThai", trangThaiMoi));
+            JSONObject body = new JSONObject().put("trangThai", trangThaiMoi);
+            if (lyDo != null && !lyDo.trim().isEmpty()) body.put("lyDo", lyDo.trim());
+            api.patch("/don/" + donId, body);
             return true;
         } catch (JSONException e) {
             throw new ApiException(0, "du_lieu_khong_hop_le");

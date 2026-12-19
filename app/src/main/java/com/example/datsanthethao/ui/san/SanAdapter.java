@@ -29,6 +29,14 @@ public class SanAdapter extends RecyclerView.Adapter<SanAdapter.SanViewHolder> {
     private final List<San> dsSan;
     private final OnSanClickListener listener;
 
+    /** Khách tìm sân: hiện tên cơ sở + địa chỉ, ẩn nhãn trạng thái (khách chỉ thấy sân đang mở). */
+    private boolean cheDoKhach;
+
+    public SanAdapter cheDoKhach() {
+        cheDoKhach = true;
+        return this;
+    }
+
     public SanAdapter(Context context, List<San> dsSan, OnSanClickListener listener) {
         this.context = context;
         this.dsSan = dsSan;
@@ -49,9 +57,16 @@ public class SanAdapter extends RecyclerView.Adapter<SanAdapter.SanViewHolder> {
         holder.tvTenSan.setText(san.getTenSan());
         holder.tvLoaiSan.setText(san.getLoaiSan());
         String diaChi = san.getDiaChi();
-        holder.tvDiaChi.setText(diaChi != null && !diaChi.isEmpty() ? diaChi : "Chưa có địa chỉ");
+        if (cheDoKhach) {
+            String dc = diaChi != null && !diaChi.isEmpty() ? diaChi : san.getDiaChiCoSo();
+            holder.tvLoaiSan.setText(san.getLoaiSan() + " · " + san.getTenCoSo());
+            holder.tvDiaChi.setText(dc != null && !dc.isEmpty() ? dc : "Chưa có địa chỉ");
+        } else {
+            holder.tvDiaChi.setText(diaChi != null && !diaChi.isEmpty() ? diaChi : "Chưa có địa chỉ");
+        }
         holder.tvGiaThue.setText(FormatUtils.tien(san.getGiaThue()) + "/giờ");
 
+        holder.tvTrangThai.setVisibility(cheDoKhach ? View.GONE : View.VISIBLE);
         UiUtils.toNhan(holder.tvTrangThai, Constants.tenTrangThaiSan(san.getTrangThai()),
                 UiUtils.mauTrangThaiSan(san.getTrangThai()));
 

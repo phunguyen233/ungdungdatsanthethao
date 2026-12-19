@@ -13,7 +13,6 @@ import com.example.datsanthethao.data.DanhMucDAO;
 import com.example.datsanthethao.data.SanDAO;
 import com.example.datsanthethao.model.DanhMucSan;
 import com.example.datsanthethao.model.San;
-import com.example.datsanthethao.ui.danhmuc.DanhMucSanActivity;
 import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
@@ -37,6 +36,7 @@ public class ThemSuaSanActivity extends BaseActivity {
     /** Danh mục sân của tài khoản (tải từ máy chủ) và chip tương ứng. */
     private List<DanhMucSan> danhMuc = new ArrayList<>();
     private final Map<Integer, DanhMucSan> chipDanhMuc = new HashMap<>();
+    private final Map<Integer, Long> chipCoSo = new HashMap<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -78,10 +78,15 @@ public class ThemSuaSanActivity extends BaseActivity {
         datTieuDe(sanId != -1 ? "Sửa thông tin sân" : "Thêm sân mới", true);
         btnLuu.setEnabled(false); // chờ tải xong danh mục (và sân cần sửa)
         DanhMucDAO dmDAO = new DanhMucDAO(this);
-        ChayNen.chay(this, () -> new Object[]{dmDAO.layTatCa(), sanId != -1 ? sanDAO.layTheoId(sanId) : null}, kq -> {
+        com.example.datsanthethao.data.CoSoDAO coSoDAO = new com.example.datsanthethao.data.CoSoDAO(this);
+        ChayNen.chay(this, () -> new Object[]{dmDAO.layTatCa(), sanId != -1 ? sanDAO.layTheoId(sanId) : null,
+                coSoDAO.layCuaToi()}, kq -> {
             @SuppressWarnings("unchecked")
             List<DanhMucSan> ds = (List<DanhMucSan>) kq[0];
             danhMuc = ds;
+            @SuppressWarnings("unchecked")
+            List<com.example.datsanthethao.model.CoSo> dsCoSo = (List<com.example.datsanthethao.model.CoSo>) kq[2];
+            veChipCoSo(dsCoSo, kq[1] == null ? 0 : ((San) kq[1]).getCoSoId());
             if (sanId != -1) {
                 San san = (San) kq[1];
                 if (san == null) {
@@ -101,8 +106,30 @@ public class ThemSuaSanActivity extends BaseActivity {
         });
     }
 
+    /** Chủ sân có nhiều cơ sở: chọn sân thuộc cơ sở nào. 1 cơ sở thì máy chủ tự gán. */
+    private void veChipCoSo(List<com.example.datsanthethao.model.CoSo> ds, long chonId) {
+        ChipGroup nhom = findViewById(R.id.nhomCoSo);
+        nhom.removeAllViews();
+        chipCoSo.clear();
+        boolean hien = ds.size() > 1;
+        nhom.setVisibility(hien ? View.VISIBLE : View.GONE);
+        findViewById(R.id.nhanCoSo).setVisibility(hien ? View.VISIBLE : View.GONE);
+        if (!hien) return;
+        int idChon = View.NO_ID;
+        for (com.example.datsanthethao.model.CoSo c : ds) {
+            Chip chip = new Chip(this);
+            chip.setId(View.generateViewId());
+            chip.setText(c.getTen());
+            chip.setCheckable(true);
+            nhom.addView(chip);
+            chipCoSo.put(chip.getId(), c.getId());
+            if (idChon == View.NO_ID || c.getId() == chonId) idChon = chip.getId();
+        }
+        nhom.check(idChon);
+    }
+
     /**
-     * Vẽ lại chip danh mục + chip "Thêm loại". Chọn chip theo id danh mục (hoặc theo tên nếu id = 0);
+     * Vẽ lại chip danh mục (danh mục chung do quản trị hệ thống quản lý). Chọn chip theo id danh mục (hoặc theo tên nếu id = 0);
      * không khớp thì chọn danh mục đầu tiên.
      */
     private void veChipDanhMuc(long chonId, String chonTen) {
@@ -129,18 +156,6 @@ public class ThemSuaSanActivity extends BaseActivity {
             daKhop |= khop;
         }
         if (idChon != View.NO_ID) nhomLoaiSan.check(idChon);
-
-        Chip them = new Chip(this);
-        them.setText("Thêm loại");
-        them.setChipIconResource(R.drawable.ic_add);
-        them.setChipIconVisible(true);
-        them.setCheckable(false);
-        them.setOnClickListener(v -> DanhMucSanActivity.moHopThoai(this, null, moi -> {
-            if (moi == null) return;
-            danhMuc = new ArrayList<>(DanhMucSan.daGhiNho());
-            veChipDanhMuc(moi.getId(), null);
-        }));
-        nhomLoaiSan.addView(them);
     }
 
     private void doDuLieuLenForm(San san) {
@@ -226,7 +241,7 @@ public class ThemSuaSanActivity extends BaseActivity {
 
         DanhMucSan dm = chipDanhMuc.get(nhomLoaiSan.getCheckedChipId());
         if (dm == null) {
-            thongBaoNhe("Chọn loại sân (hoặc bấm \"Thêm loại\" để tạo mới)");
+            thongBaoNhe("Chọn loại sân");
             return;
         }
         String trangThai = nhomTrangThai.getCheckedButtonId() == R.id.btnBaoTri
@@ -236,6 +251,8 @@ public class ThemSuaSanActivity extends BaseActivity {
         san.setTenSan(ten);
         san.setLoaiSan(dm.getTen());
         san.setDanhMucId(dm.getId());
+        Long coSoId = chipCoSo.get(((ChipGroup) findViewById(R.id.nhomCoSo)).getCheckedChipId());
+        if (coSoId != null) san.setCoSoId(coSoId);
         san.setGiaThue(gia);
         san.setDiaChi(diaChi);
         san.setMoTa(moTa);

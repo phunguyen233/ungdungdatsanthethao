@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/nav_qt_tong_quan" android:icon="@drawable/ic_chart" android:title="Tổng quan" />
+    <item android:id="@+id/nav_qt_co_so" android:icon="@drawable/ic_san" android:title="Cơ sở" />
+    <item android:id="@+id/nav_qt_tai_khoan_ds" android:icon="@drawable/ic_nhom" android:title="Người dùng" />
+    <item android:id="@+id/nav_qt_ca_nhan" android:icon="@drawable/ic_person" android:title="Cá nhân" />
+</menu>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Danh mục sân: chủ sân tự thêm / sửa / xoá loại sân -->
+<!-- Danh mục sân chung: Super Admin thêm / sửa / xoá; màn Cơ sở của chủ sân cũng dùng lại khung này -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -17,7 +17,7 @@
             android:paddingStart="20dp"
             android:paddingEnd="20dp"
             android:paddingBottom="6dp"
-            android:text="Loại sân bạn cho thuê. Mỗi sân thuộc 1 danh mục; dùng để lọc sân, tô màu trên lịch và thống kê."
+            android:text="Danh mục dùng chung cho mọi cơ sở. Chủ sân chọn danh mục khi thêm sân; khách lọc sân theo danh mục."
             android:textColor="@color/chu_phu"
             android:textSize="13sp" />
 
