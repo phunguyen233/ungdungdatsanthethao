@@ -13,6 +13,16 @@ const { coGuiEmail, guiEmail } = require('./mail');
 
 const SAN_NGUNG = 'ngung_hoat_dong';
 const DON_HUY = 'da_huy';
+const DON_TU_CHOI = 'tu_choi';
+/** Đơn đã huỷ / bị từ chối: không giữ chỗ, không tính doanh thu. */
+const DON_KHONG_GIU_CHO = `('da_huy', 'tu_choi')`;
+/** Sân khách nhìn thấy: sân hoạt động, thuộc cơ sở đã duyệt, không tạm ngừng, chủ sân không bị khoá. */
+const TU_SAN_CONG_KHAI = `san s join co_so c on c.id = s.co_so_id join tai_khoan ct on ct.id = c.chu_id`;
+const DK_CONG_KHAI = `s.trang_thai = 'hoat_dong' and c.trang_thai = 'da_duyet' and not c.tam_ngung and not ct.bi_khoa`;
+// Vai trò
+const KHACH = 'khach_hang';
+const CHU_SAN = ['quan_ly', 'nhan_vien'];
+const QUAN_TRI = 'quan_tri';
 const TRANG_THAI_SAN = ['hoat_dong', 'bao_tri', SAN_NGUNG];
 const MAT_KHAU_TOI_THIEU = 6;
 const NGAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -28,8 +38,10 @@ const DON_TINH_DOANH_THU = `('da_xac_nhan', 'hoan_thanh')`;
 const NGAY_TAO = (bang) =>
   `to_char(${bang}.ngay_tao at time zone 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI:SS') as "ngayTao"`;
 
-const COT_TAI_KHOAN = `t.id, t.ho_ten as "hoTen", t.sdt, t.email, t.vai_tro as "vaiTro", ${NGAY_TAO('t')}`;
+const COT_TAI_KHOAN = `t.id, t.ho_ten as "hoTen", t.sdt, t.email, t.vai_tro as "vaiTro", t.bi_khoa as "biKhoa",
+  ${NGAY_TAO('t')}`;
 const COT_SAN = `s.id, s.ten_san as "tenSan", s.loai_san as "loaiSan", s.danh_muc_id as "danhMucId",
+  s.co_so_id as "coSoId", (select cs.ten from co_so cs where cs.id = s.co_so_id) as "tenCoSo",
   s.gia_thue as "giaThue",
   s.dia_chi as "diaChi", s.mo_ta as "moTa", s.trang_thai as "trangThai",
   s.gio_mo_cua as "gioMoCua", s.gio_dong_cua as "gioDongCua", s.gia_gio_vang as "giaGioVang",
@@ -39,37 +51,18 @@ const CHON_DON = `select d.id, d.san_id as "sanId", s.ten_san as "tenSan", s.loa
   d.ten_khach as "tenKhach", d.sdt_khach as "sdtKhach", d.ghi_chu as "ghiChu", d.ngay_dat as "ngayDat",
   d.gio_bat_dau as "gioBatDau", d.gio_ket_thuc as "gioKetThuc", d.don_gia as "donGia",
   d.tong_tien as "tongTien", d.da_thu as "daThu", d.trang_thai as "trangThai",
-  d.lich_co_dinh_id as "lichCoDinhId", ${NGAY_TAO('d')}
+  d.lich_co_dinh_id as "lichCoDinhId", d.khach_id as "khachId", d.ly_do as "lyDo", ${NGAY_TAO('d')}
   from don_dat d join san s on s.id = d.san_id`;
 
 // ===== Danh mục sân =====
 const BIEU_TUONG = ['bong_da', 'cau_long', 'tennis', 'bong_ro', 'pickleball', 'khac'];
 const MAU_DANH_MUC = ['xanh_chinh', 'xanh_duong', 'cam', 'hong', 'tim', 'mau_do', 'xanh_ngoc'];
-const DANH_MUC_MAC_DINH = [
-  ['Bóng đá mini', 'bong_da', 'xanh_chinh'],
-  ['Cầu lông', 'cau_long', 'xanh_duong'],
-  ['Tennis', 'tennis', 'cam'],
-  ['Bóng rổ', 'bong_ro', 'hong'],
-  ['Pickleball', 'pickleball', 'tim'],
-];
 const DANH_MUC_TEN_TOI_DA = 40;
 const COT_DANH_MUC = `d.id, d.ten, d.bieu_tuong as "bieuTuong", d.mau, d.thu_tu as "thuTu"`;
 
-/** Tài khoản chưa có danh mục nào (mới đăng ký) -> tạo 5 danh mục mặc định. */
-async function damBaoDanhMuc(c, taiKhoanId) {
-  const daCo = await c.query('select 1 from danh_muc_san where tai_khoan_id = $1 limit 1', [taiKhoanId]);
-  if (daCo.rows.length) return;
-  for (let i = 0; i < DANH_MUC_MAC_DINH.length; i++) {
-    const [ten, bieuTuong, mau] = DANH_MUC_MAC_DINH[i];
-    await c.query(
-      `insert into danh_muc_san (tai_khoan_id, ten, bieu_tuong, mau, thu_tu) values ($1, $2, $3, $4, $5)
-       on conflict do nothing`, [taiKhoanId, ten, bieuTuong, mau, i + 1]);
-  }
-}
-
-/** cho_xac_nhan -> da_xac_nhan | da_huy ; da_xac_nhan -> hoan_thanh | da_huy */
+/** cho_xac_nhan -> da_xac_nhan | da_huy | tu_choi ; da_xac_nhan -> hoan_thanh | da_huy */
 const CHUYEN_HOP_LE = {
-  cho_xac_nhan: ['da_xac_nhan', DON_HUY],
+  cho_xac_nhan: ['da_xac_nhan', DON_HUY, DON_TU_CHOI],
   da_xac_nhan: ['hoan_thanh', DON_HUY],
 };
 
@@ -135,6 +128,7 @@ function taoApp() {
     if (!rows.length || !(await bcrypt.compare(matKhau, rows[0].mat_khau))) {
       return sai(res, 'sai_tai_khoan_hoac_mat_khau', 401);
     }
+    if (rows[0].biKhoa) return sai(res, 'tai_khoan_bi_khoa', 403);
     const { mat_khau, ...taiKhoan } = rows[0];
     res.json({ token: taoToken(taiKhoan.id), taiKhoan });
   }));
@@ -144,7 +138,12 @@ function taoApp() {
     const sdt = chuoi(req.body.sdt);
     const email = chuoi(req.body.email);
     const matKhau = String(req.body.matKhau || '');
+    // Khách hàng (mặc định) hoặc chủ sân: chủ sân gửi kèm thông tin cơ sở, chờ Super Admin duyệt
+    const laChuSan = chuoi(req.body.loaiTaiKhoan) === 'chu_san';
+    const tenCoSo = chuoi(req.body.tenCoSo);
+    const diaChiCoSo = chuoi(req.body.diaChiCoSo);
     if (!hoTen || !sdt || !email) return sai(res, 'thieu_thong_tin');
+    if (laChuSan && (!tenCoSo || tenCoSo.length > 80 || !diaChiCoSo)) return sai(res, 'thieu_thong_tin_co_so');
     if (matKhau.length < MAT_KHAU_TOI_THIEU) return sai(res, 'mat_khau_qua_ngan');
 
     const trung = await pool.query(
@@ -154,11 +153,18 @@ function taoApp() {
 
     const bam = await bcrypt.hash(matKhau, 10);
     try {
-      const { rows } = await pool.query(
-        `insert into tai_khoan as t (ho_ten, sdt, email, mat_khau, vai_tro)
-         values ($1, $2, $3, $4, 'quan_ly') returning ${COT_TAI_KHOAN}`, [hoTen, sdt, email, bam]);
-      await damBaoDanhMuc(pool, rows[0].id);
-      res.status(201).json({ token: taoToken(rows[0].id), taiKhoan: rows[0] });
+      const taiKhoan = await giaoDich(async (c) => {
+        const { rows } = await c.query(
+          `insert into tai_khoan as t (ho_ten, sdt, email, mat_khau, vai_tro)
+           values ($1, $2, $3, $4, $5) returning ${COT_TAI_KHOAN}`,
+          [hoTen, sdt, email, bam, laChuSan ? 'quan_ly' : KHACH]);
+        if (laChuSan) {
+          await c.query('insert into co_so (chu_id, ten, dia_chi, sdt) values ($1, $2, $3, $4)',
+            [rows[0].id, tenCoSo, diaChiCoSo, sdt]);
+        }
+        return rows[0];
+      });
+      res.status(201).json({ token: taoToken(taiKhoan.id), taiKhoan });
     } catch (e) {
       if (e.code === '23505') return sai(res, e.constraint === 'tai_khoan_sdt_key' ? 'trung_sdt' : 'trung_email', 409);
       throw e;
@@ -232,6 +238,22 @@ function taoApp() {
   // Mọi đường dẫn bên dưới cần đăng nhập
   app.use(canDangNhap);
 
+  // Mỗi yêu cầu: đọc vai trò + trạng thái khoá từ CSDL (khoá có hiệu lực ngay, không chờ token hết hạn)
+  app.use(bat(async (req, res, next) => {
+    const { rows } = await pool.query('select vai_tro, bi_khoa from tai_khoan where id = $1', [req.taiKhoanId]);
+    if (!rows.length) return sai(res, 'phien_het_han', 401);
+    if (rows[0].bi_khoa) return sai(res, 'tai_khoan_bi_khoa', 403);
+    req.vaiTro = rows[0].vai_tro;
+    next();
+  }));
+
+  /** Chỉ cho các vai trò này; vai trò khác nhận 403 "khong_co_quyen" (kiểm tra ở backend, không tin app). */
+  const chiCho = (...vaiTro) => (req, res, next) => (vaiTro.flat().includes(req.vaiTro)
+    ? next() : sai(res, 'khong_co_quyen', 403));
+  app.use(['/san', '/don', '/lich-co-dinh', '/lich-tong', '/khach', '/thong-ke', '/co-so'], chiCho(CHU_SAN));
+  app.use('/kh', chiCho(KHACH));
+  app.use('/qt', chiCho(QUAN_TRI));
+
   app.get('/toi', bat(async (req, res) => {
     const { rows } = await pool.query(`select ${COT_TAI_KHOAN} from tai_khoan t where t.id = $1`, [req.taiKhoanId]);
     if (!rows.length) return sai(res, 'khong_tim_thay', 404);
@@ -268,13 +290,24 @@ function taoApp() {
 
   // ======================= DANH MỤC SÂN =======================
 
-  /** Danh mục của tài khoản, kèm số sân đang dùng (không tính sân ngừng hoạt động). */
+  /**
+   * Danh mục môn thể thao (chung cả hệ thống) – mọi vai trò đều đọc được.
+   * soSan: chủ sân = sân của mình; khách = sân đang mở cho khách; Super Admin = mọi sân còn quản lý.
+   */
   app.get('/danh-muc', bat(async (req, res) => {
-    await damBaoDanhMuc(pool, req.taiKhoanId);
+    let dem;
+    if (CHU_SAN.includes(req.vaiTro)) {
+      dem = `select count(*)::int from san s where s.danh_muc_id = d.id and s.trang_thai <> '${SAN_NGUNG}'
+             and s.tai_khoan_id = $1`;
+    } else if (req.vaiTro === KHACH) {
+      dem = `select count(*)::int from ${TU_SAN_CONG_KHAI} where ${DK_CONG_KHAI} and s.danh_muc_id = d.id
+             and $1::bigint is not null`;
+    } else {
+      dem = `select count(*)::int from san s where s.danh_muc_id = d.id and s.trang_thai <> '${SAN_NGUNG}'
+             and $1::bigint is not null`;
+    }
     const { rows } = await pool.query(
-      `select ${COT_DANH_MUC},
-         (select count(*)::int from san s where s.danh_muc_id = d.id and s.trang_thai <> '${SAN_NGUNG}') as "soSan"
-       from danh_muc_san d where d.tai_khoan_id = $1 order by d.thu_tu, d.id`, [req.taiKhoanId]);
+      `select ${COT_DANH_MUC}, (${dem}) as "soSan" from danh_muc_san d order by d.thu_tu, d.id`, [req.taiKhoanId]);
     res.json(rows);
   }));
 
@@ -289,14 +322,18 @@ function taoApp() {
     return d;
   }
 
-  app.post('/danh-muc', bat(async (req, res) => {
+  const demSanDanhMuc = async (c, id) => (await c.query(
+    `select count(*)::int as n from san where danh_muc_id = $1 and trang_thai <> '${SAN_NGUNG}'`, [id])).rows[0].n;
+
+  // Thêm / sửa / xoá danh mục: chỉ Super Admin
+  app.post('/danh-muc', chiCho(QUAN_TRI), bat(async (req, res) => {
     const d = docDanhMuc(req.body);
     if (!d) return sai(res, 'du_lieu_khong_hop_le');
     try {
       const { rows } = await pool.query(
-        `insert into danh_muc_san as d (tai_khoan_id, ten, bieu_tuong, mau, thu_tu)
-         select $1, $2, $3, $4, coalesce(max(thu_tu), 0) + 1 from danh_muc_san where tai_khoan_id = $1
-         returning ${COT_DANH_MUC}, 0 as "soSan"`, [req.taiKhoanId, d.ten, d.bieuTuong, d.mau]);
+        `insert into danh_muc_san as d (ten, bieu_tuong, mau, thu_tu)
+         select $1, $2, $3, coalesce(max(thu_tu), 0) + 1 from danh_muc_san
+         returning ${COT_DANH_MUC}, 0 as "soSan"`, [d.ten, d.bieuTuong, d.mau]);
       res.status(201).json(rows[0]);
     } catch (e) {
       if (e.code === '23505') return sai(res, 'trung_danh_muc', 409);
@@ -305,21 +342,17 @@ function taoApp() {
   }));
 
   /** Sửa danh mục; đổi tên thì tên loại của mọi sân trong danh mục đổi theo. */
-  app.put('/danh-muc/:id', bat(async (req, res) => {
+  app.put('/danh-muc/:id', chiCho(QUAN_TRI), bat(async (req, res) => {
     const d = docDanhMuc(req.body);
     if (!d) return sai(res, 'du_lieu_khong_hop_le');
     try {
       const kq = await giaoDich(async (c) => {
         const { rows } = await c.query(
-          `update danh_muc_san d set ten = $3, bieu_tuong = $4, mau = $5
-           where d.id = $1 and d.tai_khoan_id = $2 returning ${COT_DANH_MUC}`,
-          [req.params.id, req.taiKhoanId, d.ten, d.bieuTuong, d.mau]);
+          `update danh_muc_san d set ten = $2, bieu_tuong = $3, mau = $4 where d.id = $1 returning ${COT_DANH_MUC}`,
+          [req.params.id, d.ten, d.bieuTuong, d.mau]);
         if (!rows.length) return null;
         await c.query('update san set loai_san = $2 where danh_muc_id = $1', [req.params.id, d.ten]);
-        const dem = await c.query(
-          `select count(*)::int as n from san where danh_muc_id = $1 and trang_thai <> '${SAN_NGUNG}'`,
-          [req.params.id]);
-        return { ...rows[0], soSan: dem.rows[0].n };
+        return { ...rows[0], soSan: await demSanDanhMuc(c, req.params.id) };
       });
       if (!kq) return sai(res, 'khong_tim_thay', 404);
       res.json(kq);
@@ -330,15 +363,12 @@ function taoApp() {
   }));
 
   /** Chỉ xoá được danh mục không còn sân nào đang dùng (sân ngừng hoạt động thì bỏ liên kết). */
-  app.delete('/danh-muc/:id', bat(async (req, res) => {
+  app.delete('/danh-muc/:id', chiCho(QUAN_TRI), bat(async (req, res) => {
     const kq = await giaoDich(async (c) => {
-      const d = await c.query('select id from danh_muc_san where id = $1 and tai_khoan_id = $2 for update',
-        [req.params.id, req.taiKhoanId]);
+      const d = await c.query('select id from danh_muc_san where id = $1 for update', [req.params.id]);
       if (!d.rows.length) return { loi: 'khong_tim_thay', status: 404 };
-      const dem = await c.query(
-        `select count(*)::int as n from san where danh_muc_id = $1 and trang_thai <> '${SAN_NGUNG}'`,
-        [req.params.id]);
-      if (dem.rows[0].n > 0) return { loi: 'danh_muc_dang_dung', status: 409, soSan: dem.rows[0].n };
+      const n = await demSanDanhMuc(c, req.params.id);
+      if (n > 0) return { loi: 'danh_muc_dang_dung', status: 409, soSan: n };
       await c.query('delete from danh_muc_san where id = $1', [req.params.id]);
       return { ok: true };
     });
@@ -393,6 +423,7 @@ function taoApp() {
       tenSan: chuoi(body.tenSan),
       loaiSan: chuoi(body.loaiSan),
       danhMucId: co(body.danhMucId) ? Number(body.danhMucId) : null,
+      coSoId: co(body.coSoId) ? Number(body.coSoId) : null,
       giaThue: Number(body.giaThue),
       diaChi: chuoi(body.diaChi),
       moTa: chuoi(body.moTa),
@@ -414,68 +445,62 @@ function taoApp() {
   }
 
   /**
-   * Gắn danh mục cho sân: theo danhMucId (app mới) hoặc theo tên loaiSan (app cũ; chưa có thì tạo).
-   * Trả false nếu danhMucId không thuộc tài khoản.
+   * Gắn danh mục (chung) + cơ sở (của chủ sân) cho sân.
+   * Danh mục: theo danhMucId, hoặc theo tên loaiSan (app cũ). Cơ sở: theo coSoId, không có thì cơ sở đầu tiên.
+   * @return mã lỗi, hoặc null nếu hợp lệ
    */
-  async function ganDanhMuc(c, taiKhoanId, s) {
-    if (s.danhMucId) {
-      const { rows } = await c.query('select id, ten from danh_muc_san where id = $1 and tai_khoan_id = $2',
-        [s.danhMucId, taiKhoanId]);
-      if (!rows.length) return false;
-      s.loaiSan = rows[0].ten;
-      return true;
-    }
-    await damBaoDanhMuc(c, taiKhoanId);
-    const ten = s.loaiSan.slice(0, DANH_MUC_TEN_TOI_DA);
-    const { rows } = await c.query(
-      `with moi as (
-         insert into danh_muc_san (tai_khoan_id, ten, thu_tu)
-         select $1, $2, coalesce(max(thu_tu), 0) + 1 from danh_muc_san where tai_khoan_id = $1
-         on conflict do nothing returning id, ten)
-       select id, ten from moi
-       union all
-       select id, ten from danh_muc_san where tai_khoan_id = $1 and lower(btrim(ten)) = lower(btrim($2))
-       limit 1`, [taiKhoanId, ten]);
-    s.danhMucId = Number(rows[0].id);
-    s.loaiSan = rows[0].ten;
-    return true;
+  async function ganDanhMucVaCoSo(c, taiKhoanId, s) {
+    const dm = s.danhMucId
+      ? await c.query('select id, ten from danh_muc_san where id = $1', [s.danhMucId])
+      : await c.query('select id, ten from danh_muc_san where lower(btrim(ten)) = lower(btrim($1))', [s.loaiSan]);
+    if (!dm.rows.length) return 'danh_muc_khong_hop_le';
+    s.danhMucId = Number(dm.rows[0].id);
+    s.loaiSan = dm.rows[0].ten;
+    const cs = s.coSoId
+      ? await c.query('select id from co_so where id = $1 and chu_id = $2', [s.coSoId, taiKhoanId])
+      : await c.query('select id from co_so where chu_id = $1 order by id limit 1', [taiKhoanId]);
+    if (!cs.rows.length) return s.coSoId ? 'co_so_khong_hop_le' : 'chua_co_co_so';
+    s.coSoId = Number(cs.rows[0].id);
+    return null;
   }
 
-  const thamSoSan = (s) => [s.tenSan, s.loaiSan, s.danhMucId, s.giaThue, s.diaChi, s.moTa, s.trangThai,
+  const thamSoSan = (s) => [s.tenSan, s.loaiSan, s.danhMucId, s.coSoId, s.giaThue, s.diaChi, s.moTa, s.trangThai,
     s.gioMoCua, s.gioDongCua, s.giaGioVang, s.gioVangTu, s.gioVangDen, s.vangCuoiTuan];
 
   app.post('/san', bat(async (req, res) => {
     const s = docSan(req.body);
     if (!s) return sai(res, 'du_lieu_khong_hop_le');
     const kq = await giaoDich(async (c) => {
-      if (!await ganDanhMuc(c, req.taiKhoanId, s)) return null;
+      const loi = await ganDanhMucVaCoSo(c, req.taiKhoanId, s);
+      if (loi) return { loi };
       const { rows } = await c.query(
-        `insert into san as s (tai_khoan_id, ten_san, loai_san, danh_muc_id, gia_thue, dia_chi, mo_ta, trang_thai,
-           gio_mo_cua, gio_dong_cua, gia_gio_vang, gio_vang_tu, gio_vang_den, vang_cuoi_tuan)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) returning ${COT_SAN}`,
+        `insert into san as s (tai_khoan_id, ten_san, loai_san, danh_muc_id, co_so_id, gia_thue, dia_chi, mo_ta,
+           trang_thai, gio_mo_cua, gio_dong_cua, gia_gio_vang, gio_vang_tu, gio_vang_den, vang_cuoi_tuan)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) returning ${COT_SAN}`,
         [req.taiKhoanId, ...thamSoSan(s)]);
-      return rows[0];
+      return { san: rows[0] };
     });
-    if (!kq) return sai(res, 'danh_muc_khong_hop_le');
-    res.status(201).json(kq);
+    if (kq.loi) return sai(res, kq.loi);
+    res.status(201).json(kq.san);
   }));
 
   app.put('/san/:id', bat(async (req, res) => {
     const s = docSan(req.body);
     if (!s) return sai(res, 'du_lieu_khong_hop_le');
     const kq = await giaoDich(async (c) => {
-      if (!await ganDanhMuc(c, req.taiKhoanId, s)) return 'danh_muc';
+      const loi = await ganDanhMucVaCoSo(c, req.taiKhoanId, s);
+      if (loi) return { loi };
       const { rows } = await c.query(
-        `update san s set ten_san = $3, loai_san = $4, danh_muc_id = $5, gia_thue = $6, dia_chi = $7, mo_ta = $8,
-           trang_thai = $9, gio_mo_cua = $10, gio_dong_cua = $11, gia_gio_vang = $12, gio_vang_tu = $13,
-           gio_vang_den = $14, vang_cuoi_tuan = $15
+        `update san s set ten_san = $3, loai_san = $4, danh_muc_id = $5, co_so_id = $6, gia_thue = $7, dia_chi = $8,
+           mo_ta = $9, trang_thai = $10, gio_mo_cua = $11, gio_dong_cua = $12, gia_gio_vang = $13, gio_vang_tu = $14,
+           gio_vang_den = $15, vang_cuoi_tuan = $16
          where s.id = $1 and s.tai_khoan_id = $2 returning ${COT_SAN}`,
         [req.params.id, req.taiKhoanId, ...thamSoSan(s)]);
-      return rows[0] || null;
+      return { san: rows[0] || null };
     });
-    if (kq === 'danh_muc') return sai(res, 'danh_muc_khong_hop_le');
-    if (!kq) return sai(res, 'khong_tim_thay', 404);
-    res.json(kq);
+    if (kq.loi) return sai(res, kq.loi);
+    if (!kq.san) return sai(res, 'khong_tim_thay', 404);
+    res.json(kq.san);
   }));
 
   /** Sân chưa có đơn -> xoá hẳn ("xoa_han"); đã có đơn -> chuyển "ngừng hoạt động" ("xoa_mem"). */
@@ -502,7 +527,7 @@ function taoApp() {
     const { rows } = await pool.query(
       `select d.id, d.gio_bat_dau as "gioBatDau", d.gio_ket_thuc as "gioKetThuc"
        from don_dat d join san s on s.id = d.san_id
-       where d.san_id = $1 and s.tai_khoan_id = $2 and d.ngay_dat = $3 and d.trang_thai <> '${DON_HUY}'
+       where d.san_id = $1 and s.tai_khoan_id = $2 and d.ngay_dat = $3 and d.trang_thai not in ${DON_KHONG_GIU_CHO}
        order by d.gio_bat_dau`, [req.params.id, req.taiKhoanId, req.query.ngay]);
     res.json(rows);
   }));
@@ -515,7 +540,7 @@ function taoApp() {
    */
   async function trungLich(c, sanId, ngay, gioBd, gioKt, boQuaDonId = 0) {
     const { rows } = await c.query(
-      `select 1 from don_dat where san_id = $1 and ngay_dat = $2 and trang_thai <> '${DON_HUY}'
+      `select 1 from don_dat where san_id = $1 and ngay_dat = $2 and trang_thai not in ${DON_KHONG_GIU_CHO}
        and gio_bat_dau < $4 and gio_ket_thuc > $3 and id <> $5 limit 1`, [sanId, ngay, gioBd, gioKt, boQuaDonId]);
     return rows.length > 0;
   }
@@ -651,7 +676,7 @@ function taoApp() {
     let dk;
     if (co(req.query.ngay)) {
       args.push(req.query.ngay);
-      dk = `d.ngay_dat = $2 and d.trang_thai <> '${DON_HUY}'`;
+      dk = `d.ngay_dat = $2 and d.trang_thai not in ${DON_KHONG_GIU_CHO}`;
     } else if (co(req.query.trangThai)) {
       args.push(req.query.trangThai);
       dk = 'd.trang_thai = $2';
@@ -696,7 +721,9 @@ function taoApp() {
         daThu = Number(req.body.daThu);
         if (!Number.isInteger(daThu) || daThu < 0 || daThu > d.tong_tien) return { loi: 'tien_thu_khong_hop_le', status: 400 };
       }
-      await c.query('update don_dat set trang_thai = $2, da_thu = $3 where id = $1', [d.id, trangThai, daThu]);
+      const lyDo = coTrangThai && chuoi(req.body.lyDo) ? chuoi(req.body.lyDo).slice(0, 200) : null;
+      await c.query('update don_dat set trang_thai = $2, da_thu = $3, ly_do = coalesce($4, ly_do) where id = $1',
+        [d.id, trangThai, daThu, lyDo]);
       const moi = await c.query(`${CHON_DON} where d.id = $1`, [d.id]);
       return { don: moi.rows[0] };
     });
@@ -797,7 +824,7 @@ function taoApp() {
       `select ${COT_SAN} from san s where s.tai_khoan_id = $1 and s.trang_thai <> '${SAN_NGUNG}'
        order by lower(s.ten_san)`, [req.taiKhoanId]);
     const dons = await pool.query(
-      `${CHON_DON} where s.tai_khoan_id = $1 and d.ngay_dat = $2 and d.trang_thai <> '${DON_HUY}'
+      `${CHON_DON} where s.tai_khoan_id = $1 and d.ngay_dat = $2 and d.trang_thai not in ${DON_KHONG_GIU_CHO}
        order by d.gio_bat_dau`, [req.taiKhoanId, req.query.ngay]);
     res.json(sans.rows.map((s) => ({ ...s, don: dons.rows.filter((d) => d.sanId === s.id) })));
   }));
@@ -821,7 +848,7 @@ function taoApp() {
       `select d.sdt_khach as sdt,
          (array_agg(d.ten_khach order by d.ngay_dat desc, d.id desc))[1] as "tenKhach",
          count(*)::int as "soDon",
-         (count(*) filter (where d.trang_thai = '${DON_HUY}'))::int as "soDonHuy",
+         (count(*) filter (where d.trang_thai in ${DON_KHONG_GIU_CHO}))::int as "soDonHuy",
          coalesce(sum(d.tong_tien) filter (where d.trang_thai in ${DON_TINH_DOANH_THU}), 0)::bigint as "tongChi",
          coalesce(sum(d.tong_tien - d.da_thu) filter (where d.trang_thai in ${DON_TINH_DOANH_THU}), 0)::bigint as "conNo",
          max(d.ngay_dat) as "lanCuoi"
@@ -852,7 +879,7 @@ function taoApp() {
       `select s.id as "sanId", s.ten_san as "tenSan", s.loai_san as "loaiSan", count(d.id)::int as "soDon",
          coalesce(sum(d.tong_tien) filter (where d.trang_thai in ${DON_TINH_DOANH_THU}), 0)::bigint as "doanhThu"
        from don_dat d join san s on s.id = d.san_id
-       where s.tai_khoan_id = $1 and d.ngay_dat between $2 and $3 and d.trang_thai <> '${DON_HUY}'
+       where s.tai_khoan_id = $1 and d.ngay_dat between $2 and $3 and d.trang_thai not in ${DON_KHONG_GIU_CHO}
        group by s.id order by 5 desc`, args);
 
     const tk = { tongDon: 0, soChoXacNhan: 0, soDaXacNhan: 0, soHoanThanh: 0, soDaHuy: 0, doanhThu: 0, daThu: 0 };
@@ -866,6 +893,276 @@ function taoApp() {
       }
     }
     res.json({ ...tk, conPhaiThu: tk.doanhThu - tk.daThu, theoSan: theoSan.rows });
+  }));
+
+
+  // ======================= CƠ SỞ (chủ sân) =======================
+
+  const COT_CO_SO = `c.id, c.ten, c.dia_chi as "diaChi", c.sdt, c.mo_ta as "moTa", c.trang_thai as "trangThai",
+    c.tam_ngung as "tamNgung", c.ly_do as "lyDo", ${NGAY_TAO('c')},
+    (select count(*)::int from san s where s.co_so_id = c.id and s.trang_thai <> '${SAN_NGUNG}') as "soSan"`;
+
+  function docCoSo(body) {
+    const c = { ten: chuoi(body.ten), diaChi: chuoi(body.diaChi), sdt: chuoi(body.sdt), moTa: chuoi(body.moTa) };
+    if (!c.ten || c.ten.length > 80 || !c.diaChi || c.moTa.length > 500) return null;
+    return c;
+  }
+
+  /** Cơ sở của chủ sân đang đăng nhập. */
+  app.get('/co-so', bat(async (req, res) => {
+    const { rows } = await pool.query(`select ${COT_CO_SO} from co_so c where c.chu_id = $1 order by c.id`,
+      [req.taiKhoanId]);
+    res.json(rows);
+  }));
+
+  /** Thêm cơ sở mới: chờ Super Admin duyệt. */
+  app.post('/co-so', bat(async (req, res) => {
+    const c = docCoSo(req.body);
+    if (!c) return sai(res, 'du_lieu_khong_hop_le');
+    const { rows } = await pool.query(
+      `insert into co_so as c (chu_id, ten, dia_chi, sdt, mo_ta) values ($1, $2, $3, $4, $5) returning ${COT_CO_SO}`,
+      [req.taiKhoanId, c.ten, c.diaChi, c.sdt, c.moTa]);
+    res.status(201).json(rows[0]);
+  }));
+
+  /** Sửa thông tin cơ sở. Cơ sở đang bị từ chối thì sửa xong được gửi duyệt lại. */
+  app.put('/co-so/:id', bat(async (req, res) => {
+    const c = docCoSo(req.body);
+    if (!c) return sai(res, 'du_lieu_khong_hop_le');
+    const { rows } = await pool.query(
+      `update co_so c set ten = $3, dia_chi = $4, sdt = $5, mo_ta = $6,
+         trang_thai = case when c.trang_thai = 'tu_choi' then 'cho_duyet' else c.trang_thai end
+       where c.id = $1 and c.chu_id = $2 returning ${COT_CO_SO}`,
+      [req.params.id, req.taiKhoanId, c.ten, c.diaChi, c.sdt, c.moTa]);
+    if (!rows.length) return sai(res, 'khong_tim_thay', 404);
+    res.json(rows[0]);
+  }));
+
+  /** Tạm ngừng / mở lại nhận khách. */
+  app.patch('/co-so/:id', bat(async (req, res) => {
+    if (typeof req.body.tamNgung !== 'boolean') return sai(res, 'du_lieu_khong_hop_le');
+    const { rows } = await pool.query(
+      `update co_so c set tam_ngung = $3 where c.id = $1 and c.chu_id = $2 returning ${COT_CO_SO}`,
+      [req.params.id, req.taiKhoanId, req.body.tamNgung]);
+    if (!rows.length) return sai(res, 'khong_tim_thay', 404);
+    res.json(rows[0]);
+  }));
+
+  // ======================= KHÁCH HÀNG (/kh) =======================
+
+  const COT_SAN_KH = `${COT_SAN}, c.dia_chi as "diaChiCoSo", c.sdt as "sdtCoSo",
+    dm.bieu_tuong as "bieuTuong", dm.mau as "mauDanhMuc"`;
+  const TU_SAN_KH = `${TU_SAN_CONG_KHAI} left join danh_muc_san dm on dm.id = s.danh_muc_id`;
+
+  /** Tìm sân trên mọi cơ sở: ?tuKhoa=&danhMucId=&coSoId=&giaTu=&giaDen= */
+  app.get('/kh/san', bat(async (req, res) => {
+    const where = [DK_CONG_KHAI];
+    const args = [];
+    const them = (dk, v) => { args.push(v); where.push(dk.replace('?', `$${args.length}`)); };
+    if (co(req.query.tuKhoa)) {
+      args.push(`%${String(req.query.tuKhoa).trim()}%`);
+      const i = `$${args.length}`;
+      where.push(`(s.ten_san ilike ${i} or s.dia_chi ilike ${i} or c.ten ilike ${i} or c.dia_chi ilike ${i})`);
+    }
+    if (co(req.query.danhMucId)) them('s.danh_muc_id = ?', Number(req.query.danhMucId));
+    if (co(req.query.coSoId)) them('s.co_so_id = ?', Number(req.query.coSoId));
+    if (co(req.query.giaTu)) them('s.gia_thue >= ?', Number(req.query.giaTu));
+    if (co(req.query.giaDen)) them('s.gia_thue <= ?', Number(req.query.giaDen));
+    if (args.some((a) => Number.isNaN(a))) return sai(res, 'du_lieu_khong_hop_le');
+    const { rows } = await pool.query(
+      `select ${COT_SAN_KH} from ${TU_SAN_KH} where ${where.join(' and ')} order by lower(c.ten), lower(s.ten_san)`,
+      args);
+    res.json(rows);
+  }));
+
+  app.get('/kh/san/:id', bat(async (req, res) => {
+    const { rows } = await pool.query(
+      `select ${COT_SAN_KH} from ${TU_SAN_KH} where ${DK_CONG_KHAI} and s.id = $1`, [req.params.id]);
+    if (!rows.length) return sai(res, 'khong_tim_thay', 404);
+    res.json(rows[0]);
+  }));
+
+  /** Khung giờ đã có người giữ của 1 sân trong 1 ngày (không lộ thông tin khách khác). */
+  app.get('/kh/san/:id/lich', bat(async (req, res) => {
+    if (!ngayHopLe(req.query.ngay)) return sai(res, 'du_lieu_khong_hop_le');
+    const { rows } = await pool.query(
+      `select d.gio_bat_dau as "gioBatDau", d.gio_ket_thuc as "gioKetThuc", (d.khach_id = $3) as "cuaToi"
+       from don_dat d where d.san_id = $1 and d.ngay_dat = $2 and d.trang_thai not in ${DON_KHONG_GIU_CHO}
+       order by d.gio_bat_dau`, [req.params.id, req.query.ngay, req.taiKhoanId]);
+    res.json(rows);
+  }));
+
+  /** Các cơ sở đã duyệt, kèm số sân đang mở và giá thấp nhất. */
+  app.get('/kh/co-so', bat(async (req, res) => {
+    const { rows } = await pool.query(
+      `select c.id, c.ten, c.dia_chi as "diaChi", c.sdt, c.mo_ta as "moTa",
+         count(s.id)::int as "soSan", min(s.gia_thue) as "giaTu"
+       from ${TU_SAN_CONG_KHAI} where ${DK_CONG_KHAI}
+       group by c.id order by lower(c.ten)`);
+    res.json(rows);
+  }));
+
+  const CHON_DON_KH = `select d.id, d.san_id as "sanId", s.ten_san as "tenSan", s.loai_san as "loaiSan",
+    c.id as "coSoId", c.ten as "tenCoSo", c.dia_chi as "diaChiCoSo", c.sdt as "sdtCoSo",
+    d.ten_khach as "tenKhach", d.sdt_khach as "sdtKhach", d.ghi_chu as "ghiChu", d.ngay_dat as "ngayDat",
+    d.gio_bat_dau as "gioBatDau", d.gio_ket_thuc as "gioKetThuc", d.don_gia as "donGia",
+    d.tong_tien as "tongTien", d.da_thu as "daThu", d.trang_thai as "trangThai", d.ly_do as "lyDo", ${NGAY_TAO('d')}
+    from don_dat d join san s on s.id = d.san_id left join co_so c on c.id = s.co_so_id`;
+
+  /** Giờ hiện tại (Việt Nam) dạng HH:mm. */
+  const gioBayGio = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(11, 16);
+
+  /** Khách tự đặt sân: đơn "chờ xác nhận", gửi tới chủ cơ sở. */
+  app.post('/kh/don', bat(async (req, res) => {
+    const sanId = Number(req.body.sanId);
+    const ngay = chuoi(req.body.ngayDat);
+    const bd = chuoi(req.body.gioBatDau);
+    const kt = chuoi(req.body.gioKetThuc);
+    const ghiChu = chuoi(req.body.ghiChu).slice(0, 200);
+    if (!Number.isInteger(sanId) || !ngayHopLe(ngay) || !GIO.test(bd) || !GIO.test(kt) || kt <= bd) {
+      return sai(res, 'du_lieu_khong_hop_le');
+    }
+    const homNayVN = homNay();
+    if (ngay < homNayVN || (ngay === homNayVN && bd <= gioBayGio())) return sai(res, 'gio_da_qua');
+    const kq = await giaoDich(async (c) => {
+      const { rows: ds } = await c.query(
+        `select s.* from ${TU_SAN_CONG_KHAI} where ${DK_CONG_KHAI} and s.id = $1 for update of s`, [sanId]);
+      const san = ds[0];
+      if (!san) return { loi: 'san_khong_nhan_dat', status: 409 };
+      if (!trongGioMoCua(san, bd, kt)) return { loi: 'ngoai_gio_mo_cua', status: 400 };
+      if (await trungLich(c, sanId, ngay, bd, kt)) return { loi: 'trung_lich', status: 409 };
+      const toi = (await c.query('select ho_ten, sdt from tai_khoan where id = $1', [req.taiKhoanId])).rows[0];
+      const { rows } = await c.query(
+        `insert into don_dat (san_id, khach_id, ten_khach, sdt_khach, ghi_chu, ngay_dat, gio_bat_dau, gio_ket_thuc,
+           don_gia, tong_tien, trang_thai)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'cho_xac_nhan') returning id`,
+        [sanId, req.taiKhoanId, toi.ho_ten, toi.sdt, ghiChu, ngay, bd, kt, san.gia_thue,
+          tinhTien(san, ngay, bd, kt)]);
+      return { don: (await c.query(`${CHON_DON_KH} where d.id = $1`, [rows[0].id])).rows[0] };
+    });
+    if (kq.loi) return sai(res, kq.loi, kq.status);
+    res.status(201).json(kq.don);
+  }));
+
+  /** Đơn của tôi: ?trangThai= ; mới nhất trước. */
+  app.get('/kh/don', bat(async (req, res) => {
+    const args = [req.taiKhoanId];
+    let dk = 'd.khach_id = $1';
+    if (co(req.query.trangThai)) {
+      args.push(req.query.trangThai);
+      dk += ` and d.trang_thai = $2`;
+    }
+    const { rows } = await pool.query(
+      `${CHON_DON_KH} where ${dk} order by d.ngay_dat desc, d.gio_bat_dau desc, d.id desc`, args);
+    res.json(rows);
+  }));
+
+  app.get('/kh/don/:id', bat(async (req, res) => {
+    const { rows } = await pool.query(`${CHON_DON_KH} where d.id = $1 and d.khach_id = $2`,
+      [req.params.id, req.taiKhoanId]);
+    if (!rows.length) return sai(res, 'khong_tim_thay', 404);
+    res.json(rows[0]);
+  }));
+
+  /** Khách huỷ đơn: chỉ khi đơn còn hiệu lực và chưa tới giờ chơi. */
+  app.post('/kh/don/:id/huy', bat(async (req, res) => {
+    const kq = await giaoDich(async (c) => {
+      const { rows } = await c.query(
+        'select id, trang_thai, ngay_dat, gio_bat_dau from don_dat where id = $1 and khach_id = $2 for update',
+        [req.params.id, req.taiKhoanId]);
+      const d = rows[0];
+      if (!d) return { loi: 'khong_tim_thay', status: 404 };
+      if (!['cho_xac_nhan', 'da_xac_nhan'].includes(d.trang_thai)) return { loi: 'khong_the_huy', status: 409 };
+      const hn = homNay();
+      if (d.ngay_dat < hn || (d.ngay_dat === hn && d.gio_bat_dau <= gioBayGio())) {
+        return { loi: 'qua_han_huy', status: 409 };
+      }
+      const lyDo = chuoi(req.body.lyDo).slice(0, 200) || 'Khách huỷ';
+      await c.query(`update don_dat set trang_thai = '${DON_HUY}', ly_do = $2 where id = $1`, [d.id, lyDo]);
+      return { don: (await c.query(`${CHON_DON_KH} where d.id = $1`, [d.id])).rows[0] };
+    });
+    if (kq.loi) return sai(res, kq.loi, kq.status);
+    res.json(kq.don);
+  }));
+
+  // ======================= SUPER ADMIN (/qt) =======================
+
+  app.get('/qt/tong-quan', bat(async (req, res) => {
+    const { rows } = await pool.query(
+      `select
+         (select count(*)::int from tai_khoan where vai_tro = '${KHACH}') as "soKhach",
+         (select count(*)::int from tai_khoan where vai_tro in ('quan_ly', 'nhan_vien')) as "soChuSan",
+         (select count(*)::int from tai_khoan where bi_khoa) as "soBiKhoa",
+         (select count(*)::int from co_so) as "soCoSo",
+         (select count(*)::int from co_so where trang_thai = 'cho_duyet') as "soChoDuyet",
+         (select count(*)::int from co_so where trang_thai = 'da_duyet') as "soDaDuyet",
+         (select count(*)::int from san where trang_thai <> '${SAN_NGUNG}') as "soSan",
+         (select count(*)::int from don_dat) as "soDon",
+         (select count(*)::int from don_dat where khach_id is not null) as "soDonQuaApp",
+         (select coalesce(sum(tong_tien), 0) from don_dat where trang_thai in ${DON_TINH_DOANH_THU}) as "doanhThu"`);
+    res.json(rows[0]);
+  }));
+
+  /** Mọi cơ sở (kèm chủ sân): ?trangThai=&tuKhoa= ; chờ duyệt lên đầu. */
+  app.get('/qt/co-so', bat(async (req, res) => {
+    const where = ['true'];
+    const args = [];
+    if (co(req.query.trangThai)) {
+      args.push(req.query.trangThai);
+      where.push(`c.trang_thai = $${args.length}`);
+    }
+    if (co(req.query.tuKhoa)) {
+      args.push(`%${String(req.query.tuKhoa).trim()}%`);
+      where.push(`(c.ten ilike $${args.length} or c.dia_chi ilike $${args.length} or t.ho_ten ilike $${args.length})`);
+    }
+    const { rows } = await pool.query(
+      `select ${COT_CO_SO}, t.id as "chuId", t.ho_ten as "tenChu", t.sdt as "sdtChu", t.email as "emailChu"
+       from co_so c join tai_khoan t on t.id = c.chu_id where ${where.join(' and ')}
+       order by (c.trang_thai = 'cho_duyet') desc, c.id desc`, args);
+    res.json(rows);
+  }));
+
+  /** Duyệt / từ chối / khoá / mở khoá (về "đã duyệt") cơ sở. */
+  app.patch('/qt/co-so/:id', bat(async (req, res) => {
+    const trangThai = chuoi(req.body.trangThai);
+    if (!['da_duyet', 'tu_choi', 'bi_khoa'].includes(trangThai)) return sai(res, 'du_lieu_khong_hop_le');
+    const lyDo = chuoi(req.body.lyDo).slice(0, 200) || null;
+    if (trangThai !== 'da_duyet' && !lyDo) return sai(res, 'can_ly_do');
+    const { rows } = await pool.query(
+      `update co_so c set trang_thai = $2, ly_do = $3 where c.id = $1 returning ${COT_CO_SO}`,
+      [req.params.id, trangThai, trangThai === 'da_duyet' ? null : lyDo]);
+    if (!rows.length) return sai(res, 'khong_tim_thay', 404);
+    res.json(rows[0]);
+  }));
+
+  /** Tài khoản: ?vaiTro=&tuKhoa= */
+  app.get('/qt/tai-khoan', bat(async (req, res) => {
+    const where = ['true'];
+    const args = [];
+    if (co(req.query.vaiTro)) {
+      args.push(req.query.vaiTro);
+      where.push(`t.vai_tro = $${args.length}`);
+    }
+    if (co(req.query.tuKhoa)) {
+      args.push(`%${String(req.query.tuKhoa).trim()}%`);
+      where.push(`(t.ho_ten ilike $${args.length} or t.sdt ilike $${args.length} or t.email ilike $${args.length})`);
+    }
+    const { rows } = await pool.query(
+      `select ${COT_TAI_KHOAN},
+         (select count(*)::int from co_so c where c.chu_id = t.id) as "soCoSo",
+         (select count(*)::int from don_dat d where d.khach_id = t.id) as "soDonDat"
+       from tai_khoan t where ${where.join(' and ')} order by t.id desc limit 300`, args);
+    res.json(rows);
+  }));
+
+  /** Khoá / mở khoá tài khoản (không khoá được Super Admin). */
+  app.patch('/qt/tai-khoan/:id', bat(async (req, res) => {
+    if (typeof req.body.biKhoa !== 'boolean') return sai(res, 'du_lieu_khong_hop_le');
+    const { rows } = await pool.query(
+      `update tai_khoan t set bi_khoa = $2 where t.id = $1 and t.vai_tro <> '${QUAN_TRI}' returning ${COT_TAI_KHOAN}`,
+      [req.params.id, req.body.biKhoa]);
+    if (!rows.length) return sai(res, 'khong_the_khoa', 409);
+    res.json(rows[0]);
   }));
 
   app.use((req, res) => sai(res, 'khong_co_duong_dan', 404));
