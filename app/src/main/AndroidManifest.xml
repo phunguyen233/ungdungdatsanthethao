@@ -50,6 +50,7 @@
         <!-- Booking Sport: app khách hàng và app Super Admin -->
         <activity android:name=".ui.khachhang.KhachMainActivity" android:launchMode="singleTop" android:windowSoftInputMode="adjustPan" />
         <activity android:name=".ui.khachhang.KhachDatSanActivity" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.khachhang.KhachCoSoActivity" />
         <activity android:name=".ui.quantri.QuanTriActivity" android:windowSoftInputMode="adjustPan" />
     </application>
 

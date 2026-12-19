@@ -33,6 +33,6 @@ public class KhachMainActivity extends TabActivity {
 
     @Override
     protected boolean nenSang(int tab) {
-        return tab != R.id.nav_kh_tai_khoan;
+        return tab == R.id.nav_kh_don; // Trang chủ + Tài khoản có header xanh
     }
 }

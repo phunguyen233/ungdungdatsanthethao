@@ -31,8 +31,6 @@ import com.example.datsanthethao.model.DonDat;
 import com.example.datsanthethao.ui.dondat.DonDatAdapter;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.chip.Chip;
-import com.google.android.material.chip.ChipGroup;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -42,11 +40,11 @@ public class KhachDonFragment extends BaseFragment {
 
     private KhachHangDAO dao;
     private TextView tvDemDon;
-    private ChipGroup nhomTrangThai;
+    private com.google.android.material.button.MaterialButtonToggleGroup nhomTab;
     private RecyclerView rvDon;
     private View khungTrong;
     private SwipeRefreshLayout keoLamMoi;
-    private String locTrangThai; // null = tất cả
+    private boolean xemSapToi = true;
     private List<DonDat> tatCa = new ArrayList<>();
 
     @Nullable
@@ -61,27 +59,36 @@ public class KhachDonFragment extends BaseFragment {
         dao = new KhachHangDAO(requireContext());
         UiUtils.chenInsetTren(v.findViewById(R.id.vungTren));
         tvDemDon = v.findViewById(R.id.tvDemDon);
-        nhomTrangThai = v.findViewById(R.id.nhomTrangThai);
+        nhomTab = v.findViewById(R.id.nhomTab);
+        nhomTab.check(R.id.btnSapToi);
+        nhomTab.addOnButtonCheckedListener((g, id, chon) -> {
+            if (!chon) return;
+            xemSapToi = id == R.id.btnSapToi;
+            hienDanhSach();
+        });
         rvDon = v.findViewById(R.id.rvDon);
         khungTrong = v.findViewById(R.id.khungTrong);
         rvDon.setLayoutManager(new LinearLayoutManager(requireContext()));
         keoLamMoi = v.findViewById(R.id.lamMoiDon);
         ganKeoLamMoi(keoLamMoi);
-        themChip("Tất cả", null);
-        for (String ma : Constants.TRANG_THAI_DON) themChip(Constants.tenTrangThaiDon(ma), ma);
     }
 
-    private void themChip(String chu, String ma) {
-        Chip c = new Chip(requireContext());
-        c.setText(chu);
-        c.setCheckable(true);
-        c.setCheckedIconVisible(false);
-        c.setChecked(ma == null);
-        c.setOnClickListener(x -> {
-            locTrangThai = ma;
-            hienDanhSach();
-        });
-        nhomTrangThai.addView(c);
+    /** Đơn còn hiệu lực và chưa chơi xong. */
+    private static boolean sapToi(DonDat d) {
+        boolean conHieuLuc = Constants.DON_CHO_XAC_NHAN.equals(d.getTrangThai()) || Constants.DON_DA_XAC_NHAN.equals(d.getTrangThai());
+        if (!conHieuLuc) return false;
+        String homNay = FormatUtils.homNay();
+        int cmp = d.getNgayDat().compareTo(homNay);
+        if (cmp != 0) return cmp > 0;
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        return FormatUtils.gioSangPhut(d.getGioKetThuc()) > c.get(java.util.Calendar.HOUR_OF_DAY) * 60 + c.get(java.util.Calendar.MINUTE);
+    }
+
+    /** Mỗi lần mở lại tab (vd vừa đặt sân xong) thì về "Sắp tới". */
+    @Override
+    public void onHiddenChanged(boolean hidden) {
+        if (!hidden && nhomTab != null) nhomTab.check(R.id.btnSapToi);
+        super.onHiddenChanged(hidden);
     }
 
     @Override
@@ -99,16 +106,68 @@ public class KhachDonFragment extends BaseFragment {
 
     private void hienDanhSach() {
         List<DonDat> ds = new ArrayList<>();
-        int choXacNhan = 0;
+        int soSapToi = 0, choXacNhan = 0;
         for (DonDat d : tatCa) {
-            if (Constants.DON_CHO_XAC_NHAN.equals(d.getTrangThai())) choXacNhan++;
-            if (locTrangThai == null || locTrangThai.equals(d.getTrangThai())) ds.add(d);
+            boolean st = sapToi(d);
+            if (st) soSapToi++;
+            if (st && Constants.DON_CHO_XAC_NHAN.equals(d.getTrangThai())) choXacNhan++;
+            if (st == xemSapToi) ds.add(d);
         }
-        tvDemDon.setText(tatCa.size() + " đơn" + (choXacNhan > 0 ? " · " + choXacNhan + " đang chờ chủ sân xác nhận" : ""));
-        KhungXuong.ganDuLieu(rvDon, new DonDatAdapter(requireContext(), ds, this::moChiTiet).cheDoKhach());
-        OTimKiem.hienTrong(khungTrong, ds.isEmpty(), R.drawable.ic_receipt,
-                tatCa.isEmpty() ? "Bạn chưa đặt sân nào" : "Không có đơn ở trạng thái này",
-                tatCa.isEmpty() ? "Vào Trang chủ để tìm sân và đặt lịch" : "Chọn trạng thái khác để xem");
+        // Sắp tới: gần nhất lên đầu; đã qua: mới nhất lên đầu
+        java.util.Comparator<DonDat> theoGio = (a, b) -> (a.getNgayDat() + a.getGioBatDau()).compareTo(b.getNgayDat() + b.getGioBatDau());
+        ds.sort(xemSapToi ? theoGio : theoGio.reversed());
+        tvDemDon.setText(soSapToi == 0 ? "Chưa có lịch chơi sắp tới"
+                : soSapToi + " lịch sắp tới" + (choXacNhan > 0 ? " · " + choXacNhan + " đang chờ chủ sân xác nhận" : ""));
+        KhungXuong.ganDuLieu(rvDon, new Adapter(ds));
+        OTimKiem.hienTrong(khungTrong, ds.isEmpty(), xemSapToi ? R.drawable.ic_calendar : R.drawable.ic_receipt,
+                xemSapToi ? "Chưa có lịch sắp tới" : "Chưa có đơn nào",
+                xemSapToi ? "Vào Trang chủ chọn cơ sở và đặt giờ trống nhé" : "Đơn đã chơi xong hoặc đã huỷ sẽ hiện ở đây");
+    }
+
+    /** Thẻ đơn: ô ngày to (xanh nếu sắp tới) + giờ, sân, cơ sở, tiền, trạng thái. */
+    private class Adapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+        private final List<DonDat> ds;
+
+        Adapter(List<DonDat> ds) {
+            this.ds = ds;
+        }
+
+        @NonNull
+        @Override
+        public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup p, int t) {
+            return new RecyclerView.ViewHolder(LayoutInflater.from(p.getContext()).inflate(R.layout.item_don_kh, p, false)) { };
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull RecyclerView.ViewHolder h, int i) {
+            DonDat d = ds.get(i);
+            View v = h.itemView;
+            java.util.Calendar c = UiUtils.ngayDbSangLich(d.getNgayDat());
+            boolean st = sapToi(d);
+            int nen = UiUtils.mau(requireContext(), st ? R.color.xanh_chinh : R.color.xam_nhat);
+            int chu = UiUtils.mau(requireContext(), st ? R.color.white : R.color.chu_phu);
+            v.findViewById(R.id.oNgay).setBackgroundTintList(android.content.res.ColorStateList.valueOf(nen));
+            TextView tvThu = v.findViewById(R.id.tvThu), tvSo = v.findViewById(R.id.tvSoNgay), tvThang = v.findViewById(R.id.tvThang);
+            tvThu.setText(d.getNgayDat().equals(FormatUtils.homNay()) ? "Hôm nay" : UiUtils.thuNgan(c));
+            tvSo.setText(String.valueOf(c.get(java.util.Calendar.DAY_OF_MONTH)));
+            tvThang.setText("Th" + (c.get(java.util.Calendar.MONTH) + 1));
+            for (TextView t : new TextView[]{tvThu, tvSo, tvThang}) t.setTextColor(chu);
+            ((TextView) v.findViewById(R.id.tvGio)).setText(d.getGioBatDau() + " – " + d.getGioKetThuc());
+            TextView tvSan = v.findViewById(R.id.tvSan);
+            tvSan.setText(d.getTenSan() + " · " + d.getLoaiSan());
+            tvSan.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0);
+            ((TextView) v.findViewById(R.id.tvCoSo)).setText(d.getTenCoSo());
+            ((TextView) v.findViewById(R.id.tvTien)).setText(FormatUtils.tien(d.getTongTien()));
+            DonDatAdapter.ganNhanTrangThai(v.findViewById(R.id.tvTrangThai), d.getTrangThai());
+            boolean huy = Constants.DON_DA_HUY.equals(d.getTrangThai()) || Constants.DON_TU_CHOI.equals(d.getTrangThai());
+            v.setAlpha(huy ? 0.6f : 1f);
+            v.setOnClickListener(x -> moChiTiet(d));
+        }
+
+        @Override
+        public int getItemCount() {
+            return ds.size();
+        }
     }
 
     /** Bảng trượt chi tiết đơn + nút huỷ / gọi cơ sở. */

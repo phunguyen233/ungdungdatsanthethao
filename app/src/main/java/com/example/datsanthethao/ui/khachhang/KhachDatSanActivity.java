@@ -38,8 +38,6 @@ import java.util.List;
  */
 public class KhachDatSanActivity extends BaseActivity {
 
-    private static final int SO_NGAY_HIEN = 14;
-
     private KhachHangDAO dao;
     private San san;
     private String ngayDaChon = FormatUtils.homNay();
@@ -128,48 +126,8 @@ public class KhachDatSanActivity extends BaseActivity {
     // ===================== 1. Chọn ngày =====================
 
     private void veDanhSachNgay() {
-        dsNgay.removeAllViews();
-        LayoutInflater inf = getLayoutInflater();
-        Calendar c = Calendar.getInstance();
-        boolean daChonTrongDai = false;
-        for (int i = 0; i < SO_NGAY_HIEN; i++) {
-            String ngayDb = FormatUtils.taoNgayDb(c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH));
-            View o = inf.inflate(R.layout.item_ngay, dsNgay, false);
-            ((TextView) o.findViewById(R.id.tvThu)).setText(i == 0 ? "Hôm nay" : UiUtils.thuNgan(c));
-            ((TextView) o.findViewById(R.id.tvSoNgay)).setText(String.valueOf(c.get(Calendar.DAY_OF_MONTH)));
-            ((TextView) o.findViewById(R.id.tvThang)).setText("Th" + (c.get(Calendar.MONTH) + 1));
-            boolean chon = ngayDb.equals(ngayDaChon);
-            daChonTrongDai |= chon;
-            danhDauNgay(o, chon);
-            o.setOnClickListener(v -> doiNgay(ngayDb));
-            dsNgay.addView(o);
-            c.add(Calendar.DAY_OF_MONTH, 1);
-        }
-        View khac = inf.inflate(R.layout.item_ngay, dsNgay, false);
-        ((TextView) khac.findViewById(R.id.tvThu)).setText("Khác");
-        Calendar n = UiUtils.ngayDbSangLich(ngayDaChon);
-        ((TextView) khac.findViewById(R.id.tvSoNgay)).setText(daChonTrongDai ? "📅" : String.valueOf(n.get(Calendar.DAY_OF_MONTH)));
-        ((TextView) khac.findViewById(R.id.tvThang)).setText(daChonTrongDai ? "Lịch" : "Th" + (n.get(Calendar.MONTH) + 1));
-        danhDauNgay(khac, !daChonTrongDai);
-        khac.setOnClickListener(v -> {
-            Calendar cal = UiUtils.ngayDbSangLich(ngayDaChon);
-            DatePickerDialog d = new DatePickerDialog(this,
-                    (view, y, m, day) -> doiNgay(FormatUtils.taoNgayDb(y, m, day)),
-                    cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH));
-            d.getDatePicker().setMinDate(System.currentTimeMillis() - 1000);
-            d.show();
-        });
-        dsNgay.addView(khac);
-        tvNgay.setText(UiUtils.thu(UiUtils.ngayDbSangLich(ngayDaChon)) + ", " + FormatUtils.ngayDbSangVn(ngayDaChon));
-    }
-
-    private void danhDauNgay(View o, boolean chon) {
-        o.setSelected(chon);
-        int chu = UiUtils.mau(this, chon ? R.color.white : R.color.chu_chinh);
-        int phu = chon ? 0xCCFFFFFF : UiUtils.mau(this, R.color.chu_phu);
-        ((TextView) o.findViewById(R.id.tvSoNgay)).setTextColor(chu);
-        ((TextView) o.findViewById(R.id.tvThu)).setTextColor(phu);
-        ((TextView) o.findViewById(R.id.tvThang)).setTextColor(phu);
+        DatSanKhach.veDaiNgay(this, dsNgay, ngayDaChon, this::doiNgay);
+        tvNgay.setText(DatSanKhach.nhanNgay(ngayDaChon));
     }
 
     private void doiNgay(String ngay) {
@@ -310,55 +268,7 @@ public class KhachDatSanActivity extends BaseActivity {
 
     private void hoiXacNhan() {
         if (chiSoBD == -1) return;
-        String bd = gioBD(), kt = gioKT(), ngay = ngayDaChon;
-        String ghiChu = KiemTra.chu(tilGhiChu);
-        BottomSheetDialog sheet = new BottomSheetDialog(this);
-        View v = getLayoutInflater().inflate(R.layout.sheet_xac_nhan_dat_san, null);
-        int mau = UiUtils.mau(this, UiUtils.mauLoaiSan(san.getLoaiSan()));
-        ImageView iv = v.findViewById(R.id.ivLoaiSan);
-        iv.setImageResource(UiUtils.iconLoaiSan(san.getLoaiSan()));
-        iv.setImageTintList(ColorStateList.valueOf(mau));
-        iv.setBackgroundTintList(ColorStateList.valueOf(UiUtils.mauNhat(mau)));
-        ((TextView) v.findViewById(R.id.tvTieuDeSheet)).setText("Gửi yêu cầu đặt sân");
-        ((TextView) v.findViewById(R.id.tvPhuDeSheet)).setText("Chủ sân sẽ xác nhận đơn của bạn. Thanh toán tại sân.");
-        ((TextView) v.findViewById(R.id.tvTenSan)).setText(san.getTenSan());
-        ((TextView) v.findViewById(R.id.tvLoaiGia)).setText(san.getLoaiSan() + " · " + san.getTenCoSo());
-        dongSheet(v.findViewById(R.id.dongNgay), R.drawable.ic_calendar, "Ngày", tvNgay.getText().toString());
-        dongSheet(v.findViewById(R.id.dongGio), R.drawable.ic_clock, "Giờ",
-                bd + " – " + kt + " (" + FormatUtils.thoiLuong(FormatUtils.soPhut(bd, kt)) + ")");
-        dongSheet(v.findViewById(R.id.dongKhach), R.drawable.ic_location, "Địa chỉ",
-                co(san.getDiaChi()) ? san.getDiaChi() : co(san.getDiaChiCoSo()) ? san.getDiaChiCoSo() : "—");
-        dongSheet(v.findViewById(R.id.dongThanhToan), R.drawable.ic_notes, "Ghi chú", ghiChu.isEmpty() ? "Không có" : ghiChu);
-        ((TextView) v.findViewById(R.id.tvTongTien)).setText(FormatUtils.tien(san.tinhTien(ngay, bd, kt)));
-        MaterialButton ok = v.findViewById(R.id.btnXacNhan);
-        ok.setText("Gửi yêu cầu");
-        v.findViewById(R.id.btnXemLai).setOnClickListener(x -> sheet.dismiss());
-        ok.setOnClickListener(x -> {
-            sheet.dismiss();
-            gui(ngay, bd, kt, ghiChu);
-        });
-        sheet.setContentView(v);
-        sheet.getBehavior().setState(BottomSheetBehavior.STATE_EXPANDED);
-        sheet.show();
-    }
-
-    private static void dongSheet(View dong, int icon, String nhan, String giaTri) {
-        ((ImageView) dong.findViewById(R.id.ivIcon)).setImageResource(icon);
-        ((TextView) dong.findViewById(R.id.tvNhan)).setText(nhan);
-        ((TextView) dong.findViewById(R.id.tvGiaTri)).setText(giaTri);
-    }
-
-    private void gui(String ngay, String bd, String kt, String ghiChu) {
-        btnDatSan.setEnabled(false);
-        ChayNen.chay(this, () -> dao.datSan(san.getId(), ngay, bd, kt, ghiChu), don -> {
-            thongBao("Đã gửi yêu cầu đặt sân #" + don.getId() + ". Chờ chủ sân xác nhận.");
-            Intent i = new Intent(this, KhachMainActivity.class);
-            i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            i.putExtra(Constants.EXTRA_TAB, R.id.nav_kh_don);
-            startActivity(i);
-            finish();
-        }, loi -> {
-            thongBao(loi);
+        DatSanKhach.hoiXacNhan(this, san, ngayDaChon, gioBD(), gioKT(), KiemTra.chu(tilGhiChu), () -> {
             chiSoBD = chiSoKT = -1; // lịch có thể vừa thay đổi: tải lại
             taiLich();
         });

@@ -88,7 +88,7 @@ public class SanAdapter extends RecyclerView.Adapter<SanAdapter.SanViewHolder> {
         return dsSan != null ? dsSan.size() : 0;
     }
 
-    static class SanViewHolder extends RecyclerView.ViewHolder {
+    public static class SanViewHolder extends RecyclerView.ViewHolder {
         TextView tvTenSan, tvLoaiSan, tvDiaChi, tvGiaThue, tvTrangThai;
         View khungIcon;
         ImageView ivLoai;

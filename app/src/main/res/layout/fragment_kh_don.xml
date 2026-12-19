@@ -26,23 +26,36 @@
             android:textColor="@color/chu_phu" />
     </LinearLayout>
 
-    <HorizontalScrollView
+    <!-- Sắp tới / Đã qua -->
+    <com.google.android.material.button.MaterialButtonToggleGroup
+        android:id="@+id/nhomTab"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:clipToPadding="false"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:scrollbars="none">
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        app:selectionRequired="true"
+        app:singleSelection="true">
 
-        <com.google.android.material.chip.ChipGroup
-            android:id="@+id/nhomTrangThai"
-            android:layout_width="wrap_content"
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSapToi"
+            style="@style/NutVien"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            app:chipSpacingHorizontal="8dp"
-            app:selectionRequired="true"
-            app:singleLine="true"
-            app:singleSelection="true" />
-    </HorizontalScrollView>
+            android:layout_weight="1"
+            android:text="Sắp tới"
+            android:textColor="@color/sl_toggle_chu"
+            app:backgroundTint="@color/sl_toggle_nen" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDaQua"
+            style="@style/NutVien"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Đã qua &amp; đã huỷ"
+            android:textColor="@color/sl_toggle_chu"
+            app:backgroundTint="@color/sl_toggle_nen" />
+    </com.google.android.material.button.MaterialButtonToggleGroup>
 
     <FrameLayout
         android:layout_width="match_parent"

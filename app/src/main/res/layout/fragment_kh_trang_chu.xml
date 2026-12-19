@@ -1,99 +1,147 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Khách hàng – Trang chủ: tìm sân trên mọi cơ sở đã duyệt, lọc theo danh mục và cơ sở -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Khách hàng – Trang chủ: header xanh + tìm kiếm, môn thể thao, dải cơ sở cuộn ngang, danh sách sân -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/nen"
-    android:orientation="vertical">
+    android:background="@color/nen">
 
-    <LinearLayout
-        android:id="@+id/vungTren"
+    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+        android:id="@+id/lamMoiSan"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingStart="16dp"
-        android:paddingTop="16dp"
-        android:paddingEnd="16dp">
+        android:layout_height="match_parent">
 
-        <TextView
-            android:id="@+id/tvLoiChao"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:textColor="@color/chu_phu" />
-
-        <TextView style="@style/ChuTieuDeLon" android:layout_marginStart="4dp" android:text="Hôm nay chơi gì?" />
-
-        <TextView
-            android:id="@+id/tvDemSan"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:layout_marginBottom="14dp"
-            android:textColor="@color/chu_phu" />
-
-        <include android:id="@+id/oTimKiem" layout="@layout/view_tim_kiem" />
-    </LinearLayout>
-
-    <HorizontalScrollView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:clipToPadding="false"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:scrollbars="none">
-
-        <com.google.android.material.chip.ChipGroup
-            android:id="@+id/nhomDanhMuc"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:paddingTop="6dp"
-            app:chipSpacingHorizontal="8dp"
-            app:selectionRequired="true"
-            app:singleLine="true"
-            app:singleSelection="true" />
-    </HorizontalScrollView>
-
-    <HorizontalScrollView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:clipToPadding="false"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:scrollbars="none">
-
-        <com.google.android.material.chip.ChipGroup
-            android:id="@+id/nhomCoSo"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            app:chipSpacingHorizontal="8dp"
-            app:selectionRequired="true"
-            app:singleLine="true"
-            app:singleSelection="true" />
-    </HorizontalScrollView>
-
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
-
-        <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-            android:id="@+id/lamMoiSan"
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/cuon"
             android:layout_width="match_parent"
             android:layout_height="match_parent">
 
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/rvSan"
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:clipToPadding="false"
-                android:paddingStart="16dp"
-                android:paddingTop="8dp"
-                android:paddingEnd="16dp"
-                android:paddingBottom="24dp" />
-        </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="24dp">
 
-        <include android:id="@+id/khungTrong" layout="@layout/view_trong" />
-    </FrameLayout>
-</LinearLayout>
+                <!-- Header xanh -->
+                <LinearLayout
+                    android:id="@+id/vungTren"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_header"
+                    android:orientation="vertical"
+                    android:paddingStart="20dp"
+                    android:paddingTop="16dp"
+                    android:paddingEnd="20dp"
+                    android:paddingBottom="24dp">
+
+                    <TextView
+                        android:id="@+id/tvLoiChao"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:alpha="0.85"
+                        android:textColor="@color/white"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Hôm nay chơi gì?"
+                        android:textColor="@color/white"
+                        android:textSize="26sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvDemSan"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:layout_marginBottom="16dp"
+                        android:alpha="0.85"
+                        android:textColor="@color/white"
+                        android:textSize="13sp" />
+
+                    <include android:id="@+id/oTimKiem" layout="@layout/view_tim_kiem" />
+                </LinearLayout>
+
+                <!-- Môn thể thao -->
+                <TextView style="@style/ChuTieuDeMuc" android:layout_marginStart="20dp" android:layout_marginTop="20dp" android:text="Môn thể thao" />
+
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:clipToPadding="false"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:id="@+id/dsMon"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
+                </HorizontalScrollView>
+
+                <!-- Cơ sở (cuộn ngang) -->
+                <LinearLayout
+                    android:id="@+id/khungCoSo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView style="@style/ChuTieuDeMuc" android:layout_marginStart="20dp" android:layout_marginTop="22dp" android:text="Cơ sở trên Booking Sport" />
+
+                    <HorizontalScrollView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:clipToPadding="false"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="6dp"
+                        android:scrollbars="none">
+
+                        <LinearLayout
+                            android:id="@+id/dsCoSo"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal" />
+                    </HorizontalScrollView>
+                </LinearLayout>
+
+                <!-- Danh sách sân -->
+                <TextView
+                    android:id="@+id/tvTieuDeSan"
+                    style="@style/ChuTieuDeMuc"
+                    android:layout_marginStart="20dp"
+                    android:layout_marginTop="22dp"
+                    android:layout_marginBottom="10dp"
+                    android:text="Sân đang nhận đặt" />
+
+                <LinearLayout
+                    android:id="@+id/dsSan"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp" />
+
+                <include
+                    android:id="@+id/khungTrong"
+                    layout="@layout/view_trong"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp" />
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+    <!-- Nền sau thanh trạng thái: hiện dần khi cuộn qua header xanh -->
+    <View
+        android:id="@+id/nenThanhTrangThai"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:alpha="0"
+        android:background="@color/nen"
+        android:elevation="2dp" />
+</FrameLayout>
