@@ -45,14 +45,23 @@ public class CoSoAdapter extends RecyclerView.Adapter<CoSoAdapter.VH> {
         h.tvTen.setText(c.getTen());
         h.tvDiaChi.setText(c.getDiaChi().isEmpty() ? "Chưa có địa chỉ" : c.getDiaChi());
         String tt = c.getTrangThai();
-        boolean tamNgung = !Constants.CO_SO_BI_KHOA.equals(tt) && c.isTamNgung();
-        UiUtils.toNhan(h.tvTrangThai, tamNgung ? "Tạm ngừng" : Constants.tenTrangThaiCoSo(tt),
-                tamNgung ? R.color.chu_phu : UiUtils.mauTrangThaiCoSo(tt));
-        UiUtils.toIcon(h.ivIcon, tamNgung ? R.color.chu_phu : UiUtils.mauTrangThaiCoSo(tt));
-        boolean coLyDo = c.getLyDo() != null && !c.getLyDo().isEmpty()
-                && Constants.CO_SO_BI_KHOA.equals(tt);
+        String lyDo = null;
+        if (c.chuChuaDuyet()) {
+            // Tài khoản chủ sân chưa được Super Admin duyệt: mọi cơ sở "Chờ duyệt" / "Bị từ chối"
+            String ttChu = c.getTrangThaiChu();
+            UiUtils.toNhan(h.tvTrangThai, Constants.tenTrangThaiChu(ttChu), UiUtils.mauTrangThaiChu(ttChu));
+            UiUtils.toIcon(h.ivIcon, UiUtils.mauTrangThaiChu(ttChu));
+            if (Constants.CHU_TU_CHOI.equals(ttChu)) lyDo = c.getLyDoChu();
+        } else {
+            boolean tamNgung = !Constants.CO_SO_BI_KHOA.equals(tt) && c.isTamNgung();
+            UiUtils.toNhan(h.tvTrangThai, tamNgung ? "Tạm ngừng" : Constants.tenTrangThaiCoSo(tt),
+                    tamNgung ? R.color.chu_phu : UiUtils.mauTrangThaiCoSo(tt));
+            UiUtils.toIcon(h.ivIcon, tamNgung ? R.color.chu_phu : UiUtils.mauTrangThaiCoSo(tt));
+            if (Constants.CO_SO_BI_KHOA.equals(tt)) lyDo = c.getLyDo();
+        }
+        boolean coLyDo = lyDo != null && !lyDo.isEmpty();
         h.tvLyDo.setVisibility(coLyDo ? View.VISIBLE : View.GONE);
-        if (coLyDo) h.tvLyDo.setText("Lý do: " + c.getLyDo());
+        if (coLyDo) h.tvLyDo.setText("Lý do: " + lyDo);
         h.swTamNgung.setOnCheckedChangeListener(null);
         h.swTamNgung.setVisibility(View.GONE);
         h.btnPhu.setVisibility(View.GONE);

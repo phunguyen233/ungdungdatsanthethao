@@ -1001,7 +1001,9 @@ function taoApp() {
   const COT_CO_SO = `c.id, c.ten, c.dia_chi as "diaChi", c.sdt, c.mo_ta as "moTa", c.trang_thai as "trangThai",
     c.tam_ngung as "tamNgung", c.ly_do as "lyDo", c.vi_do as "viDo", c.kinh_do as "kinhDo",
     c.phan_tram_coc as "phanTramCoc", ${NGAY_TAO('c')},
-    (select count(*)::int from san s where s.co_so_id = c.id and s.trang_thai <> '${SAN_NGUNG}') as "soSan"`;
+    (select count(*)::int from san s where s.co_so_id = c.id and s.trang_thai <> '${SAN_NGUNG}') as "soSan",
+    (select t.trang_thai_chu from tai_khoan t where t.id = c.chu_id) as "trangThaiChu",
+    (select t.ly_do_chu from tai_khoan t where t.id = c.chu_id) as "lyDoChu"`;
 
   function docCoSo(body) {
     const c = { ten: chuoi(body.ten), diaChi: chuoi(body.diaChi), sdt: chuoi(body.sdt), moTa: chuoi(body.moTa) };

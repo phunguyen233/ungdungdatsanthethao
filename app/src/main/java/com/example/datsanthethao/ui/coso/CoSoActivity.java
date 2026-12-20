@@ -75,9 +75,16 @@ public class CoSoActivity extends BaseActivity {
     private void ganNut(CoSoAdapter.VH h, CoSo c) {
         h.tvPhu.setText(c.getSoSan() + " sân" + (c.getSdt().isEmpty() ? "" : " · " + c.getSdt())
                 + " · cọc " + c.getPhanTramCoc() + "%"
-                + (c.coViTri() ? " · đã ghim vị trí" : "\nChưa ghim vị trí: khách tìm \"gần nhất\" sẽ không thấy khoảng cách"));
+                + (c.coViTri() ? " · đã ghim vị trí" : "\nChưa ghim vị trí: khách tìm \"gần nhất\" sẽ không thấy khoảng cách")
+                + (Constants.CHU_TU_CHOI.equals(c.getTrangThaiChu())
+                        ? "\nTài khoản chủ sân bị từ chối: khách không thấy cơ sở này. Sửa thông tin rồi liên hệ quản trị viên."
+                        : c.chuChuaDuyet() ? "\nĐang chờ quản trị viên duyệt tài khoản: duyệt xong khách mới thấy cơ sở này." : ""));
         h.itemView.setOnClickListener(v -> moHopThoai(c));
-        if (Constants.CO_SO_BI_KHOA.equals(c.getTrangThai())) return;
+        h.btnChinh.setVisibility(View.VISIBLE);
+        h.btnChinh.setText("Sửa");
+        h.btnChinh.setOnClickListener(v -> moHopThoai(c));
+        // Chưa duyệt / bị khoá: không bật tắt "tạm ngừng" (khách vốn chưa thấy)
+        if (c.chuChuaDuyet() || Constants.CO_SO_BI_KHOA.equals(c.getTrangThai())) return;
         h.swTamNgung.setVisibility(View.VISIBLE);
         h.swTamNgung.setChecked(c.isTamNgung());
         h.swTamNgung.setOnCheckedChangeListener((b, chon) -> ChayNen.chay(this, () -> dao.tamNgung(c.getId(), chon),
@@ -88,9 +95,6 @@ public class CoSoActivity extends BaseActivity {
                     thongBao(loi);
                     tai();
                 }));
-        h.btnChinh.setVisibility(View.VISIBLE);
-        h.btnChinh.setText("Sửa");
-        h.btnChinh.setOnClickListener(v -> moHopThoai(c));
     }
 
     // ===== Thêm / sửa cơ sở (kèm vị trí trên bản đồ) =====

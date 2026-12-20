@@ -15,6 +15,8 @@ public class CoSo {
     private Double viDo, kinhDo; // vị trí đã ghim (null = chưa ghim)
     private Double khoangCach;   // khách xem: km tới vị trí khách (null = không rõ)
     private int phanTramCoc = 30; // % cọc khi khách đặt qua app (0 = trả tại sân)
+    // Trạng thái duyệt tài khoản chủ sân (chỉ có ở "Cơ sở của tôi"): cho_duyet / da_duyet / tu_choi
+    private String trangThaiChu, lyDoChu;
     private String ngayTao;
     // Super Admin xem: thông tin chủ sân
     private long chuId;
@@ -43,6 +45,12 @@ public class CoSo {
     }
     public Double getKhoangCach() { return khoangCach; }
     public int getPhanTramCoc() { return phanTramCoc; }
+    public String getTrangThaiChu() { return trangThaiChu; }
+    public String getLyDoChu() { return lyDoChu; }
+    /** Chủ sân chưa được duyệt (chờ duyệt / bị từ chối): khách chưa thấy cơ sở này. */
+    public boolean chuChuaDuyet() {
+        return trangThaiChu != null && !com.example.datsanthethao.common.Constants.CHU_DA_DUYET.equals(trangThaiChu);
+    }
     public void setPhanTramCoc(int p) { phanTramCoc = p; }
     public String getNgayTao() { return ngayTao; }
     public long getChuId() { return chuId; }
@@ -71,6 +79,8 @@ public class CoSo {
         c.kinhDo = so(o, "kinhDo");
         c.khoangCach = so(o, "khoangCach");
         c.phanTramCoc = o.has("phanTramCoc") ? o.optInt("phanTramCoc", 30) : 30;
+        c.trangThaiChu = o.isNull("trangThaiChu") ? null : o.optString("trangThaiChu", null);
+        c.lyDoChu = o.isNull("lyDoChu") ? null : o.optString("lyDoChu", null);
         c.ngayTao = chuoi(o, "ngayTao", null);
         c.chuId = o.optLong("chuId");
         c.tenChu = chuoi(o, "tenChu", null);
