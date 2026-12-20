@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Thanh toán chuyển khoản (SePay / VietQR): QR có sẵn số tiền + mã, đếm ngược giữ sân, tự báo khi tiền về -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:paddingBottom="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp">
+
+            <!-- Trạng thái: chờ tiền về / đã nhận / hết hạn -->
+            <LinearLayout
+                android:id="@+id/khungTrangThai"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_bo_goc_12"
+                android:backgroundTint="@color/xanh_nhat"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="12dp">
+
+                <ProgressBar
+                    android:id="@+id/pbCho"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:indeterminateTint="@color/xanh_chinh" />
+
+                <ImageView
+                    android:id="@+id/ivTrangThai"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_check_circle"
+                    android:visibility="gone"
+                    app:tint="@color/xanh_chinh" />
+
+                <TextView
+                    android:id="@+id/tvTrangThai"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:text="Đang chờ tiền về…"
+                    android:textColor="@color/xanh_dam"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvDemNguoc"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_bo_goc_12"
+                    android:backgroundTint="@color/white"
+                    android:paddingStart="10dp"
+                    android:paddingTop="4dp"
+                    android:paddingEnd="10dp"
+                    android:paddingBottom="4dp"
+                    android:textColor="@color/cam"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Số tiền + QR -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_the"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <TextView
+                    android:id="@+id/tvLoai"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/chu_phu"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/tvSoTien"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textColor="@color/xanh_chinh"
+                    android:textSize="30sp"
+                    android:textStyle="bold" />
+
+                <FrameLayout
+                    android:layout_width="260dp"
+                    android:layout_height="260dp"
+                    android:layout_marginTop="12dp">
+
+                    <ProgressBar
+                        android:id="@+id/pbQr"
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:layout_gravity="center"
+                        android:indeterminateTint="@color/xanh_chinh" />
+
+                    <ImageView
+                        android:id="@+id/ivQr"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="Mã QR chuyển khoản"
+                        android:scaleType="fitCenter" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center"
+                    android:text="Mở app ngân hàng → Quét QR. Số tiền và nội dung đã điền sẵn."
+                    android:textColor="@color/chu_phu"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <!-- Chuyển khoản tay: các dòng có nút sao chép -->
+            <TextView
+                android:id="@+id/tvTieuDeThuCong"
+                style="@style/ChuTieuDeMuc"
+                android:layout_marginTop="18dp"
+                android:text="Hoặc chuyển khoản thủ công" />
+
+            <LinearLayout
+                android:id="@+id/dsThongTin"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_the"
+                android:orientation="vertical"
+                android:paddingStart="14dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="4dp"
+                android:paddingBottom="4dp" />
+
+            <TextView
+                android:id="@+id/tvLuuY"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_bo_goc_12"
+                android:backgroundTint="@color/do_nhat"
+                android:padding="12dp"
+                android:textColor="@color/chu_chinh"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </ScrollView>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnXong"
+        style="@style/NutChinh"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="20dp"
+        android:layout_marginEnd="20dp"
+        android:layout_marginBottom="16dp"
+        android:text="Xem đơn của tôi" />
+</LinearLayout>

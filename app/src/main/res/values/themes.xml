@@ -1,9 +1,118 @@
-<resources>
-    <style name="Theme.DatSanTheThao" parent="Theme.Material3.Light.NoActionBar">
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Base.Theme.DatSanTheThao" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/xanh_chinh</item>
         <item name="colorOnPrimary">@color/white</item>
-        <item name="colorPrimaryContainer">#FFC8E6C9</item>
+        <item name="colorPrimaryContainer">@color/xanh_nhat</item>
+        <item name="colorOnPrimaryContainer">@color/xanh_dam</item>
         <item name="colorSecondary">@color/xanh_dam</item>
+        <item name="colorSecondaryContainer">@color/xanh_nhat</item>
+        <item name="colorOnSecondaryContainer">@color/xanh_dam</item>
+        <item name="colorSurface">@color/be_mat</item>
+        <item name="colorSurfaceContainer">@color/be_mat</item>
+        <item name="colorSurfaceContainerLow">@color/be_mat</item>
+        <item name="colorSurfaceContainerHigh">@color/be_mat</item>
+        <item name="colorSurfaceContainerHighest">@color/xam_nhat</item>
+        <item name="colorSurfaceBright">@color/be_mat</item>
+        <item name="colorOnSurface">@color/chu_chinh</item>
+        <item name="colorOnSurfaceVariant">@color/chu_phu</item>
+        <item name="colorOutline">@color/vien</item>
+        <item name="colorOutlineVariant">@color/vien</item>
+        <item name="colorError">@color/mau_do</item>
         <item name="android:windowBackground">@color/nen</item>
+        <!-- Tắt lớp phủ màu theo độ nổi (M3 tô ám xanh lên thanh điều hướng, dialog…) -->
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="materialButtonStyle">@style/NutChinh</item>
+        <item name="materialButtonOutlinedStyle">@style/NutVien</item>
+        <item name="textInputStyle">@style/OTextInput</item>
+        <item name="chipStyle">@style/ChipLoc</item>
+
+        <!-- Màn khởi động (Android 12+): nền xanh như icon app -->
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/gradient_cuoi</item>
+
+        <!-- Font Be Vietnam Pro cho toàn app (cả các thành phần Material: nút, chip, ô nhập, dialog…) -->
+        <item name="android:fontFamily">@font/be_vietnam_pro</item>
+        <item name="fontFamily">@font/be_vietnam_pro</item>
+        <item name="textAppearanceDisplayLarge">@style/TextAppearance.DatSan.DisplayLarge</item>
+        <item name="textAppearanceDisplayMedium">@style/TextAppearance.DatSan.DisplayMedium</item>
+        <item name="textAppearanceDisplaySmall">@style/TextAppearance.DatSan.DisplaySmall</item>
+        <item name="textAppearanceHeadlineLarge">@style/TextAppearance.DatSan.HeadlineLarge</item>
+        <item name="textAppearanceHeadlineMedium">@style/TextAppearance.DatSan.HeadlineMedium</item>
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.DatSan.HeadlineSmall</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.DatSan.TitleLarge</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.DatSan.TitleMedium</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.DatSan.TitleSmall</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.DatSan.BodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.DatSan.BodyMedium</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.DatSan.BodySmall</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.DatSan.LabelLarge</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.DatSan.LabelMedium</item>
+        <item name="textAppearanceLabelSmall">@style/TextAppearance.DatSan.LabelSmall</item>
+    </style>
+
+
+    <style name="Theme.DatSanTheThao" parent="Base.Theme.DatSanTheThao" />
+
+    <!-- Kiểu chữ Material 3 dùng font Be Vietnam Pro -->
+    <style name="TextAppearance.DatSan.DisplayLarge" parent="TextAppearance.Material3.DisplayLarge">
+        <item name="fontFamily">@font/be_vietnam_pro</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro</item>
+    </style>
+    <style name="TextAppearance.DatSan.DisplayMedium" parent="TextAppearance.Material3.DisplayMedium">
+        <item name="fontFamily">@font/be_vietnam_pro</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro</item>
+    </style>
+    <style name="TextAppearance.DatSan.DisplaySmall" parent="TextAppearance.Material3.DisplaySmall">
+        <item name="fontFamily">@font/be_vietnam_pro</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro</item>
+    </style>
+    <style name="TextAppearance.DatSan.HeadlineLarge" parent="TextAppearance.Material3.HeadlineLarge">
+        <item name="fontFamily">@font/be_vietnam_pro</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro</item>
+    </style>
+    <style name="TextAppearance.DatSan.HeadlineMedium" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="fontFamily">@font/be_vietnam_pro</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro</item>
+    </style>
+    <style name="TextAppearance.DatSan.HeadlineSmall" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="fontFamily">@font/be_vietnam_pro</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro</item>
+    </style>
+    <style name="TextAppearance.DatSan.TitleLarge" parent="TextAppearance.Material3.TitleLarge">
+        <item name="fontFamily">@font/be_vietnam_pro</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro</item>
+    </style>
+    <style name="TextAppearance.DatSan.TitleMedium" parent="TextAppearance.Material3.TitleMedium">
+        <item name="fontFamily">@font/be_vietnam_pro</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro</item>
+    </style>
+    <style name="TextAppearance.DatSan.TitleSmall" parent="TextAppearance.Material3.TitleSmall">
+        <item name="fontFamily">@font/be_vietnam_pro</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro</item>
+    </style>
+    <style name="TextAppearance.DatSan.BodyLarge" parent="TextAppearance.Material3.BodyLarge">
+        <item name="fontFamily">@font/be_vietnam_pro</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro</item>
+    </style>
+    <style name="TextAppearance.DatSan.BodyMedium" parent="TextAppearance.Material3.BodyMedium">
+        <item name="fontFamily">@font/be_vietnam_pro</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro</item>
+    </style>
+    <style name="TextAppearance.DatSan.BodySmall" parent="TextAppearance.Material3.BodySmall">
+        <item name="fontFamily">@font/be_vietnam_pro</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro</item>
+    </style>
+    <style name="TextAppearance.DatSan.LabelLarge" parent="TextAppearance.Material3.LabelLarge">
+        <item name="fontFamily">@font/be_vietnam_pro</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro</item>
+    </style>
+    <style name="TextAppearance.DatSan.LabelMedium" parent="TextAppearance.Material3.LabelMedium">
+        <item name="fontFamily">@font/be_vietnam_pro</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro</item>
+    </style>
+    <style name="TextAppearance.DatSan.LabelSmall" parent="TextAppearance.Material3.LabelSmall">
+        <item name="fontFamily">@font/be_vietnam_pro</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro</item>
     </style>
 </resources>

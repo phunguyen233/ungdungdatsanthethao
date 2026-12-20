@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GIAO DIỆN TỐI: cùng tên màu với values/colors.xml, Android tự chọn theo cài đặt máy.
+     Nền tối gần đen-xanh than, bề mặt sáng hơn nền một bậc (giống cách các app lớn làm dark mode). -->
+<resources>
+    <color name="black">#FFF2F4F7</color>
+
+    <color name="xanh_chinh">#FF22C55E</color>
+    <color name="xanh_dam">#FF4ADE80</color>
+    <color name="xanh_nhat">#FF12301F</color>
+
+    <color name="gradient_dau">#FF16A34A</color>
+    <color name="gradient_cuoi">#FF0B4A26</color>
+    <color name="gradient_cuoi_dam">#FF06331A</color>
+    <color name="khung_xuong">#FF232A33</color>
+
+    <color name="nen">#FF0B0F14</color>
+    <color name="be_mat">#FF151A21</color>
+    <color name="chu_chinh">#FFF2F4F7</color>
+    <color name="chu_phu">#FFA3ADBD</color>
+    <color name="chu_mo">#FF6B7585</color>
+    <color name="vien">#FF262D36</color>
+    <color name="xam_nhat">#FF1D232B</color>
+
+    <!-- Nền ô giờ đã có người đặt -->
+    <color name="do_nhat">#FF3A1A1C</color>
+    <color name="mau_do">#FFF2555A</color>
+    <color name="cam">#FFFBBF24</color>
+    <color name="xanh_duong">#FF53A6FF</color>
+    <color name="tim">#FF9B85FF</color>
+    <color name="hong">#FFF472C8</color>
+    <color name="xanh_ngoc">#FF2DD4BF</color>
+</resources>

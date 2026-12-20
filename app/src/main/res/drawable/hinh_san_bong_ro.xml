@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minh hoạ sân bóng rổ nhìn từ trên xuống, đúng tỉ lệ sân thật – nền ảnh trang Chi tiết sân -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="168dp"
+    android:viewportWidth="320"
+    android:viewportHeight="168">
+    <path
+        android:pathData="M33,16 H287 V152 H33 Z"
+        android:strokeWidth="2.5"
+        android:strokeColor="#FFFFFFFF"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M160,16 V152"
+        android:strokeWidth="2"
+        android:strokeColor="#FFFFFFFF"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M144,84 A16,16 0 1,1 176,84 A16,16 0 1,1 144,84 Z"
+        android:strokeWidth="2"
+        android:strokeColor="#FFFFFFFF"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M33,62 H85.6 V106 H33"
+        android:strokeWidth="2"
+        android:strokeColor="#FFFFFFFF"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M287,62 H234.4 V106 H287"
+        android:strokeWidth="2"
+        android:strokeColor="#FFFFFFFF"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M85.6,68 A16,16 0 0,1 85.6,100"
+        android:strokeWidth="2"
+        android:strokeColor="#FFFFFFFF"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M234.4,68 A16,16 0 0,0 234.4,100"
+        android:strokeWidth="2"
+        android:strokeColor="#FFFFFFFF"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M33,24 H61 A61,61 0 0,1 61,144 H33"
+        android:strokeWidth="2"
+        android:strokeColor="#FFFFFFFF"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M287,24 H259 A61,61 0 0,0 259,144 H287"
+        android:strokeWidth="2"
+        android:strokeColor="#FFFFFFFF"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M43,84 A4,4 0 1,1 51,84 A4,4 0 1,1 43,84 Z M269,84 A4,4 0 1,1 277,84 A4,4 0 1,1 269,84 Z"
+        android:strokeWidth="2"
+        android:strokeColor="#FFFFFFFF"
+        android:fillColor="#00000000" />
+</vector>

@@ -1,12 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- FILE CHUNG – bảng màu toàn app (giữ nguyên tên cũ để code cũ không lỗi) -->
 <resources>
-    <color name="black">#FF000000</color>
+    <color name="black">#FF101828</color>
     <color name="white">#FFFFFFFF</color>
-    <color name="xanh_chinh">#FF2E7D32</color>
-    <color name="xanh_dam">#FF1B5E20</color>
-    <color name="nen">#FFF4F6F4</color>
-    <color name="chu_phu">#FF5F6B60</color>
-    <color name="mau_do">#FFC62828</color>
-    <color name="cam">#FFEF6C00</color>
-    <color name="xanh_duong">#FF1565C0</color>
+
+    <!-- Màu thương hiệu -->
+    <color name="xanh_chinh">#FF16A34A</color>
+    <color name="xanh_dam">#FF0E7A3A</color>
+    <color name="xanh_nhat">#FFE8F7EE</color>
+
+    <!-- Dải màu header xanh (Dashboard, Tài khoản, Đăng nhập) -->
+    <color name="gradient_dau">#FF22C55E</color>
+    <color name="gradient_cuoi">#FF0E7A3A</color>
+    <color name="gradient_cuoi_dam">#FF065F2C</color>
+
+    <!-- Lớp khung xương khi đang tải -->
+    <color name="khung_xuong">#FFE9EDF2</color>
+
+    <!-- Nền, chữ, viền -->
+    <color name="nen">#FFF4F6F8</color>
+    <color name="be_mat">#FFFFFFFF</color>
+    <color name="chu_chinh">#FF101828</color>
+    <color name="chu_phu">#FF667085</color>
+    <color name="chu_mo">#FF98A2B3</color>
+    <color name="vien">#FFEAECF0</color>
+    <color name="xam_nhat">#FFF2F4F7</color>
+
+    <!-- Màu trạng thái -->
+    <!-- Nền ô giờ đã có người đặt -->
+    <color name="do_nhat">#FFFDECEC</color>
+    <color name="mau_do">#FFE5484D</color>
+    <color name="cam">#FFF59E0B</color>
+    <color name="xanh_duong">#FF2E90FA</color>
+    <color name="tim">#FF7A5AF8</color>
+    <color name="hong">#FFEE46BC</color>
+    <color name="xanh_ngoc">#FF0EA5A4</color>
 </resources>

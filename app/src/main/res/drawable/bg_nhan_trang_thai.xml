@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Nền nhãn trạng thái; đổi màu trong code bằng setBackgroundTintList -->
+<!-- Nền nhãn trạng thái; đổi màu trong code bằng setBackgroundTintList (UiUtils.toNhan) -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="@color/xanh_chinh" />
+    <solid android:color="@color/xanh_nhat" />
     <corners android:radius="20dp" />
 </shape>

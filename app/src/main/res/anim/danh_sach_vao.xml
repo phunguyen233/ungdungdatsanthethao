@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Các thẻ trong danh sách hiện lần lượt, cách nhau một chút -->
+<layoutAnimation xmlns:android="http://schemas.android.com/apk/res/android"
+    android:animation="@anim/the_vao"
+    android:animationOrder="normal"
+    android:delay="12%" />

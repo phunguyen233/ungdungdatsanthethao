@@ -1,35 +1,33 @@
 package com.example.datsanthethao.data;
 
-import android.content.ContentValues;
 import android.content.Context;
-import android.database.Cursor;
 
 import com.example.datsanthethao.common.Constants;
+import com.example.datsanthethao.data.ApiClient.ApiException;
 import com.example.datsanthethao.model.DonDat;
 import com.example.datsanthethao.model.ThongKe;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import static com.example.datsanthethao.data.DatabaseHelper.*;
-
 /**
- * NGƯỜI 3 – Đọc, cập nhật trạng thái, huỷ và thống kê đơn đặt.
+ * NGƯỜI 3 – Đọc, cập nhật trạng thái, huỷ và thống kê đơn đặt (gọi API).
+ * DỮ LIỆU RIÊNG: máy chủ chỉ trả đơn của các sân thuộc tài khoản đang đăng nhập.
+ * Có gọi mạng => chỉ gọi trong ChayNen.chay(...).
  */
 public class DonDatDAO {
 
-    /** Lấy đơn kèm tên + loại sân (JOIN). */
-    private static final String SQL_CHON =
-            "SELECT d.*, s." + SAN_TEN + " AS ten_san_join, s." + SAN_LOAI + " AS loai_san_join"
-                    + " FROM " + TB_DON + " d JOIN " + TB_SAN + " s ON s." + SAN_ID + " = d." + DON_SAN_ID;
-
-    private final DatabaseHelper dbHelper;
+    private final ApiClient api;
 
     public DonDatDAO(Context context) {
-        dbHelper = DatabaseHelper.getInstance(context);
+        api = new ApiClient(context);
     }
 
-    public List<DonDat> layTatCa() {
+    public List<DonDat> layTatCa() throws ApiException {
         return timKiem(null, null, null);
     }
 
@@ -40,43 +38,39 @@ public class DonDatDAO {
      * @param ngay      yyyy-MM-dd
      * Sắp xếp: ngày đặt mới nhất trước, cùng ngày thì theo giờ.
      */
-    public List<DonDat> timKiem(String tuKhoa, String trangThai, String ngay) {
-        StringBuilder where = new StringBuilder(" WHERE 1=1");
-        List<String> args = new ArrayList<>();
-        if (tuKhoa != null && !tuKhoa.trim().isEmpty()) {
-            String k = "%" + tuKhoa.trim() + "%";
-            where.append(" AND (d.").append(DON_TEN_KHACH).append(" LIKE ? OR d.").append(DON_SDT)
-                    .append(" LIKE ? OR s.").append(SAN_TEN).append(" LIKE ?)");
-            args.add(k);
-            args.add(k);
-            args.add(k);
+    public List<DonDat> timKiem(String tuKhoa, String trangThai, String ngay) throws ApiException {
+        StringBuilder q = new StringBuilder("/don?");
+        if (tuKhoa != null && !tuKhoa.trim().isEmpty()) q.append("tuKhoa=").append(ApiClient.ma(tuKhoa.trim())).append('&');
+        if (trangThai != null && !trangThai.isEmpty()) q.append("trangThai=").append(ApiClient.ma(trangThai)).append('&');
+        if (ngay != null && !ngay.isEmpty()) q.append("ngay=").append(ApiClient.ma(ngay));
+        JSONArray mang = api.getMang(q.toString());
+        List<DonDat> ds = new ArrayList<>();
+        for (int i = 0; i < mang.length(); i++) {
+            ds.add(DonDat.tuJson(mang.optJSONObject(i)));
         }
-        if (trangThai != null && !trangThai.isEmpty()) {
-            where.append(" AND d.").append(DON_TRANG_THAI).append(" = ?");
-            args.add(trangThai);
-        }
-        if (ngay != null && !ngay.isEmpty()) {
-            where.append(" AND d.").append(DON_NGAY).append(" = ?");
-            args.add(ngay);
-        }
-        String sql = SQL_CHON + where + " ORDER BY d." + DON_NGAY + " DESC, d." + DON_GIO_BD + " ASC";
-        return truyVan(sql, args.toArray(new String[0]));
+        return ds;
     }
 
-    public DonDat layTheoId(long id) {
-        List<DonDat> ds = truyVan(SQL_CHON + " WHERE d." + DON_ID + " = ?", new String[]{String.valueOf(id)});
-        return ds.isEmpty() ? null : ds.get(0);
+    /** @return null nếu không có đơn này (hoặc không phải đơn của mình). */
+    public DonDat layTheoId(long id) throws ApiException {
+        try {
+            return DonDat.tuJson(api.get("/don/" + id));
+        } catch (ApiException e) {
+            if (e.status == 404) return null;
+            throw e;
+        }
     }
 
     /**
-     * Có được chuyển trạng thái từ "cu" sang "moi" không?
+     * Có được chuyển trạng thái từ "cu" sang "moi" không? (máy chủ cũng kiểm tra y hệt)
      * cho_xac_nhan -> da_xac_nhan | da_huy
      * da_xac_nhan  -> hoan_thanh  | da_huy
      * hoan_thanh, da_huy -> không đổi được nữa
      */
     public static boolean coTheChuyen(String cu, String moi) {
         if (Constants.DON_CHO_XAC_NHAN.equals(cu)) {
-            return Constants.DON_DA_XAC_NHAN.equals(moi) || Constants.DON_DA_HUY.equals(moi);
+            return Constants.DON_DA_XAC_NHAN.equals(moi) || Constants.DON_DA_HUY.equals(moi)
+                    || Constants.DON_TU_CHOI.equals(moi);
         }
         if (Constants.DON_DA_XAC_NHAN.equals(cu)) {
             return Constants.DON_HOAN_THANH.equals(moi) || Constants.DON_DA_HUY.equals(moi);
@@ -85,114 +79,119 @@ public class DonDatDAO {
     }
 
     /** @return false nếu không tìm thấy đơn hoặc chuyển trạng thái không hợp lệ. */
-    public boolean capNhatTrangThai(long donId, String trangThaiMoi) {
-        DonDat don = layTheoId(donId);
-        if (don == null || !coTheChuyen(don.getTrangThai(), trangThaiMoi)) {
-            return false;
-        }
-        ContentValues v = new ContentValues();
-        v.put(DON_TRANG_THAI, trangThaiMoi);
-        // điều kiện trạng thái cũ để tránh 2 thao tác cùng lúc ghi đè nhau
-        return dbHelper.getWritableDatabase().update(TB_DON, v,
-                DON_ID + " = ? AND " + DON_TRANG_THAI + " = ?",
-                new String[]{String.valueOf(donId), don.getTrangThai()}) > 0;
+    public boolean capNhatTrangThai(long donId, String trangThaiMoi) throws ApiException {
+        return capNhatTrangThai(donId, trangThaiMoi, null);
     }
 
-    public boolean huyDon(long donId) {
+    /** Đổi trạng thái kèm lý do (từ chối / huỷ đơn khách đặt qua app). */
+    public boolean capNhatTrangThai(long donId, String trangThaiMoi, String lyDo) throws ApiException {
+        try {
+            JSONObject body = new JSONObject().put("trangThai", trangThaiMoi);
+            if (lyDo != null && !lyDo.trim().isEmpty()) body.put("lyDo", lyDo.trim());
+            api.patch("/don/" + donId, body);
+            return true;
+        } catch (JSONException e) {
+            throw new ApiException(0, "du_lieu_khong_hop_le");
+        } catch (ApiException e) {
+            if (e.status == 404 || e.status == 409) return false;
+            throw e;
+        }
+    }
+
+    /** Ghi tổng số tiền đã thu của đơn (0..tổng tiền); có thể kèm đổi trạng thái (null = giữ nguyên). */
+    public DonDat ghiThanhToan(long donId, long daThu, String trangThaiMoi) throws ApiException {
+        try {
+            JSONObject b = new JSONObject().put("daThu", daThu);
+            if (trangThaiMoi != null) b.put("trangThai", trangThaiMoi);
+            return DonDat.tuJson(api.patch("/don/" + donId, b));
+        } catch (JSONException e) {
+            throw new ApiException(0, "du_lieu_khong_hop_le");
+        }
+    }
+
+    /** Các đơn của 1 khách (đúng SĐT). */
+    /** Chủ sân xác nhận đã nhận tiền của 1 lần chuyển khoản (khi SePay không tự khớp / chưa dùng SePay). */
+    public DonDat xacNhanDaNhan(long donId, long thanhToanId) throws ApiException {
+        try {
+            return DonDat.tuJson(api.patch("/don/" + donId + "/thanh-toan/" + thanhToanId, new JSONObject().put("daNhan", true)));
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Đánh dấu đã hoàn tiền cho khách. */
+    public DonDat danhDauDaHoan(long donId, boolean daHoan) throws ApiException {
+        try {
+            return DonDat.tuJson(api.patch("/don/" + donId + "/hoan", new JSONObject().put("daHoan", daHoan)));
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    public List<DonDat> layTheoSdt(String sdt) throws ApiException {
+        return docMang(api.getMang("/don?sdt=" + ApiClient.ma(sdt)));
+    }
+
+    /** Các buổi của 1 lịch cố định. */
+    public List<DonDat> layTheoLichCoDinh(long lichId) throws ApiException {
+        return docMang(api.getMang("/don?lichCoDinhId=" + lichId));
+    }
+
+    private static List<DonDat> docMang(JSONArray mang) {
+        List<DonDat> ds = new ArrayList<>();
+        for (int i = 0; i < mang.length(); i++) ds.add(DonDat.tuJson(mang.optJSONObject(i)));
+        return ds;
+    }
+
+    public boolean huyDon(long donId) throws ApiException {
         return capNhatTrangThai(donId, Constants.DON_DA_HUY);
     }
 
     // ===================== THỐNG KÊ =====================
 
     /** Thống kê số đơn theo trạng thái + doanh thu (đơn không huỷ) trong [tuNgay, denNgay]. */
-    public ThongKe thongKe(String tuNgay, String denNgay) {
+    public ThongKe thongKe(String tuNgay, String denNgay) throws ApiException {
+        JSONObject o = layThongKe(tuNgay, denNgay);
         ThongKe tk = new ThongKe();
-        try (Cursor c = dbHelper.getReadableDatabase().rawQuery(
-                "SELECT " + DON_TRANG_THAI + ", COUNT(*), SUM(" + DON_TONG_TIEN + ") FROM " + TB_DON
-                        + " WHERE " + DON_NGAY + " BETWEEN ? AND ? GROUP BY " + DON_TRANG_THAI,
-                new String[]{tuNgay, denNgay})) {
-            while (c.moveToNext()) {
-                String tt = c.getString(0);
-                int soDon = c.getInt(1);
-                long tien = c.getLong(2);
-                tk.tongDon += soDon;
-                if (Constants.DON_CHO_XAC_NHAN.equals(tt)) tk.soChoXacNhan = soDon;
-                else if (Constants.DON_DA_XAC_NHAN.equals(tt)) tk.soDaXacNhan = soDon;
-                else if (Constants.DON_HOAN_THANH.equals(tt)) tk.soHoanThanh = soDon;
-                else if (Constants.DON_DA_HUY.equals(tt)) tk.soDaHuy = soDon;
-                if (!Constants.DON_DA_HUY.equals(tt)) tk.doanhThu += tien;
-            }
-        }
+        tk.tongDon = o.optInt("tongDon");
+        tk.soChoXacNhan = o.optInt("soChoXacNhan");
+        tk.soDaXacNhan = o.optInt("soDaXacNhan");
+        tk.soHoanThanh = o.optInt("soHoanThanh");
+        tk.soDaHuy = o.optInt("soDaHuy");
+        tk.doanhThu = o.optLong("doanhThu");
+        tk.daThu = o.optLong("daThu");
+        tk.conPhaiThu = o.optLong("conPhaiThu");
         return tk;
     }
 
     /** Số đơn + doanh thu từng sân trong [tuNgay, denNgay], sân doanh thu cao nhất lên đầu. */
-    public List<ThongKe.TheoSan> thongKeTheoSan(String tuNgay, String denNgay) {
+    public List<ThongKe.TheoSan> thongKeTheoSan(String tuNgay, String denNgay) throws ApiException {
+        JSONArray mang = layThongKe(tuNgay, denNgay).optJSONArray("theoSan");
         List<ThongKe.TheoSan> ds = new ArrayList<>();
-        try (Cursor c = dbHelper.getReadableDatabase().rawQuery(
-                "SELECT s." + SAN_ID + ", s." + SAN_TEN + ", COUNT(d." + DON_ID + "), "
-                        + "IFNULL(SUM(d." + DON_TONG_TIEN + "), 0)"
-                        + " FROM " + TB_DON + " d JOIN " + TB_SAN + " s ON s." + SAN_ID + " = d." + DON_SAN_ID
-                        + " WHERE d." + DON_NGAY + " BETWEEN ? AND ? AND d." + DON_TRANG_THAI + " != ?"
-                        + " GROUP BY s." + SAN_ID + " ORDER BY 4 DESC",
-                new String[]{tuNgay, denNgay, Constants.DON_DA_HUY})) {
-            while (c.moveToNext()) {
-                ThongKe.TheoSan t = new ThongKe.TheoSan();
-                t.sanId = c.getLong(0);
-                t.tenSan = c.getString(1);
-                t.soDon = c.getInt(2);
-                t.doanhThu = c.getLong(3);
-                ds.add(t);
-            }
+        for (int i = 0; mang != null && i < mang.length(); i++) {
+            JSONObject o = mang.optJSONObject(i);
+            ThongKe.TheoSan t = new ThongKe.TheoSan();
+            t.sanId = o.optLong("sanId");
+            t.tenSan = o.optString("tenSan");
+            t.loaiSan = o.optString("loaiSan");
+            t.soDon = o.optInt("soDon");
+            t.doanhThu = o.optLong("doanhThu");
+            ds.add(t);
         }
         return ds;
     }
 
     /** Số đơn (chưa huỷ) của 1 ngày – dùng cho Trang chủ. */
-    public int demDonTrongNgay(String ngay) {
-        try (Cursor c = dbHelper.getReadableDatabase().rawQuery(
-                "SELECT COUNT(*) FROM " + TB_DON + " WHERE " + DON_NGAY + " = ? AND " + DON_TRANG_THAI + " != ?",
-                new String[]{ngay, Constants.DON_DA_HUY})) {
-            return c.moveToFirst() ? c.getInt(0) : 0;
-        }
+    public int demDonTrongNgay(String ngay) throws ApiException {
+        return api.get("/don/dem?ngay=" + ApiClient.ma(ngay)).optInt("soLuong");
     }
 
     /** Số đơn đang chờ xác nhận – dùng cho Trang chủ. */
-    public int demDonChoXacNhan() {
-        try (Cursor c = dbHelper.getReadableDatabase().rawQuery(
-                "SELECT COUNT(*) FROM " + TB_DON + " WHERE " + DON_TRANG_THAI + " = ?",
-                new String[]{Constants.DON_CHO_XAC_NHAN})) {
-            return c.moveToFirst() ? c.getInt(0) : 0;
-        }
+    public int demDonChoXacNhan() throws ApiException {
+        return api.get("/don/dem?trangThai=" + Constants.DON_CHO_XAC_NHAN).optInt("soLuong");
     }
 
-    // ===== nội bộ =====
-    private List<DonDat> truyVan(String sql, String[] args) {
-        List<DonDat> ds = new ArrayList<>();
-        try (Cursor c = dbHelper.getReadableDatabase().rawQuery(sql, args)) {
-            while (c.moveToNext()) {
-                ds.add(docDon(c));
-            }
-        }
-        return ds;
-    }
-
-    private static DonDat docDon(Cursor c) {
-        DonDat d = new DonDat();
-        d.setId(c.getLong(c.getColumnIndexOrThrow(DON_ID)));
-        d.setSanId(c.getLong(c.getColumnIndexOrThrow(DON_SAN_ID)));
-        d.setTenSan(c.getString(c.getColumnIndexOrThrow("ten_san_join")));
-        d.setLoaiSan(c.getString(c.getColumnIndexOrThrow("loai_san_join")));
-        d.setTenKhach(c.getString(c.getColumnIndexOrThrow(DON_TEN_KHACH)));
-        d.setSdtKhach(c.getString(c.getColumnIndexOrThrow(DON_SDT)));
-        d.setGhiChu(c.getString(c.getColumnIndexOrThrow(DON_GHI_CHU)));
-        d.setNgayDat(c.getString(c.getColumnIndexOrThrow(DON_NGAY)));
-        d.setGioBatDau(c.getString(c.getColumnIndexOrThrow(DON_GIO_BD)));
-        d.setGioKetThuc(c.getString(c.getColumnIndexOrThrow(DON_GIO_KT)));
-        d.setDonGia(c.getLong(c.getColumnIndexOrThrow(DON_DON_GIA)));
-        d.setTongTien(c.getLong(c.getColumnIndexOrThrow(DON_TONG_TIEN)));
-        d.setTrangThai(c.getString(c.getColumnIndexOrThrow(DON_TRANG_THAI)));
-        d.setNgayTao(c.getString(c.getColumnIndexOrThrow(DON_NGAY_TAO)));
-        return d;
+    private JSONObject layThongKe(String tuNgay, String denNgay) throws ApiException {
+        return api.get("/thong-ke?tuNgay=" + ApiClient.ma(tuNgay) + "&denNgay=" + ApiClient.ma(denNgay));
     }
 }

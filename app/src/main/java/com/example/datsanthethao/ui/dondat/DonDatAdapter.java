@@ -5,16 +5,17 @@ import android.content.res.ColorStateList;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.ColorRes;
 import androidx.annotation.NonNull;
-import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.datsanthethao.R;
 import com.example.datsanthethao.common.Constants;
 import com.example.datsanthethao.common.FormatUtils;
+import com.example.datsanthethao.common.UiUtils;
 import com.example.datsanthethao.model.DonDat;
 
 import java.util.List;
@@ -32,6 +33,14 @@ public class DonDatAdapter extends RecyclerView.Adapter<DonDatAdapter.DonViewHol
     private final List<DonDat> dsDon;
     private final OnDonClickListener listener;
 
+    /** Khách xem đơn của mình: dòng phụ là cơ sở thay vì tên khách. */
+    private boolean cheDoKhach;
+
+    public DonDatAdapter cheDoKhach() {
+        cheDoKhach = true;
+        return this;
+    }
+
     public DonDatAdapter(Context context, List<DonDat> dsDon, OnDonClickListener listener) {
         this.context = context;
         this.dsDon = dsDon;
@@ -41,17 +50,12 @@ public class DonDatAdapter extends RecyclerView.Adapter<DonDatAdapter.DonViewHol
     /** Màu nhãn của từng trạng thái đơn – dùng chung cho Danh sách đơn và Chi tiết đơn. */
     @ColorRes
     public static int mauTrangThai(String trangThai) {
-        if (Constants.DON_CHO_XAC_NHAN.equals(trangThai)) return R.color.cam;
-        if (Constants.DON_DA_XAC_NHAN.equals(trangThai)) return R.color.xanh_duong;
-        if (Constants.DON_DA_HUY.equals(trangThai)) return R.color.mau_do;
-        return R.color.xanh_chinh; // hoàn thành
+        return UiUtils.mauTrangThaiDon(trangThai);
     }
 
     /** Ghi chữ + tô màu nhãn trạng thái. */
     public static void ganNhanTrangThai(TextView tv, String trangThai) {
-        tv.setText(Constants.tenTrangThaiDon(trangThai));
-        tv.setBackgroundTintList(ColorStateList.valueOf(
-                ContextCompat.getColor(tv.getContext(), mauTrangThai(trangThai))));
+        UiUtils.toNhan(tv, Constants.tenTrangThaiDon(trangThai), mauTrangThai(trangThai));
     }
 
     @NonNull
@@ -65,19 +69,41 @@ public class DonDatAdapter extends RecyclerView.Adapter<DonDatAdapter.DonViewHol
     public void onBindViewHolder(@NonNull DonViewHolder holder, int position) {
         DonDat don = dsDon.get(position);
 
-        holder.tvMaDon.setText("#" + don.getId());
+        holder.tvMaDon.setText("Mã đơn #" + don.getId() + " · " + don.getLoaiSan());
         holder.tvTenSan.setText(don.getTenSan());
-        holder.tvThoiGian.setText(FormatUtils.ngayDbSangVn(don.getNgayDat())
-                + " · " + don.getGioBatDau() + "–" + don.getGioKetThuc());
-        holder.tvKhachHang.setText(don.getTenKhach() + " · " + don.getSdtKhach());
+        holder.tvThoiGian.setText(nhanNgay(don.getNgayDat()) + " · "
+                + don.getGioBatDau() + " – " + don.getGioKetThuc());
+        if (cheDoKhach) {
+            holder.tvKhachHang.setText(don.getTenCoSo() == null ? "" : don.getTenCoSo());
+        } else {
+            holder.tvKhachHang.setText(don.getTenKhach() + " · " + don.getSdtKhach()
+                    + (don.datQuaApp() ? " · đặt qua app" : ""));
+        }
         holder.tvTongTien.setText(FormatUtils.tien(don.getTongTien()));
         ganNhanTrangThai(holder.tvTrangThai, don.getTrangThai());
+
+        int mau = UiUtils.mau(context, UiUtils.mauLoaiSan(don.getLoaiSan()));
+        holder.khungIcon.setBackgroundTintList(ColorStateList.valueOf(UiUtils.mauNhat(mau)));
+        holder.ivLoai.setImageResource(UiUtils.iconLoaiSan(don.getLoaiSan()));
+        holder.ivLoai.setImageTintList(ColorStateList.valueOf(mau));
+
+        // Đơn đã huỷ: làm mờ để dễ phân biệt
+        holder.itemView.setAlpha(Constants.DON_DA_HUY.equals(don.getTrangThai())
+                || Constants.DON_TU_CHOI.equals(don.getTrangThai()) ? 0.6f : 1f);
 
         holder.itemView.setOnClickListener(v -> {
             if (listener != null) {
                 listener.onDonClick(don);
             }
         });
+    }
+
+    /** "Hôm nay" / "Ngày mai" / "Hôm qua" / "Thứ hai, 14/12/2026" */
+    public static String nhanNgay(String ngayDb) {
+        if (ngayDb.equals(FormatUtils.homNay())) return "Hôm nay, " + FormatUtils.ngayDbSangVn(ngayDb);
+        if (ngayDb.equals(FormatUtils.ngayCachHomNay(1))) return "Ngày mai, " + FormatUtils.ngayDbSangVn(ngayDb);
+        if (ngayDb.equals(FormatUtils.ngayCachHomNay(-1))) return "Hôm qua, " + FormatUtils.ngayDbSangVn(ngayDb);
+        return UiUtils.thu(UiUtils.ngayDbSangLich(ngayDb)) + ", " + FormatUtils.ngayDbSangVn(ngayDb);
     }
 
     @Override
@@ -87,6 +113,8 @@ public class DonDatAdapter extends RecyclerView.Adapter<DonDatAdapter.DonViewHol
 
     static class DonViewHolder extends RecyclerView.ViewHolder {
         TextView tvMaDon, tvTrangThai, tvTenSan, tvThoiGian, tvKhachHang, tvTongTien;
+        View khungIcon;
+        ImageView ivLoai;
 
         DonViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -96,6 +124,8 @@ public class DonDatAdapter extends RecyclerView.Adapter<DonDatAdapter.DonViewHol
             tvThoiGian = itemView.findViewById(R.id.tvThoiGian);
             tvKhachHang = itemView.findViewById(R.id.tvKhachHang);
             tvTongTien = itemView.findViewById(R.id.tvTongTien);
+            khungIcon = itemView.findViewById(R.id.khungIcon);
+            ivLoai = itemView.findViewById(R.id.ivLoai);
         }
     }
 }

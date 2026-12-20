@@ -1,6 +1,8 @@
 # Ứng dụng Đặt Sân Thể Thao
 
-Android · Java · SQLite · minSdk 24 — đồ án nhóm 3 người.
+Android · Java · SQLite · Material 3 · minSdk 24 — đồ án nhóm 3 người.
+
+Đăng nhập thử: **0123456789** / **123456** (hoặc tự đăng ký tài khoản mới ngay trong app).
 
 | Tài liệu | Nội dung |
 |---|---|

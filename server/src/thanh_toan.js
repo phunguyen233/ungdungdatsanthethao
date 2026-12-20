@@ -1,0 +1,176 @@
+/**
+ * Thanh toán chuyển khoản qua SePay: đặt cọc, giữ chỗ 15 phút, trả phần còn lại, hoàn cọc.
+ *
+ * - Tiền vào thẳng tài khoản ngân hàng của từng chủ sân. Khách quét VietQR có sẵn số tiền + mã "BSP<id>".
+ * - SePay theo dõi tài khoản của chủ sân và gọi POST /sepay/webhook (header "Authorization: Apikey <khoá>").
+ *   Máy chủ tìm chủ sân theo khoá, tìm lần thanh toán theo mã trong nội dung chuyển khoản rồi ghi nhận tiền.
+ * - Chưa có SePay: chủ sân bấm "Đã nhận tiền" bằng tay (cùng hàm ghiNhanTien).
+ */
+const crypto = require('crypto');
+
+const GIU_CHO_PHUT = 15;
+const HOAN_TRUOC_GIO = 24; // huỷ trước giờ chơi từ 24 giờ trở lên: được hoàn cọc
+const MA_TIEN_TO = 'BSP';
+const MA_REGEX = /BSP\s?(\d{1,12})/i;
+
+/** Cọc = % tổng tiền, làm tròn lên nghìn đồng, không quá tổng tiền. */
+function tinhCoc(tongTien, phanTram) {
+  if (!phanTram || phanTram <= 0) return 0;
+  return Math.min(tongTien, Math.ceil((tongTien * phanTram) / 100 / 1000) * 1000);
+}
+
+const bamKhoa = (khoa) => crypto.createHash('sha256').update(String(khoa)).digest('hex');
+const taoKhoa = () => 'bs_' + crypto.randomBytes(24).toString('base64url');
+
+/** Danh sách lần thanh toán của đơn d (dùng trong select đơn). */
+const JSON_THANH_TOAN = `coalesce((select json_agg(json_build_object(
+    'id', t.id, 'ma', '${MA_TIEN_TO}' || t.id, 'loai', t.loai, 'soTien', t.so_tien, 'trangThai', t.trang_thai,
+    'cach', t.cach, 'soTienNhan', t.so_tien_nhan,
+    'conGiay', case when t.trang_thai = 'cho' and t.han_luc is not null
+      then greatest(0, extract(epoch from t.han_luc - now()))::int end,
+    'nhanLuc', to_char(t.nhan_luc at time zone 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI:SS'))
+    order by t.id) from thanh_toan t where t.don_id = d.id), '[]'::json)`;
+
+/** Cột tiền của đơn (thêm vào select đơn của khách và chủ sân). */
+const COT_TIEN_DON = `d.tien_coc as "tienCoc", d.tien_hoan as "tienHoan", d.da_hoan as "daHoan",
+  ${JSON_THANH_TOAN} as "thanhToan"`;
+
+/**
+ * Hết 15 phút giữ chỗ mà chưa cọc: lần thanh toán -> het_han, đơn đang chờ và chưa thu đồng nào -> huỷ (nhả sân).
+ * Gọi trước khi kiểm tra trùng lịch / trả lịch sân, và định kỳ mỗi phút.
+ */
+async function donDepHetHan(db) {
+  await db.query(
+    `with het as (
+       update thanh_toan set trang_thai = 'het_han'
+       where trang_thai = 'cho' and han_luc is not null and han_luc < now() returning id, don_id, loai)
+     update don_dat d set trang_thai = 'da_huy', ly_do = 'Quá ${GIU_CHO_PHUT} phút chưa thanh toán cọc'
+     where d.id in (select don_id from het where loai in ('coc', 'toan_bo'))
+       and d.trang_thai = 'cho_xac_nhan' and d.da_thu = 0
+       and not exists (select 1 from thanh_toan t where t.don_id = d.id and t.trang_thai = 'cho'
+                         and t.id not in (select id from het))`);
+}
+
+/** Tạo (hoặc dùng lại) lần thanh toán đang chờ cùng loại. giuCho: hết hạn sau 15 phút. */
+async function taoThanhToan(c, donId, loai, soTien, giuCho) {
+  const cu = await c.query(
+    `select id from thanh_toan where don_id = $1 and loai = $2 and trang_thai = 'cho' and so_tien = $3`,
+    [donId, loai, soTien]);
+  if (cu.rows.length) return cu.rows[0].id;
+  const { rows } = await c.query(
+    `insert into thanh_toan (don_id, loai, so_tien, han_luc)
+     values ($1, $2, $3, case when $4 then now() + make_interval(mins => ${GIU_CHO_PHUT}) end) returning id`,
+    [donId, loai, soTien, giuCho]);
+  return rows[0].id;
+}
+
+/**
+ * Ghi nhận soTien cho lần thanh toán ttId (đã khoá dòng đơn trong giao dịch c).
+ * - Cộng vào "đã thu" của đơn; phần thừa so với tổng tiền -> cần hoàn.
+ * - Đơn đã huỷ / bị từ chối mà tiền vẫn tới -> toàn bộ là tiền cần hoàn.
+ * - Đủ tiền cọc / trả toàn bộ cho đơn đang chờ -> đơn tự được xác nhận.
+ * @return 'da_ghi_nhan' | 'thieu_tien' | 'don_da_dong'
+ */
+async function ghiNhanTien(c, tt, don, soTien, cach) {
+  const dong = ['da_huy', 'tu_choi'].includes(don.trang_thai);
+  const tongNhan = (tt.so_tien_nhan || 0) + soTien; // cộng dồn các lần chuyển cho cùng mã
+  const du = tongNhan >= tt.so_tien;
+  let daThu = don.da_thu;
+  let tienHoan = don.tien_hoan;
+  if (dong) {
+    tienHoan += soTien;
+    daThu += soTien;
+  } else {
+    const vao = Math.min(soTien, don.tong_tien - don.da_thu);
+    daThu += vao;
+    tienHoan += soTien - vao;
+  }
+  let trangThai = don.trang_thai;
+  if (!dong && du && trangThai === 'cho_xac_nhan' && ['coc', 'toan_bo'].includes(tt.loai)) trangThai = 'da_xac_nhan';
+  await c.query(
+    `update don_dat set da_thu = $2, tien_hoan = $3, da_hoan = case when $3 > tien_hoan then false else da_hoan end,
+       trang_thai = $4 where id = $1`, [don.id, daThu, tienHoan, trangThai]);
+  if (du || dong) {
+    await c.query(
+      `update thanh_toan set trang_thai = 'da_nhan', nhan_luc = now(), cach = $2, so_tien_nhan = $3 where id = $1`,
+      [tt.id, cach, tongNhan]);
+    // Lần cọc / trả toàn bộ khác còn đang chờ của đơn này không cần nữa
+    await c.query(
+      `update thanh_toan set trang_thai = 'huy' where don_id = $1 and id <> $2 and trang_thai = 'cho'
+         and ($3 or loai in ('coc', 'toan_bo'))`, [don.id, tt.id, daThu >= don.tong_tien]);
+  } else {
+    await c.query('update thanh_toan set so_tien_nhan = coalesce(so_tien_nhan, 0) + $2 where id = $1', [tt.id, soTien]);
+  }
+  return dong ? 'don_da_dong' : du ? 'da_ghi_nhan' : 'thieu_tien';
+}
+
+/**
+ * Khi đơn bị huỷ / từ chối: huỷ các lần thanh toán đang chờ và tính tiền cần hoàn.
+ * hoanTatCa: chủ sân từ chối / huỷ, hoặc khách huỷ trước 24 giờ -> hoàn hết; không thì giữ lại phần cọc.
+ */
+async function khiDongDon(c, don, hoanTatCa) {
+  await c.query(`update thanh_toan set trang_thai = 'huy' where don_id = $1 and trang_thai = 'cho'`, [don.id]);
+  const hoan = hoanTatCa ? don.da_thu : Math.max(0, don.da_thu - don.tien_coc);
+  await c.query('update don_dat set tien_hoan = $2, da_hoan = false where id = $1', [don.id, hoan]);
+  return hoan;
+}
+
+/** Còn ít nhất 24 giờ tới giờ chơi (giờ Việt Nam). */
+function conDuHanHoan(ngayDat, gioBatDau) {
+  const batDau = new Date(`${ngayDat}T${gioBatDau}:00+07:00`).getTime();
+  return batDau - Date.now() >= HOAN_TRUOC_GIO * 3600e3;
+}
+
+/** POST /sepay/webhook – không cần đăng nhập, xác thực bằng khoá API của chủ sân. */
+function ganWebhook(app, { pool, giaoDich, bat }) {
+  app.post('/sepay/webhook', bat(async (req, res) => {
+    const auth = String(req.get('authorization') || '');
+    const m = /^apikey\s+(.+)$/i.exec(auth.trim());
+    if (!m) return res.status(401).json({ success: false, loi: 'thieu_khoa' });
+    const chu = (await pool.query(
+      `select id, so_tai_khoan from tai_khoan where sepay_khoa = $1 and vai_tro in ('quan_ly', 'nhan_vien')`,
+      [bamKhoa(m[1].trim())])).rows[0];
+    if (!chu) return res.status(401).json({ success: false, loi: 'sai_khoa' });
+
+    const b = req.body || {};
+    const sepayId = Number(b.id);
+    const soTien = Math.round(Number(b.transferAmount));
+    if (!Number.isSafeInteger(sepayId) || !Number.isFinite(soTien)) {
+      return res.status(400).json({ success: false, loi: 'du_lieu_khong_hop_le' });
+    }
+    // Tiền ra hoặc số tiền không dương: báo nhận để SePay không gửi lại
+    if (b.transferType !== 'in' || soTien <= 0) return res.json({ success: true, boQua: true });
+
+    const noiDung = `${b.code || ''} ${b.content || ''} ${b.description || ''}`;
+    const ma = MA_REGEX.exec(noiDung);
+    const ketQua = await giaoDich(async (c) => {
+      const moi = await c.query(
+        `insert into giao_dich_sepay (sepay_id, chu_id, so_tien, noi_dung, ket_qua) values ($1, $2, $3, $4, 'dang_xu_ly')
+         on conflict (sepay_id) do nothing returning sepay_id`,
+        [sepayId, chu.id, soTien, String(b.content || '').slice(0, 500)]);
+      if (!moi.rows.length) return 'trung_lap';
+      const ghi = (kq, ttId = null) => c.query(
+        'update giao_dich_sepay set ket_qua = $2, thanh_toan_id = $3 where sepay_id = $1', [sepayId, kq, ttId])
+        .then(() => kq);
+      if (!ma) return ghi('khong_khop_ma');
+      // Lần thanh toán phải thuộc đơn ở sân của chính chủ sân này
+      const tt = (await c.query(
+        `select t.* from thanh_toan t join don_dat d on d.id = t.don_id join san s on s.id = d.san_id
+         where t.id = $1 and s.tai_khoan_id = $2 for update of t`, [Number(ma[1]), chu.id])).rows[0];
+      if (!tt) return ghi('khong_khop_ma');
+      // Tiền phải vào đúng tài khoản chủ sân đã khai (số tài khoản chính hoặc tài khoản ảo VA)
+      const gon = (x) => String(x || '').replace(/\s/g, '');
+      if (chu.so_tai_khoan && ![b.accountNumber, b.subAccount].some((x) => gon(x) && gon(x) === gon(chu.so_tai_khoan))) {
+        return ghi('sai_tai_khoan', tt.id);
+      }
+      const don = (await c.query('select * from don_dat where id = $1 for update', [tt.don_id])).rows[0];
+      return ghi(await ghiNhanTien(c, tt, don, soTien, 'sepay'), tt.id);
+    });
+    res.json({ success: true, ketQua });
+  }));
+}
+
+module.exports = {
+  GIU_CHO_PHUT, MA_TIEN_TO, COT_TIEN_DON, tinhCoc, bamKhoa, taoKhoa,
+  donDepHetHan, taoThanhToan, ghiNhanTien, khiDongDon, conDuHanHoan, ganWebhook,
+};

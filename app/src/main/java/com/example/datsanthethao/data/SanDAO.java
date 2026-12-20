@@ -1,45 +1,44 @@
 package com.example.datsanthethao.data;
 
-import android.content.ContentValues;
 import android.content.Context;
-import android.database.Cursor;
-import android.database.sqlite.SQLiteDatabase;
 
 import com.example.datsanthethao.common.Constants;
-import com.example.datsanthethao.common.FormatUtils;
+import com.example.datsanthethao.data.ApiClient.ApiException;
 import com.example.datsanthethao.model.San;
+
+import org.json.JSONArray;
+import org.json.JSONException;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import static com.example.datsanthethao.data.DatabaseHelper.*;
-
 /**
- * NGƯỜI 1 – Truy vấn bảng "san".
- * Người 2 chỉ GỌI layDangHoatDong() / layTheoId(), không sửa file này.
+ * NGƯỜI 1 – Sân thể thao (gọi API, dữ liệu ở CSDL online).
+ * DỮ LIỆU RIÊNG: máy chủ chỉ trả sân của tài khoản đang đăng nhập (nhận ra nhờ token).
+ * Có gọi mạng => chỉ gọi trong ChayNen.chay(...), không gọi trực tiếp trên luồng giao diện.
  */
 public class SanDAO {
 
     public static final int XOA_THAT_BAI = 0;
-    /** Sân chưa có đơn nào -> xoá hẳn khỏi bảng. */
+    /** Sân chưa có đơn nào -> xoá hẳn. */
     public static final int XOA_HAN = 1;
     /** Sân đã có đơn -> không xoá được (sẽ làm hỏng đơn cũ), chuyển sang "ngừng hoạt động". */
     public static final int XOA_MEM = 2;
 
-    private final DatabaseHelper dbHelper;
+    private final ApiClient api;
 
     public SanDAO(Context context) {
-        dbHelper = DatabaseHelper.getInstance(context);
+        api = new ApiClient(context);
     }
 
     /** Tất cả sân còn quản lý (bỏ sân đã ngừng hoạt động). */
-    public List<San> layTatCa() {
+    public List<San> layTatCa() throws ApiException {
         return timKiem(null, null);
     }
 
     /** Sân đang hoạt động – Người 2 dùng cho Spinner chọn sân. */
-    public List<San> layDangHoatDong() {
-        return truyVan(SAN_TRANG_THAI + " = ?", new String[]{Constants.SAN_HOAT_DONG});
+    public List<San> layDangHoatDong() throws ApiException {
+        return docDanhSach(api.getMang("/san?trangThai=" + Constants.SAN_HOAT_DONG));
     }
 
     /**
@@ -47,99 +46,71 @@ public class SanDAO {
      * @param tuKhoa  null hoặc "" = không lọc
      * @param loaiSan null = tất cả loại
      */
-    public List<San> timKiem(String tuKhoa, String loaiSan) {
-        StringBuilder where = new StringBuilder(SAN_TRANG_THAI + " != ?");
-        List<String> args = new ArrayList<>();
-        args.add(Constants.SAN_NGUNG);
-        if (tuKhoa != null && !tuKhoa.trim().isEmpty()) {
-            where.append(" AND (").append(SAN_TEN).append(" LIKE ? OR ").append(SAN_DIA_CHI).append(" LIKE ?)");
-            args.add("%" + tuKhoa.trim() + "%");
-            args.add("%" + tuKhoa.trim() + "%");
+    public List<San> timKiem(String tuKhoa, String loaiSan) throws ApiException {
+        StringBuilder q = new StringBuilder("/san?");
+        if (tuKhoa != null && !tuKhoa.trim().isEmpty()) q.append("tuKhoa=").append(ApiClient.ma(tuKhoa.trim())).append('&');
+        if (loaiSan != null) q.append("loaiSan=").append(ApiClient.ma(loaiSan));
+        return docDanhSach(api.getMang(q.toString()));
+    }
+
+    /** @return null nếu không có sân này (hoặc không phải sân của mình). */
+    public San layTheoId(long id) throws ApiException {
+        try {
+            return San.tuJson(api.get("/san/" + id));
+        } catch (ApiException e) {
+            if (e.status == 404) return null;
+            throw e;
         }
-        if (loaiSan != null) {
-            where.append(" AND ").append(SAN_LOAI).append(" = ?");
-            args.add(loaiSan);
+    }
+
+    /** @return id sân mới. */
+    public long them(San san) throws ApiException {
+        try {
+            San moi = San.tuJson(api.post("/san", san.sangJson()));
+            san.setId(moi.getId());
+            san.setNgayTao(moi.getNgayTao());
+            return moi.getId();
+        } catch (JSONException e) {
+            throw new ApiException(0, "du_lieu_khong_hop_le");
         }
-        return truyVan(where.toString(), args.toArray(new String[0]));
     }
 
-    public San layTheoId(long id) {
-        List<San> ds = truyVan(SAN_ID + " = ?", new String[]{String.valueOf(id)});
-        return ds.isEmpty() ? null : ds.get(0);
-    }
-
-    /** @return id sân mới, -1 nếu lỗi. */
-    public long them(San san) {
-        ContentValues v = toValues(san);
-        v.put(SAN_NGAY_TAO, FormatUtils.thoiDiemHienTai());
-        long id = dbHelper.getWritableDatabase().insert(TB_SAN, null, v);
-        san.setId(id);
-        return id;
-    }
-
-    public boolean capNhat(San san) {
-        return dbHelper.getWritableDatabase().update(TB_SAN, toValues(san),
-                SAN_ID + " = ?", new String[]{String.valueOf(san.getId())}) > 0;
+    /** @return false nếu không tìm thấy sân. */
+    public boolean capNhat(San san) throws ApiException {
+        try {
+            api.put("/san/" + san.getId(), san.sangJson());
+            return true;
+        } catch (JSONException e) {
+            throw new ApiException(0, "du_lieu_khong_hop_le");
+        } catch (ApiException e) {
+            if (e.status == 404) return false;
+            throw e;
+        }
     }
 
     /** @return XOA_HAN, XOA_MEM hoặc XOA_THAT_BAI */
-    public int xoa(long id) {
-        SQLiteDatabase db = dbHelper.getWritableDatabase();
-        String[] args = {String.valueOf(id)};
-        boolean coDon;
-        try (Cursor c = db.rawQuery("SELECT 1 FROM " + TB_DON + " WHERE " + DON_SAN_ID + " = ? LIMIT 1", args)) {
-            coDon = c.moveToFirst();
+    public int xoa(long id) throws ApiException {
+        try {
+            String kq = api.delete("/san/" + id).optString("ketQua");
+            if ("xoa_han".equals(kq)) return XOA_HAN;
+            if ("xoa_mem".equals(kq)) return XOA_MEM;
+            return XOA_THAT_BAI;
+        } catch (ApiException e) {
+            if (e.status == 404) return XOA_THAT_BAI;
+            throw e;
         }
-        if (coDon) {
-            ContentValues v = new ContentValues();
-            v.put(SAN_TRANG_THAI, Constants.SAN_NGUNG);
-            return db.update(TB_SAN, v, SAN_ID + " = ?", args) > 0 ? XOA_MEM : XOA_THAT_BAI;
-        }
-        return db.delete(TB_SAN, SAN_ID + " = ?", args) > 0 ? XOA_HAN : XOA_THAT_BAI;
     }
 
     /** Số sân còn quản lý – dùng cho Trang chủ. */
-    public int demSoSan() {
-        try (Cursor c = dbHelper.getReadableDatabase().rawQuery(
-                "SELECT COUNT(*) FROM " + TB_SAN + " WHERE " + SAN_TRANG_THAI + " != ?",
-                new String[]{Constants.SAN_NGUNG})) {
-            return c.moveToFirst() ? c.getInt(0) : 0;
-        }
+    public int demSoSan() throws ApiException {
+        return api.get("/san/dem").optInt("soLuong");
     }
 
-    // ===== nội bộ =====
-    private List<San> truyVan(String where, String[] args) {
+    private static List<San> docDanhSach(JSONArray mang) {
         List<San> ds = new ArrayList<>();
-        try (Cursor c = dbHelper.getReadableDatabase().query(TB_SAN, null, where, args,
-                null, null, SAN_TEN + " COLLATE NOCASE")) {
-            while (c.moveToNext()) {
-                ds.add(docSan(c));
-            }
+        for (int i = 0; i < mang.length(); i++) {
+            ds.add(San.tuJson(mang.optJSONObject(i)));
         }
         return ds;
-    }
-
-    private static ContentValues toValues(San s) {
-        ContentValues v = new ContentValues();
-        v.put(SAN_TEN, s.getTenSan());
-        v.put(SAN_LOAI, s.getLoaiSan());
-        v.put(SAN_GIA, s.getGiaThue());
-        v.put(SAN_DIA_CHI, s.getDiaChi());
-        v.put(SAN_MO_TA, s.getMoTa());
-        v.put(SAN_TRANG_THAI, s.getTrangThai() == null ? Constants.SAN_HOAT_DONG : s.getTrangThai());
-        return v;
-    }
-
-    private static San docSan(Cursor c) {
-        San s = new San();
-        s.setId(c.getLong(c.getColumnIndexOrThrow(SAN_ID)));
-        s.setTenSan(c.getString(c.getColumnIndexOrThrow(SAN_TEN)));
-        s.setLoaiSan(c.getString(c.getColumnIndexOrThrow(SAN_LOAI)));
-        s.setGiaThue(c.getLong(c.getColumnIndexOrThrow(SAN_GIA)));
-        s.setDiaChi(c.getString(c.getColumnIndexOrThrow(SAN_DIA_CHI)));
-        s.setMoTa(c.getString(c.getColumnIndexOrThrow(SAN_MO_TA)));
-        s.setTrangThai(c.getString(c.getColumnIndexOrThrow(SAN_TRANG_THAI)));
-        s.setNgayTao(c.getString(c.getColumnIndexOrThrow(SAN_NGAY_TAO)));
-        return s;
     }
 }

@@ -1,72 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- NGƯỜI 1 – Trang chủ -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Khung chính sau khi đăng nhập: 4 tab ở thanh điều hướng dưới -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@color/nen"
+    android:orientation="vertical">
 
-    <LinearLayout
+    <FrameLayout
+        android:id="@+id/khungNoiDung"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/vien" />
+
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/bottomNav"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="16dp">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Xin chào 👋"
-            android:textColor="@color/chu_phu" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
-            android:text="Quản lý đặt sân thể thao"
-            android:textColor="@color/black"
-            android:textSize="22sp"
-            android:textStyle="bold" />
-
-        <!-- Số liệu nhanh -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
-            android:orientation="horizontal">
-
-            <LinearLayout style="@style/TheSoLieu" android:layout_marginEnd="8dp">
-                <TextView android:id="@+id/tvSoSan" style="@style/SoLieuLon" />
-                <TextView style="@style/SoLieuNhan" android:text="Sân" />
-            </LinearLayout>
-
-            <LinearLayout style="@style/TheSoLieu" android:layout_marginEnd="8dp">
-                <TextView android:id="@+id/tvDonHomNay" style="@style/SoLieuLon" />
-                <TextView style="@style/SoLieuNhan" android:text="Đơn hôm nay" />
-            </LinearLayout>
-
-            <LinearLayout style="@style/TheSoLieu">
-                <TextView android:id="@+id/tvDonChoXacNhan" style="@style/SoLieuLon" />
-                <TextView style="@style/SoLieuNhan" android:text="Chờ xác nhận" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- Menu chức năng -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnQuanLySan"
-            style="@style/NutMenu"
-            android:text="🏟  Quản lý sân" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnDatSan"
-            style="@style/NutMenu"
-            android:text="📅  Đặt lịch sân" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnDonDat"
-            style="@style/NutMenu"
-            android:text="📋  Quản lý đơn đặt" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnThongKe"
-            style="@style/NutMenu"
-            android:text="📊  Thống kê" />
-    </LinearLayout>
-</ScrollView>
+        android:background="@color/be_mat"
+        app:elevation="0dp"
+        app:itemActiveIndicatorStyle="@style/ChiBaoTab"
+        app:itemIconTint="@color/sl_bottom_nav"
+        app:itemTextAppearanceActive="@style/ChuBottomNav"
+        app:itemTextAppearanceInactive="@style/ChuBottomNav"
+        app:itemTextColor="@color/sl_bottom_nav"
+        app:labelVisibilityMode="labeled"
+        app:menu="@menu/menu_bottom_nav" />
+</LinearLayout>

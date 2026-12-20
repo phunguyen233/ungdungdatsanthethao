@@ -1,0 +1,93 @@
+# API Đặt Sân Thể Thao
+
+App Android không còn dùng SQLite trong máy: mọi dữ liệu (tài khoản, sân, đơn đặt) nằm ở **CSDL online**, nên nhiều điện thoại (và sau này app cho khách) dùng chung một dữ liệu.
+
+```
+App Android ──HTTPS──> API (Render, thư mục server/) ──> PostgreSQL (Supabase, schema "datsan")
+```
+
+| Thành phần | Ở đâu |
+|---|---|
+| API | https://datsanthethao-api.onrender.com (Render, gói free, Singapore) |
+| CSDL | Supabase project `datsanthethao` (Singapore), bảng trong schema `datsan` |
+| Cấu trúc bảng + dữ liệu mẫu | `sql/01_schema.sql`, `sql/02_du_lieu_mau.sql` |
+| URL trong app | `Constants.API_URL` |
+
+**Lưu ý gói free của Render:** không ai dùng 15 phút thì máy chủ "ngủ"; lần mở app đầu tiên sau đó có thể mất khoảng 50 giây. Trước khi demo, mở https://datsanthethao-api.onrender.com/health một lần cho máy chủ thức dậy.
+
+Tài khoản mẫu (chủ sân): `0123456789` (hoặc `admin@datsan.vn`) / `123456`.
+
+## Booking Sport: 3 vai trò
+| Vai trò (`tai_khoan.vai_tro`) | App mở ra | Được gọi |
+|---|---|---|
+| `khach_hang` – Khách hàng | Trang chủ tìm sân · Đơn của tôi · Tài khoản | `/kh/...`, `/danh-muc` (xem) |
+| `quan_ly` (và `nhan_vien`) – Chủ sân (Admin) | App quản lý sân như trước + Cơ sở của tôi | `/san`, `/don`, `/lich-co-dinh`, `/lich-tong`, `/khach`, `/thong-ke`, `/co-so` |
+| `quan_tri` – Super Admin | Tổng quan · Cơ sở (duyệt) · Người dùng (khoá) · Danh mục sân chung | `/qt/...`, `POST/PUT/DELETE /danh-muc` |
+
+- Quyền kiểm tra ở **máy chủ** (`chiCho(...)` trong `src/app.js`): gọi sai vai trò trả 403 `khong_co_quyen`. Tài khoản bị khoá (`bi_khoa`) trả 403 `tai_khoan_bi_khoa` ở mọi đường dẫn, kể cả đăng nhập.
+- Super Admin duyệt **tài khoản chủ sân** một lần (`tai_khoan.trang_thai_chu`: `cho_duyet` → `da_duyet` / `tu_choi` có lý do). Chủ sân đăng ký mới, hoặc khách tự chuyển sang làm chủ sân trong tài khoản đang dùng (`POST /kh/tro-thanh-chu-san`).
+- Mỗi chủ sân tự thêm bao nhiêu **cơ sở** (`co_so`) cũng được, ở nhiều nơi, không cần duyệt từng cơ sở; mỗi sân thuộc 1 cơ sở. Cơ sở có vị trí (`vi_do`, `kinh_do`). Super Admin chỉ khoá / mở khoá từng cơ sở (`bi_khoa`, có lý do).
+- Khách thấy sân của **mọi chủ sân**: sân đang hoạt động, cơ sở không bị khoá / tạm ngừng, chủ đã được duyệt và không bị khoá. Gửi vị trí khách (`?viDo=&kinhDo=`) thì sân / cơ sở gần nhất lên đầu, kèm `khoangCach` (km).
+- Đơn khách đặt qua app có `khach_id`, bắt đầu ở `cho_xac_nhan`; chủ sân xác nhận hoặc **từ chối** (`tu_choi`, kèm `lyDo`). Đơn `da_huy` / `tu_choi` không giữ chỗ và không tính doanh thu.
+- Danh mục sân (`danh_muc_san`) dùng chung cho mọi cơ sở, chỉ Super Admin sửa.
+
+Tạo / đặt lại tài khoản Super Admin (chạy trên máy có `DATABASE_URL`):
+```bash
+node scripts/tao-quan-tri.js <email> <sdt> <mat-khau> ["Họ tên"]
+```
+
+## Bảo mật
+- Mật khẩu băm bằng bcrypt trên máy chủ.
+- Đăng nhập xong máy chủ cấp token (JWT, 30 ngày). App gửi token ở header `Authorization: Bearer ...`; máy chủ tự biết tài khoản nào đang gọi, nên không xem/sửa được sân và đơn của tài khoản khác.
+- Bảng nằm trong schema `datsan`, không lộ qua REST API công khai của Supabase. Server kết nối bằng role riêng `datsan_api` chỉ có quyền trên schema này.
+
+## Biến môi trường (đặt trên Render, không commit)
+- `DATABASE_URL`: chuỗi kết nối Supabase qua pooler, user `datsan_api.<project-ref>`
+- `JWT_SECRET`: chuỗi bí mật để ký token
+- `BREVO_API_KEY`, `MAIL_FROM`: gửi mã OTP quên mật khẩu qua [Brevo](https://www.brevo.com) (gói miễn phí 300 email/ngày; Render gói miễn phí chặn SMTP nên gửi qua API HTTP). `MAIL_FROM` là email người gửi đã xác minh trong Brevo. Chưa đặt thì chức năng quên mật khẩu báo "máy chủ chưa bật gửi email".
+- `OTP_LOG=1`: chỉ dùng khi chạy thử trên máy – không gửi email, in mã OTP ra log
+- `PUBLIC_URL` (tuỳ chọn): địa chỉ công khai của máy chủ, dùng để hiện URL webhook SePay cho chủ sân. Không đặt thì lấy từ request.
+
+## Chạy thử trên máy
+```bash
+cd server
+npm install
+DATABASE_URL='postgresql://...' JWT_SECRET='...' npm start   # http://localhost:3000
+```
+Muốn app gọi server trên máy thì đổi `Constants.API_URL` thành `http://127.0.0.1:3000`, chạy `adb reverse tcp:3000 tcp:3000` và cho phép HTTP thường (`android:usesCleartextTraffic="true"`). Nhớ đổi lại trước khi commit. Lưu ý server chạy trên máy vẫn dùng CSDL Supabase thật.
+
+## Các đường dẫn chính
+| | |
+|---|---|
+| `POST /auth/dang-nhap`, `/auth/dang-ky` | Tài khoản (không cần token). Đăng ký mặc định là khách hàng; `loaiTaiKhoan: "chu_san"` kèm `tenCoSo`, `diaChiCoSo` thì tạo chủ sân + 1 cơ sở chờ duyệt |
+| `POST /auth/quen-mat-khau` → `POST /auth/dat-lai-mat-khau` | Quên mật khẩu: gửi mã 6 số về email (hết hạn 10 phút, sai 5 lần huỷ mã) rồi đặt mật khẩu mới |
+| `GET/PUT /toi`, `PUT /toi/mat-khau` | Tài khoản đang đăng nhập |
+| `GET/POST /san`, `GET/PUT/DELETE /san/:id`, `GET /san/dem`, `GET /san/:id/lich?ngay=` | Sân |
+| `GET/POST /don`, `GET/PUT/PATCH /don/:id`, `GET /don/dem`, `GET /don/trung-lich` | Đơn đặt: chủ sân tạo thì mặc định "đã xác nhận" (`giuCho: true` = chờ xác nhận); `PUT` sửa sân/ngày/giờ/khách; `PATCH` đổi trạng thái và/hoặc ghi `daThu` (tiền đã thu) |
+| `POST /lich-co-dinh` (`xemTruoc: true` để xem trước), `GET/DELETE /lich-co-dinh/:id` | Lịch cố định hằng tuần: tạo 1 đơn mỗi buổi, bỏ qua buổi trùng; DELETE huỷ các buổi từ hôm nay |
+| `GET /lich-tong?ngay=` | Bảng lịch tổng: mọi sân kèm đơn trong ngày |
+| `GET /khach?tuKhoa=` / `?sdt=` | Khách quen gom theo SĐT: số lần đặt, tổng chi, còn nợ |
+| `GET /thong-ke?tuNgay=&denNgay=` | Thống kê: doanh thu = đơn đã xác nhận + hoàn thành, kèm đã thu / còn phải thu |
+| `GET /danh-muc` (mọi vai trò), `POST/PUT/DELETE /danh-muc[/:id]` (Super Admin) | Danh mục sân chung |
+| `GET/POST /co-so`, `PUT/PATCH /co-so/:id` | Chủ sân: cơ sở của mình (thêm không cần duyệt, kèm `viDo`, `kinhDo` tuỳ chọn); `PATCH {tamNgung}` |
+| `GET /kh/san?tuKhoa=&danhMucId=&coSoId=&giaTu=&giaDen=&viDo=&kinhDo=`, `GET /kh/san/:id`, `GET /kh/san/:id/lich?ngay=`, `GET /kh/co-so?viDo=&kinhDo=` | Khách: tìm sân của mọi chủ sân, có vị trí thì gần nhất lên đầu; lịch chỉ trả khung giờ đã giữ, không lộ thông tin khách khác |
+| `POST /kh/tro-thanh-chu-san {tenCoSo?, diaChiCoSo?}` | Khách xin làm chủ sân (chờ Super Admin duyệt tài khoản) |
+| `POST /kh/don`, `GET /kh/don`, `GET /kh/don/:id`, `POST /kh/don/:id/huy` | Khách: đặt sân (chờ xác nhận), đơn của tôi, huỷ trước giờ chơi |
+| `POST /kh/don/:id/thanh-toan {loai: coc\|con_lai\|toan_bo}` | Khách: tạo lần chuyển khoản (mã `BSP<id>`), dùng lại lần đang chờ nếu trùng |
+| `GET/PUT /nhan-tien`, `POST /nhan-tien/khoa-sepay` | Chủ sân: tài khoản ngân hàng nhận tiền (bỏ trống cả 3 = tắt thu cọc), tạo khoá API cho webhook SePay (chỉ trả khoá gốc 1 lần, máy chủ lưu SHA-256) |
+| `PATCH /don/:id/thanh-toan/:ttId {daNhan: true}`, `PATCH /don/:id/hoan {daHoan}` | Chủ sân: xác nhận tay đã nhận tiền; đánh dấu đã hoàn tiền cho khách |
+| `POST /sepay/webhook` (header `Authorization: Apikey <khoá>`) | SePay báo tiền vào tài khoản chủ sân: đọc mã `BSP…` trong nội dung, chống trùng theo `id` giao dịch, trả `{"success": true}` |
+| `GET /qt/tong-quan`, `GET/PATCH /qt/chu-san[/:id]`, `GET/PATCH /qt/co-so[/:id]`, `GET/PATCH /qt/tai-khoan[/:id]` | Super Admin: số liệu toàn hệ thống, duyệt / từ chối tài khoản chủ sân (kèm các cơ sở), khoá / mở khoá cơ sở, khoá / mở khoá tài khoản |
+| `GET /health` | Kiểm tra máy chủ + CSDL |
+
+Giá thuê: mỗi sân có giờ mở/đóng cửa riêng và có thể có **giá giờ vàng** (khung giờ trong tuần + cả ngày T7/CN). Máy chủ tính tiền theo từng phút rơi vào giờ thường / giờ vàng (`tinhTien` trong `src/app.js`; app tính y hệt ở `San.tinhTien` để hiện trước).
+
+CSDL: chạy lần lượt `sql/01_schema.sql`, `02_du_lieu_mau.sql`, `03_chuc_nang_chu_san.sql`, `04_danh_muc_san.sql`, `05_booking_sport.sql`, `06_duyet_chu_san.sql` (06: duyệt theo tài khoản chủ sân + vị trí cơ sở; đưa cơ sở chờ duyệt / bị từ chối cũ về hoạt động), `07_thanh_toan.sql` (07: cọc / thanh toán SePay).
+
+## Cọc và thanh toán (SePay)
+- Tiền chuyển **thẳng vào tài khoản ngân hàng của từng chủ sân**; app chỉ tạo mã QR VietQR (ảnh của SePay `vietqr.app/img`) kèm số tiền + nội dung `BSP<mã>`.
+- Mỗi cơ sở tự đặt **% cọc** (`phanTramCoc`, mặc định 30, 0 = trả tại sân, 100 = trả đủ). Tiền cọc = tổng × %, làm tròn lên nghìn. Chủ sân chưa khai tài khoản nhận tiền thì không thu cọc.
+- Khách đặt sân → đơn "chờ xác nhận" + 1 lần chuyển khoản (cọc hoặc toàn bộ) **giữ chỗ 15 phút**. Quá hạn chưa có tiền: đơn tự huỷ, giờ được mở lại (quét mỗi phút + trước khi xem lịch / đặt).
+- Tiền về (SePay webhook hoặc chủ sân bấm "Đã nhận") đủ cọc → đơn tự chuyển "đã xác nhận". Chuyển thiếu thì cộng dồn; chuyển thừa / chuyển khi đơn đã đóng thì ghi vào tiền cần hoàn.
+- Khách huỷ trước giờ chơi **từ 24 giờ**: hoàn toàn bộ; sát giờ hơn: mất phần cọc. Chủ sân huỷ / từ chối đơn khách đặt qua app: hoàn toàn bộ. Chủ sân tự chuyển trả rồi bấm "Đánh dấu đã hoàn".
+- Cài trên SePay (my.sepay.vn): liên kết tài khoản ngân hàng → Cấu trúc mã thanh toán: tiền tố `BSP` → Webhooks: sự kiện "Có tiền vào", URL `https://<máy chủ>/sepay/webhook`, xác thực "API Key" dán khoá tạo trong app (Tài khoản → Nhận tiền & SePay).

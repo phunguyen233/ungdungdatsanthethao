@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tag dùng bởi KhungXuong -->
+    <item name="khung_xuong_chu" type="id" />
+    <item name="khung_xuong_hieu_ung" type="id" />
+    <item name="khung_xuong_nen" type="id" />
+</resources>
