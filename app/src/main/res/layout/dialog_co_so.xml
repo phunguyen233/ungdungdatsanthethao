@@ -91,6 +91,24 @@
             android:maxLines="1" />
     </com.google.android.material.textfield.TextInputLayout>
 
+    <!-- % cọc khi khách đặt qua app (cần khai tài khoản nhận tiền) -->
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/tilPhanTramCoc"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        android:hint="Đặt cọc khi khách đặt qua app (%)"
+        app:helperText="0 = khách trả tại sân · 100 = trả đủ khi đặt"
+        app:suffixText="%">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="number"
+            android:maxLength="3"
+            android:maxLines="1" />
+    </com.google.android.material.textfield.TextInputLayout>
+
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/tilMoTaCoSo"
         android:layout_width="match_parent"

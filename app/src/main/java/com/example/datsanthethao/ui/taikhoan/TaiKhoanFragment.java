@@ -74,6 +74,8 @@ public class TaiKhoanFragment extends BaseFragment {
                             com.example.datsanthethao.ui.danhmuc.DanhMucSanActivity.class)));
             v.findViewById(R.id.mucThongKe).setVisibility(View.GONE);
             v.findViewById(R.id.vachThongKe).setVisibility(View.GONE);
+            v.findViewById(R.id.mucNhanTien).setVisibility(View.GONE);
+            v.findViewById(R.id.vachNhanTien).setVisibility(View.GONE);
         } else if (tk != null && tk.laKhach()) {
             // Khách có sân cho thuê: đăng ký làm chủ sân ngay trong tài khoản này
             ((TextView) v.findViewById(R.id.tvNhomQuanLy)).setText("Kinh doanh sân");
@@ -81,11 +83,16 @@ public class TaiKhoanFragment extends BaseFragment {
                     "Đăng ký làm chủ sân", "Có sân cho thuê? Đưa sân của bạn lên Booking Sport", x -> troThanhChuSan());
             v.findViewById(R.id.mucThongKe).setVisibility(View.GONE);
             v.findViewById(R.id.vachThongKe).setVisibility(View.GONE);
+            v.findViewById(R.id.mucNhanTien).setVisibility(View.GONE);
+            v.findViewById(R.id.vachNhanTien).setVisibility(View.GONE);
         } else {
             ganMuc(v.findViewById(R.id.mucDanhMuc), R.drawable.ic_san, R.color.xanh_ngoc,
                     "Cơ sở của tôi", "Thêm cơ sở ở nhiều nơi, ghim vị trí, tạm ngừng",
                     x -> startActivity(new Intent(requireContext(),
                             com.example.datsanthethao.ui.coso.CoSoActivity.class)));
+            ganMuc(v.findViewById(R.id.mucNhanTien), R.drawable.ic_money, R.color.cam,
+                    "Nhận tiền & SePay", "Tài khoản nhận cọc, tự xác nhận chuyển khoản",
+                    x -> startActivity(new Intent(requireContext(), NhanTienActivity.class)));
             ganMuc(v.findViewById(R.id.mucThongKe), R.drawable.ic_chart, R.color.tim,
                     "Báo cáo & thống kê", "Doanh thu, số đơn theo sân",
                     x -> startActivity(new Intent(requireContext(), ThongKeActivity.class)));
@@ -130,6 +137,7 @@ public class TaiKhoanFragment extends BaseFragment {
         View v = getLayoutInflater().inflate(R.layout.dialog_co_so, null);
         v.findViewById(R.id.tilSdtCoSo).setVisibility(View.GONE);
         v.findViewById(R.id.tilMoTaCoSo).setVisibility(View.GONE);
+        v.findViewById(R.id.tilPhanTramCoc).setVisibility(View.GONE);
         v.findViewById(R.id.khungViTri).setVisibility(View.GONE);
         TextInputLayout tilTen = v.findViewById(R.id.tilTenCoSo);
         TextInputLayout tilDiaChi = v.findViewById(R.id.tilDiaChiCoSo);

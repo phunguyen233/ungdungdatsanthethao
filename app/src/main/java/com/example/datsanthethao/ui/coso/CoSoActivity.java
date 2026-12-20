@@ -74,6 +74,7 @@ public class CoSoActivity extends BaseActivity {
 
     private void ganNut(CoSoAdapter.VH h, CoSo c) {
         h.tvPhu.setText(c.getSoSan() + " sân" + (c.getSdt().isEmpty() ? "" : " · " + c.getSdt())
+                + " · cọc " + c.getPhanTramCoc() + "%"
                 + (c.coViTri() ? " · đã ghim vị trí" : "\nChưa ghim vị trí: khách tìm \"gần nhất\" sẽ không thấy khoảng cách"));
         h.itemView.setOnClickListener(v -> moHopThoai(c));
         if (Constants.CO_SO_BI_KHOA.equals(c.getTrangThai())) return;
@@ -137,7 +138,9 @@ public class CoSoActivity extends BaseActivity {
         TextInputLayout tilDiaChi = v.findViewById(R.id.tilDiaChiCoSo);
         TextInputLayout tilSdt = v.findViewById(R.id.tilSdtCoSo);
         TextInputLayout tilMoTa = v.findViewById(R.id.tilMoTaCoSo);
-        KiemTra.xoaLoiKhiGo(tilTen, tilDiaChi, tilSdt);
+        TextInputLayout tilCoc = v.findViewById(R.id.tilPhanTramCoc);
+        tilCoc.getEditText().setText(String.valueOf(c == null ? 30 : c.getPhanTramCoc()));
+        KiemTra.xoaLoiKhiGo(tilTen, tilDiaChi, tilSdt, tilCoc);
         viTriMoi = null;
         tvViTriDangMo = v.findViewById(R.id.tvViTri);
         btnViTriDangMo = v.findViewById(R.id.btnLayViTri);
@@ -181,7 +184,18 @@ public class CoSoActivity extends BaseActivity {
                 KiemTra.baoLoi(tilSdt, "Số điện thoại gồm 10 số, bắt đầu bằng 0");
                 return;
             }
+            int coc;
+            try {
+                coc = Integer.parseInt(KiemTra.chu(tilCoc));
+            } catch (NumberFormatException e) {
+                coc = -1;
+            }
+            if (coc < 0 || coc > 100) {
+                KiemTra.baoLoi(tilCoc, "Nhập từ 0 đến 100");
+                return;
+            }
             CoSo moi = c == null ? new CoSo() : c;
+            moi.setPhanTramCoc(coc);
             boolean doiDiaChi = c == null || !diaChi.equals(c.getDiaChi());
             moi.setTen(ten);
             moi.setDiaChi(diaChi);

@@ -14,6 +14,7 @@ public class CoSo {
     private long giaTu;         // khách xem: giá thấp nhất
     private Double viDo, kinhDo; // vị trí đã ghim (null = chưa ghim)
     private Double khoangCach;   // khách xem: km tới vị trí khách (null = không rõ)
+    private int phanTramCoc = 30; // % cọc khi khách đặt qua app (0 = trả tại sân)
     private String ngayTao;
     // Super Admin xem: thông tin chủ sân
     private long chuId;
@@ -41,6 +42,8 @@ public class CoSo {
         this.kinhDo = kinhDo;
     }
     public Double getKhoangCach() { return khoangCach; }
+    public int getPhanTramCoc() { return phanTramCoc; }
+    public void setPhanTramCoc(int p) { phanTramCoc = p; }
     public String getNgayTao() { return ngayTao; }
     public long getChuId() { return chuId; }
     public String getTenChu() { return tenChu; }
@@ -67,6 +70,7 @@ public class CoSo {
         c.viDo = so(o, "viDo");
         c.kinhDo = so(o, "kinhDo");
         c.khoangCach = so(o, "khoangCach");
+        c.phanTramCoc = o.has("phanTramCoc") ? o.optInt("phanTramCoc", 30) : 30;
         c.ngayTao = chuoi(o, "ngayTao", null);
         c.chuId = o.optLong("chuId");
         c.tenChu = chuoi(o, "tenChu", null);
@@ -88,6 +92,7 @@ public class CoSo {
     public JSONObject sangJson() throws JSONException {
         return new JSONObject().put("ten", ten).put("diaChi", diaChi).put("sdt", sdt == null ? "" : sdt)
                 .put("moTa", moTa == null ? "" : moTa)
+                .put("phanTramCoc", phanTramCoc)
                 .put("viDo", viDo == null ? JSONObject.NULL : viDo)
                 .put("kinhDo", kinhDo == null ? JSONObject.NULL : kinhDo);
     }

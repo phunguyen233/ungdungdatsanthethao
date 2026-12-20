@@ -30,6 +30,34 @@ public class DonDat {
     private String tenCoSo, diaChiCoSo, sdtCoSo;
     /** Lịch khách xem: khung giờ này là của chính mình. */
     private boolean cuaToi;
+    // Thanh toán: cọc phải trả, tiền cần hoàn cho khách, các lần chuyển khoản, tài khoản nhận tiền của chủ sân
+    private long tienCoc, tienHoan;
+    private boolean daHoan;
+    private java.util.List<ThanhToan> thanhToan = new java.util.ArrayList<>();
+    private String nganHang, soTaiKhoan, chuTaiKhoan;
+
+    public long getTienCoc() { return tienCoc; }
+    public long getTienHoan() { return tienHoan; }
+    public boolean isDaHoan() { return daHoan; }
+    public java.util.List<ThanhToan> getThanhToan() { return thanhToan; }
+    public String getNganHang() { return nganHang; }
+    public String getSoTaiKhoan() { return soTaiKhoan; }
+    public String getChuTaiKhoan() { return chuTaiKhoan; }
+    /** Chủ sân đã khai tài khoản nhận chuyển khoản. */
+    public boolean coNhanChuyenKhoan() { return nganHang != null && soTaiKhoan != null; }
+    /** Lần chuyển khoản đang chờ (mới nhất), hoặc null. */
+    public ThanhToan thanhToanDangCho() {
+        for (int i = thanhToan.size() - 1; i >= 0; i--) if (thanhToan.get(i).dangCho()) return thanhToan.get(i);
+        return null;
+    }
+    public ThanhToan timThanhToan(long id) {
+        for (ThanhToan t : thanhToan) if (t.getId() == id) return t;
+        return null;
+    }
+    /** Còn phải trả (tổng - đã thu). */
+    public long conPhaiTra() { return Math.max(0, tongTien - daThu); }
+    /** Đơn cần cọc mà chưa cọc đủ. */
+    public boolean chuaCoc() { return tienCoc > 0 && daThu < tienCoc; }
 
     public DonDat() {
     }
@@ -130,6 +158,14 @@ public class DonDat {
         d.diaChiCoSo = chuoi(o, "diaChiCoSo");
         d.sdtCoSo = chuoi(o, "sdtCoSo");
         d.cuaToi = o.optBoolean("cuaToi");
+        d.tienCoc = o.optLong("tienCoc");
+        d.tienHoan = o.optLong("tienHoan");
+        d.daHoan = o.optBoolean("daHoan");
+        d.nganHang = chuoi(o, "nganHang");
+        d.soTaiKhoan = chuoi(o, "soTaiKhoan");
+        d.chuTaiKhoan = chuoi(o, "chuTaiKhoan");
+        org.json.JSONArray tt = o.optJSONArray("thanhToan");
+        if (tt != null) for (int i = 0; i < tt.length(); i++) d.thanhToan.add(ThanhToan.tuJson(tt.optJSONObject(i)));
         return d;
     }
 

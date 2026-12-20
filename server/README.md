@@ -46,6 +46,7 @@ node scripts/tao-quan-tri.js <email> <sdt> <mat-khau> ["Họ tên"]
 - `JWT_SECRET`: chuỗi bí mật để ký token
 - `BREVO_API_KEY`, `MAIL_FROM`: gửi mã OTP quên mật khẩu qua [Brevo](https://www.brevo.com) (gói miễn phí 300 email/ngày; Render gói miễn phí chặn SMTP nên gửi qua API HTTP). `MAIL_FROM` là email người gửi đã xác minh trong Brevo. Chưa đặt thì chức năng quên mật khẩu báo "máy chủ chưa bật gửi email".
 - `OTP_LOG=1`: chỉ dùng khi chạy thử trên máy – không gửi email, in mã OTP ra log
+- `PUBLIC_URL` (tuỳ chọn): địa chỉ công khai của máy chủ, dùng để hiện URL webhook SePay cho chủ sân. Không đặt thì lấy từ request.
 
 ## Chạy thử trên máy
 ```bash
@@ -72,9 +73,21 @@ Muốn app gọi server trên máy thì đổi `Constants.API_URL` thành `http:
 | `GET /kh/san?tuKhoa=&danhMucId=&coSoId=&giaTu=&giaDen=&viDo=&kinhDo=`, `GET /kh/san/:id`, `GET /kh/san/:id/lich?ngay=`, `GET /kh/co-so?viDo=&kinhDo=` | Khách: tìm sân của mọi chủ sân, có vị trí thì gần nhất lên đầu; lịch chỉ trả khung giờ đã giữ, không lộ thông tin khách khác |
 | `POST /kh/tro-thanh-chu-san {tenCoSo?, diaChiCoSo?}` | Khách xin làm chủ sân (chờ Super Admin duyệt tài khoản) |
 | `POST /kh/don`, `GET /kh/don`, `GET /kh/don/:id`, `POST /kh/don/:id/huy` | Khách: đặt sân (chờ xác nhận), đơn của tôi, huỷ trước giờ chơi |
+| `POST /kh/don/:id/thanh-toan {loai: coc\|con_lai\|toan_bo}` | Khách: tạo lần chuyển khoản (mã `BSP<id>`), dùng lại lần đang chờ nếu trùng |
+| `GET/PUT /nhan-tien`, `POST /nhan-tien/khoa-sepay` | Chủ sân: tài khoản ngân hàng nhận tiền (bỏ trống cả 3 = tắt thu cọc), tạo khoá API cho webhook SePay (chỉ trả khoá gốc 1 lần, máy chủ lưu SHA-256) |
+| `PATCH /don/:id/thanh-toan/:ttId {daNhan: true}`, `PATCH /don/:id/hoan {daHoan}` | Chủ sân: xác nhận tay đã nhận tiền; đánh dấu đã hoàn tiền cho khách |
+| `POST /sepay/webhook` (header `Authorization: Apikey <khoá>`) | SePay báo tiền vào tài khoản chủ sân: đọc mã `BSP…` trong nội dung, chống trùng theo `id` giao dịch, trả `{"success": true}` |
 | `GET /qt/tong-quan`, `GET/PATCH /qt/chu-san[/:id]`, `GET/PATCH /qt/co-so[/:id]`, `GET/PATCH /qt/tai-khoan[/:id]` | Super Admin: số liệu toàn hệ thống, duyệt / từ chối tài khoản chủ sân (kèm các cơ sở), khoá / mở khoá cơ sở, khoá / mở khoá tài khoản |
 | `GET /health` | Kiểm tra máy chủ + CSDL |
 
 Giá thuê: mỗi sân có giờ mở/đóng cửa riêng và có thể có **giá giờ vàng** (khung giờ trong tuần + cả ngày T7/CN). Máy chủ tính tiền theo từng phút rơi vào giờ thường / giờ vàng (`tinhTien` trong `src/app.js`; app tính y hệt ở `San.tinhTien` để hiện trước).
 
-CSDL: chạy lần lượt `sql/01_schema.sql`, `02_du_lieu_mau.sql`, `03_chuc_nang_chu_san.sql`, `04_danh_muc_san.sql`, `05_booking_sport.sql`, `06_duyet_chu_san.sql` (06: duyệt theo tài khoản chủ sân + vị trí cơ sở; đưa cơ sở chờ duyệt / bị từ chối cũ về hoạt động).
+CSDL: chạy lần lượt `sql/01_schema.sql`, `02_du_lieu_mau.sql`, `03_chuc_nang_chu_san.sql`, `04_danh_muc_san.sql`, `05_booking_sport.sql`, `06_duyet_chu_san.sql` (06: duyệt theo tài khoản chủ sân + vị trí cơ sở; đưa cơ sở chờ duyệt / bị từ chối cũ về hoạt động), `07_thanh_toan.sql` (07: cọc / thanh toán SePay).
+
+## Cọc và thanh toán (SePay)
+- Tiền chuyển **thẳng vào tài khoản ngân hàng của từng chủ sân**; app chỉ tạo mã QR VietQR (ảnh của SePay `vietqr.app/img`) kèm số tiền + nội dung `BSP<mã>`.
+- Mỗi cơ sở tự đặt **% cọc** (`phanTramCoc`, mặc định 30, 0 = trả tại sân, 100 = trả đủ). Tiền cọc = tổng × %, làm tròn lên nghìn. Chủ sân chưa khai tài khoản nhận tiền thì không thu cọc.
+- Khách đặt sân → đơn "chờ xác nhận" + 1 lần chuyển khoản (cọc hoặc toàn bộ) **giữ chỗ 15 phút**. Quá hạn chưa có tiền: đơn tự huỷ, giờ được mở lại (quét mỗi phút + trước khi xem lịch / đặt).
+- Tiền về (SePay webhook hoặc chủ sân bấm "Đã nhận") đủ cọc → đơn tự chuyển "đã xác nhận". Chuyển thiếu thì cộng dồn; chuyển thừa / chuyển khi đơn đã đóng thì ghi vào tiền cần hoàn.
+- Khách huỷ trước giờ chơi **từ 24 giờ**: hoàn toàn bộ; sát giờ hơn: mất phần cọc. Chủ sân huỷ / từ chối đơn khách đặt qua app: hoàn toàn bộ. Chủ sân tự chuyển trả rồi bấm "Đánh dấu đã hoàn".
+- Cài trên SePay (my.sepay.vn): liên kết tài khoản ngân hàng → Cấu trúc mã thanh toán: tiền tố `BSP` → Webhooks: sự kiện "Có tiền vào", URL `https://<máy chủ>/sepay/webhook`, xác thực "API Key" dán khoá tạo trong app (Tài khoản → Nhận tiền & SePay).

@@ -85,11 +85,25 @@ public class KhachHangDAO {
         }
     }
 
-    /** Gửi yêu cầu đặt sân (đơn "chờ xác nhận"). Lỗi trung_lich / gio_da_qua… ném ApiException. */
-    public DonDat datSan(long sanId, String ngay, String gioBatDau, String gioKetThuc, String ghiChu) throws ApiException {
+    /**
+     * Gửi yêu cầu đặt sân (đơn "chờ xác nhận"). Chủ sân nhận chuyển khoản: đơn kèm 1 lần thanh toán cọc
+     * (hoặc toàn bộ nếu traToanBo) giữ chỗ 15 phút. Lỗi trung_lich / gio_da_qua… ném ApiException.
+     */
+    public DonDat datSan(long sanId, String ngay, String gioBatDau, String gioKetThuc, String ghiChu, boolean traToanBo)
+            throws ApiException {
         try {
             return DonDat.tuJson(api.post("/kh/don", new JSONObject().put("sanId", sanId).put("ngayDat", ngay)
-                    .put("gioBatDau", gioBatDau).put("gioKetThuc", gioKetThuc).put("ghiChu", ghiChu == null ? "" : ghiChu)));
+                    .put("gioBatDau", gioBatDau).put("gioKetThuc", gioKetThuc).put("ghiChu", ghiChu == null ? "" : ghiChu)
+                    .put("traToanBo", traToanBo)));
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Tạo lần chuyển khoản: loai = coc | con_lai | toan_bo (ThanhToan.LOAI_*). */
+    public DonDat taoThanhToan(long donId, String loai) throws ApiException {
+        try {
+            return DonDat.tuJson(api.post("/kh/don/" + donId + "/thanh-toan", new JSONObject().put("loai", loai)));
         } catch (JSONException e) {
             throw new IllegalStateException(e);
         }

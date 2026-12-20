@@ -157,7 +157,17 @@ public class KhachDonFragment extends BaseFragment {
             tvSan.setText(d.getTenSan() + " · " + d.getLoaiSan());
             tvSan.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0);
             ((TextView) v.findViewById(R.id.tvCoSo)).setText(d.getTenCoSo());
-            ((TextView) v.findViewById(R.id.tvTien)).setText(FormatUtils.tien(d.getTongTien()));
+            TextView tvTien = v.findViewById(R.id.tvTien);
+            boolean conHieuLuc = Constants.DON_CHO_XAC_NHAN.equals(d.getTrangThai()) || Constants.DON_DA_XAC_NHAN.equals(d.getTrangThai());
+            if (conHieuLuc && d.chuaCoc() && d.thanhToanDangCho() != null) {
+                tvTien.setText("Chờ cọc " + FormatUtils.tien(d.getTienCoc() - d.getDaThu()) + " · bấm để chuyển khoản");
+                tvTien.setTextColor(UiUtils.mau(requireContext(), R.color.cam));
+            } else {
+                tvTien.setText(d.getDaThu() > 0 && d.getDaThu() < d.getTongTien()
+                        ? "Đã trả " + FormatUtils.tien(d.getDaThu()) + " / " + FormatUtils.tien(d.getTongTien())
+                        : FormatUtils.tien(d.getTongTien()) + (d.getDaThu() >= d.getTongTien() && d.getTongTien() > 0 ? " · đã trả đủ" : ""));
+                tvTien.setTextColor(UiUtils.mau(requireContext(), R.color.xanh_chinh));
+            }
             DonDatAdapter.ganNhanTrangThai(v.findViewById(R.id.tvTrangThai), d.getTrangThai());
             boolean huy = Constants.DON_DA_HUY.equals(d.getTrangThai()) || Constants.DON_TU_CHOI.equals(d.getTrangThai());
             v.setAlpha(huy ? 0.6f : 1f);
@@ -201,6 +211,22 @@ public class KhachDonFragment extends BaseFragment {
                 + "\n" + d.getGioBatDau() + " – " + d.getGioKetThuc());
         dong(inf, v, R.drawable.ic_money, "Tổng tiền", FormatUtils.tien(d.getTongTien())
                 + (d.getDaThu() > 0 ? " · đã trả " + FormatUtils.tien(d.getDaThu()) : ""));
+        if (d.getTienCoc() > 0 || !d.getThanhToan().isEmpty()) {
+            StringBuilder tt = new StringBuilder();
+            if (d.getTienCoc() > 0) tt.append("Cọc ").append(FormatUtils.tien(d.getTienCoc()));
+            if (d.conPhaiTra() > 0 && d.getDaThu() > 0) {
+                tt.append(tt.length() > 0 ? " · " : "").append("còn ").append(FormatUtils.tien(d.conPhaiTra()));
+            }
+            for (com.example.datsanthethao.model.ThanhToan t : d.getThanhToan()) {
+                tt.append('\n').append(t.tenLoai()).append(' ').append(FormatUtils.tien(t.getSoTien()))
+                        .append(" (").append(t.getMa()).append("): ").append(t.tenTrangThai().toLowerCase());
+            }
+            dong(inf, v, R.drawable.ic_receipt, "Thanh toán", tt.toString().trim());
+        }
+        if (d.getTienHoan() > 0) {
+            dong(inf, v, R.drawable.ic_info, "Hoàn tiền", FormatUtils.tien(d.getTienHoan())
+                    + (d.isDaHoan() ? " · chủ sân đã hoàn" : " · chủ sân sẽ chuyển lại cho bạn"));
+        }
         if (d.getGhiChu() != null && !d.getGhiChu().trim().isEmpty()) dong(inf, v, R.drawable.ic_notes, "Ghi chú", d.getGhiChu());
         if (d.getLyDo() != null && !d.getLyDo().isEmpty()) {
             dong(inf, v, R.drawable.ic_info, Constants.DON_TU_CHOI.equals(d.getTrangThai()) ? "Lý do từ chối" : "Lý do huỷ", d.getLyDo());
@@ -223,6 +249,31 @@ public class KhachDonFragment extends BaseFragment {
             hang.addView(goi, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         }
         boolean huyDuoc = Constants.DON_CHO_XAC_NHAN.equals(d.getTrangThai()) || Constants.DON_DA_XAC_NHAN.equals(d.getTrangThai());
+        // Nút chuyển khoản: tiếp tục khoản đang chờ / đặt cọc / trả phần còn lại
+        if (huyDuoc && d.coNhanChuyenKhoan() && d.conPhaiTra() > 0) {
+            com.example.datsanthethao.model.ThanhToan cho = d.thanhToanDangCho();
+            String loai = d.chuaCoc() ? com.example.datsanthethao.model.ThanhToan.LOAI_COC
+                    : com.example.datsanthethao.model.ThanhToan.LOAI_CON_LAI;
+            long soTien = cho != null ? cho.conPhaiChuyen() : d.chuaCoc() ? d.getTienCoc() - d.getDaThu() : d.conPhaiTra();
+            MaterialButton tra = new MaterialButton(requireContext());
+            tra.setText((cho != null ? "Tiếp tục thanh toán" : d.chuaCoc() ? "Đặt cọc" : "Chuyển khoản phần còn lại")
+                    + " · " + FormatUtils.tien(soTien));
+            tra.setOnClickListener(x -> {
+                sheet.dismiss();
+                if (cho != null) {
+                    moThanhToan(d.getId(), cho.getId());
+                    return;
+                }
+                ChayNen.chay(this, () -> dao.taoThanhToan(d.getId(), loai), moi -> {
+                    com.example.datsanthethao.model.ThanhToan t = moi.thanhToanDangCho();
+                    moThanhToan(moi.getId(), t == null ? 0 : t.getId());
+                }, this::thongBao);
+            });
+            LinearLayout.LayoutParams lpTra = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            lpTra.topMargin = UiUtils.dp(requireContext(), 12);
+            v.addView(tra, lpTra);
+        }
         if (huyDuoc) {
             MaterialButton huy = new MaterialButton(requireContext());
             huy.setText("Huỷ đơn");
@@ -230,7 +281,7 @@ public class KhachDonFragment extends BaseFragment {
             huy.setOnClickListener(x -> {
                 sheet.dismiss();
                 HopThoaiLyDo.hoi(requireContext(), "Huỷ đơn #" + d.getId(),
-                        "Khung giờ sẽ được mở lại cho người khác. Chỉ huỷ được trước giờ chơi.",
+                        "Khung giờ sẽ được mở lại cho người khác. Chỉ huỷ được trước giờ chơi." + canhBaoHoan(d),
                         "Lý do (không bắt buộc)", "Huỷ đơn", false,
                         lyDo -> ChayNen.chay(this, () -> dao.huyDon(d.getId(), lyDo), kq -> {
                             thongBao("Đã huỷ đơn #" + d.getId());
@@ -244,6 +295,27 @@ public class KhachDonFragment extends BaseFragment {
         if (hang.getChildCount() > 0) v.addView(hang);
         sheet.setContentView(v);
         sheet.show();
+    }
+
+    private void moThanhToan(long donId, long thanhToanId) {
+        Intent i = new Intent(requireContext(), ThanhToanActivity.class);
+        i.putExtra(ThanhToanActivity.EXTRA_DON_ID, donId);
+        i.putExtra(ThanhToanActivity.EXTRA_THANH_TOAN_ID, thanhToanId);
+        startActivity(i);
+    }
+
+    /** Quy định hoàn tiền khi khách huỷ: trước giờ chơi từ 24 giờ hoàn hết, sát giờ hơn mất phần cọc. */
+    private static String canhBaoHoan(DonDat d) {
+        if (d.getDaThu() <= 0) return "";
+        java.util.Calendar bd = UiUtils.ngayDbSangLich(d.getNgayDat());
+        String[] g = d.getGioBatDau().split(":");
+        bd.set(java.util.Calendar.HOUR_OF_DAY, Integer.parseInt(g[0]));
+        bd.set(java.util.Calendar.MINUTE, Integer.parseInt(g[1]));
+        boolean som = bd.getTimeInMillis() - System.currentTimeMillis() >= 24 * 3600_000L;
+        long hoan = som ? d.getDaThu() : Math.max(0, d.getDaThu() - d.getTienCoc());
+        return "\n\nBạn đã trả " + FormatUtils.tien(d.getDaThu()) + ". "
+                + (som ? "Huỷ trước giờ chơi từ 24 giờ: được hoàn " + FormatUtils.tien(hoan) + "."
+                : "Huỷ sát giờ (dưới 24 giờ): mất cọc" + (hoan > 0 ? ", được hoàn " + FormatUtils.tien(hoan) + "." : "."));
     }
 
     private static void dong(LayoutInflater inf, LinearLayout cha, int icon, String nhan, String giaTri) {

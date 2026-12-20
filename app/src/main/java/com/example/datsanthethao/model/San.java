@@ -12,6 +12,8 @@ public class San {
     private long coSoId;         // cơ sở kinh doanh chứa sân
     private String tenCoSo, diaChiCoSo, sdtCoSo;   // khách xem
     private Double khoangCach;                     // khách xem: km tới cơ sở (null = không rõ)
+    private int phanTramCoc = 30;                  // khách xem: % cọc của cơ sở
+    private boolean nhanChuyenKhoan;               // khách xem: chủ sân nhận chuyển khoản (thu cọc qua app)
     private long giaThue;        // VNĐ / 1 giờ
     private String diaChi;
     private String moTa;
@@ -52,6 +54,13 @@ public class San {
     public String getDiaChiCoSo() { return diaChiCoSo; }
     public String getSdtCoSo() { return sdtCoSo; }
     public Double getKhoangCach() { return khoangCach; }
+    public int getPhanTramCoc() { return phanTramCoc; }
+    public boolean isNhanChuyenKhoan() { return nhanChuyenKhoan; }
+    /** Tiền cọc của 1 đơn (giống máy chủ: % tổng tiền, làm tròn lên nghìn); 0 nếu chủ sân chưa nhận chuyển khoản. */
+    public long tinhCoc(long tongTien) {
+        if (!nhanChuyenKhoan || phanTramCoc <= 0) return 0;
+        return Math.min(tongTien, (long) Math.ceil(tongTien * phanTramCoc / 100.0 / 1000) * 1000);
+    }
     public void setDanhMucId(long danhMucId) { this.danhMucId = danhMucId; }
 
     public long getGiaThue() { return giaThue; }
@@ -130,6 +139,8 @@ public class San {
         s.diaChiCoSo = chuoi(o, "diaChiCoSo");
         s.sdtCoSo = chuoi(o, "sdtCoSo");
         s.khoangCach = CoSo.so(o, "khoangCach");
+        s.phanTramCoc = o.has("phanTramCoc") ? o.optInt("phanTramCoc", 30) : 30;
+        s.nhanChuyenKhoan = o.optBoolean("nhanChuyenKhoan");
         s.giaThue = o.optLong("giaThue");
         s.diaChi = chuoi(o, "diaChi");
         s.moTa = chuoi(o, "moTa");

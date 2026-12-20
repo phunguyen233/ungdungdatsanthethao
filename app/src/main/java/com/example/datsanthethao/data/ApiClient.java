@@ -139,6 +139,12 @@ public class ApiClient {
             THONG_BAO.put("thieu_thong_tin_co_so", "Nhập tên và địa chỉ cơ sở.");
             THONG_BAO.put("co_so_khong_hop_le", "Cơ sở không hợp lệ, hãy chọn lại.");
             THONG_BAO.put("chua_co_co_so", "Bạn chưa có cơ sở nào. Hãy tạo cơ sở trước khi thêm sân.");
+            THONG_BAO.put("chu_san_chua_nhan_chuyen_khoan", "Sân này chưa nhận chuyển khoản. Bạn thanh toán tại sân nhé.");
+            THONG_BAO.put("khong_the_thanh_toan", "Đơn này không còn thanh toán được.");
+            THONG_BAO.put("da_thanh_toan_du", "Đơn đã được thanh toán đủ.");
+            THONG_BAO.put("khong_can_coc", "Đơn này không cần đặt cọc nữa.");
+            THONG_BAO.put("da_nhan_roi", "Khoản này đã được ghi nhận rồi.");
+            THONG_BAO.put("khong_co_tien_hoan", "Đơn này không có tiền cần hoàn."); 
             THONG_BAO.put("san_khong_nhan_dat", "Sân này hiện không nhận đặt.");
             THONG_BAO.put("gio_da_qua", "Khung giờ này đã qua, hãy chọn giờ khác.");
             THONG_BAO.put("khong_the_huy", "Đơn này không huỷ được nữa.");

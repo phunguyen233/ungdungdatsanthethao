@@ -20,6 +20,7 @@ import com.example.datsanthethao.model.San;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.button.MaterialButtonToggleGroup;
 
 import java.util.Calendar;
 import java.util.function.Consumer;
@@ -76,6 +77,9 @@ final class DatSanKhach {
         ((TextView) o.findViewById(R.id.tvThang)).setTextColor(phu);
     }
 
+    /** Thời gian giữ chỗ chờ cọc (giống máy chủ). */
+    static final int GIU_CHO_PHUT = 15;
+
     static String nhanNgay(String ngay) {
         return UiUtils.thu(UiUtils.ngayDbSangLich(ngay)) + ", " + FormatUtils.ngayDbSangVn(ngay);
     }
@@ -90,8 +94,13 @@ final class DatSanKhach {
         iv.setImageResource(UiUtils.iconLoaiSan(san.getLoaiSan()));
         iv.setImageTintList(ColorStateList.valueOf(mau));
         iv.setBackgroundTintList(ColorStateList.valueOf(UiUtils.mauNhat(mau)));
-        ((TextView) v.findViewById(R.id.tvTieuDeSheet)).setText("Gửi yêu cầu đặt sân");
-        ((TextView) v.findViewById(R.id.tvPhuDeSheet)).setText("Chủ sân sẽ xác nhận đơn của bạn. Thanh toán tại sân.");
+        long tong = san.tinhTien(ngay, bd, kt);
+        long coc = san.tinhCoc(tong);
+        boolean chuyenKhoan = san.isNhanChuyenKhoan() && coc > 0;
+        ((TextView) v.findViewById(R.id.tvTieuDeSheet)).setText(chuyenKhoan ? "Đặt sân & thanh toán" : "Gửi yêu cầu đặt sân");
+        ((TextView) v.findViewById(R.id.tvPhuDeSheet)).setText(chuyenKhoan
+                ? "Chuyển khoản trong " + GIU_CHO_PHUT + " phút để giữ sân. Tiền về là sân được xác nhận ngay."
+                : "Chủ sân sẽ xác nhận đơn của bạn. Thanh toán tại sân.");
         ((TextView) v.findViewById(R.id.tvTenSan)).setText(san.getTenSan());
         ((TextView) v.findViewById(R.id.tvLoaiGia)).setText(san.getLoaiSan() + " · " + san.getTenCoSo());
         dong(v.findViewById(R.id.dongNgay), R.drawable.ic_calendar, "Ngày", nhanNgay(ngay));
@@ -100,14 +109,45 @@ final class DatSanKhach {
         String dc = co(san.getDiaChi()) ? san.getDiaChi() : co(san.getDiaChiCoSo()) ? san.getDiaChiCoSo() : "—";
         dong(v.findViewById(R.id.dongKhach), R.drawable.ic_location, "Địa chỉ", dc);
         dong(v.findViewById(R.id.dongThanhToan), R.drawable.ic_notes, "Ghi chú", co(ghiChu) ? ghiChu : "Không có");
-        ((TextView) v.findViewById(R.id.tvTongTien)).setText(FormatUtils.tien(san.tinhTien(ngay, bd, kt)));
+        ((TextView) v.findViewById(R.id.tvTongTien)).setText(FormatUtils.tien(tong));
         MaterialButton ok = v.findViewById(R.id.btnXacNhan);
-        ok.setText("Gửi yêu cầu");
+        ok.setText(chuyenKhoan ? "Đặt & chuyển khoản" : "Gửi yêu cầu");
+        // Cọc (mặc định) hay trả đủ; cơ sở đặt cọc 100% thì chỉ có trả đủ
+        boolean[] traHet = {coc >= tong};
+        if (chuyenKhoan) {
+            v.findViewById(R.id.khungChonTra).setVisibility(View.VISIBLE);
+            MaterialButtonToggleGroup nhom = v.findViewById(R.id.nhomTra);
+            MaterialButton btnCoc = v.findViewById(R.id.btnTraCoc);
+            MaterialButton btnHet = v.findViewById(R.id.btnTraHet);
+            TextView ghiChu_ = v.findViewById(R.id.tvGhiChuTra);
+            btnCoc.setText("Cọc " + san.getPhanTramCoc() + "%\n" + FormatUtils.tien(coc));
+            btnHet.setText("Trả đủ\n" + FormatUtils.tien(tong));
+            if (coc >= tong) btnCoc.setVisibility(View.GONE);
+            Runnable ve = () -> ghiChu_.setText(traHet[0]
+                    ? "Chuyển " + FormatUtils.tien(tong) + " ngay, tới sân chỉ việc chơi."
+                    : "Chuyển cọc " + FormatUtils.tien(coc) + " ngay; còn " + FormatUtils.tien(tong - coc)
+                    + " trả tại sân hoặc chuyển khoản sau. Huỷ trước giờ chơi từ 24 giờ được hoàn cọc.");
+            nhom.check(traHet[0] ? R.id.btnTraHet : R.id.btnTraCoc);
+            ve.run();
+            nhom.addOnButtonCheckedListener((g, id, chon) -> {
+                if (!chon) return;
+                traHet[0] = id == R.id.btnTraHet;
+                ve.run();
+            });
+        }
         v.findViewById(R.id.btnXemLai).setOnClickListener(x -> sheet.dismiss());
         ok.setOnClickListener(x -> {
             sheet.dismiss();
             KhachHangDAO dao = new KhachHangDAO(a);
-            ChayNen.chay(a, () -> dao.datSan(san.getId(), ngay, bd, kt, ghiChu), don -> {
+            ChayNen.chay(a, () -> dao.datSan(san.getId(), ngay, bd, kt, ghiChu, traHet[0]), don -> {
+                // Có khoản cần chuyển: mở ngay màn QR thanh toán
+                if (don.thanhToanDangCho() != null) {
+                    Intent tt = new Intent(a, ThanhToanActivity.class);
+                    tt.putExtra(ThanhToanActivity.EXTRA_DON_ID, don.getId());
+                    a.startActivity(tt);
+                    a.finish();
+                    return;
+                }
                 a.thongBao("Đã gửi yêu cầu đặt sân #" + don.getId() + ". Chờ chủ sân xác nhận.");
                 Intent i = new Intent(a, KhachMainActivity.class);
                 i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
