@@ -197,7 +197,10 @@ public class ChiTietDonActivity extends BaseActivity {
         veChuyenKhoan(daHuy);
     }
 
-    /** Các lần khách chuyển khoản qua app + nút "Đã nhận" (khi SePay chưa tự khớp) và hoàn tiền. */
+    /**
+     * Các lần khách chuyển khoản qua app. Tiền vào tài khoản hệ thống (Admin) rồi vào ví chủ sân sau giờ chơi;
+     * giao dịch không tự khớp và hoàn tiền cho khách đều do Admin xử lý.
+     */
     private void veChuyenKhoan(boolean daHuy) {
         android.widget.LinearLayout k = findViewById(R.id.khungChuyenKhoan);
         k.removeAllViews();
@@ -205,35 +208,22 @@ public class ChiTietDonActivity extends BaseActivity {
             k.addView(dongChu("Cọc yêu cầu: " + FormatUtils.tien(don.getTienCoc())
                     + (don.getDaThu() >= don.getTienCoc() ? " · đã cọc" : " · chưa cọc"), R.color.chu_phu, false));
         }
+        long quaApp = 0;
         for (com.example.datsanthethao.model.ThanhToan t : don.getThanhToan()) {
+            quaApp += t.getSoTienNhan();
             String chu = t.tenLoai() + " " + FormatUtils.tien(t.getSoTien()) + " · mã " + t.getMa() + "\n" + t.tenTrangThai()
                     + (t.getSoTienNhan() > 0 && !t.daNhan() ? " (đã nhận " + FormatUtils.tien(t.getSoTienNhan()) + ")" : "");
             k.addView(dongChu(chu, t.daNhan() ? R.color.xanh_chinh : t.dangCho() ? R.color.cam : R.color.chu_phu, true));
-            if (t.dangCho() && !daHuy) {
-                com.google.android.material.button.MaterialButton b = nutVien("Đã nhận " + FormatUtils.tien(t.conPhaiChuyen()) + " (xác nhận tay)");
-                b.setOnClickListener(v -> new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                        .setTitle("Xác nhận đã nhận tiền?")
-                        .setMessage("Chỉ bấm khi bạn đã thấy " + FormatUtils.tien(t.conPhaiChuyen()) + " với nội dung " + t.getMa()
-                                + " trong tài khoản. Đơn chờ xác nhận sẽ được xác nhận luôn.")
-                        .setPositiveButton("Đã nhận", (d, w) -> ChayNen.chay(this,
-                                () -> donDatDAO.xacNhanDaNhan(don.getId(), t.getId()), moi -> {
-                                    thongBao("Đã ghi nhận tiền " + t.getMa());
-                                    hienThi();
-                                }, this::thongBao))
-                        .setNegativeButton("Huỷ", null)
-                        .show());
-                k.addView(b);
-            }
+        }
+        if (quaApp > 0) {
+            long hoanCk = Math.min(don.getTienHoan(), quaApp);
+            k.addView(dongChu("Khách đã chuyển qua app " + FormatUtils.tien(quaApp)
+                    + (quaApp > hoanCk ? " · " + FormatUtils.tien(quaApp - hoanCk) + " vào Ví của bạn sau giờ chơi" : ""),
+                    R.color.chu_phu, false));
         }
         if (don.getTienHoan() > 0) {
-            k.addView(dongChu((don.isDaHoan() ? "Đã hoàn cho khách " : "Cần hoàn cho khách ") + FormatUtils.tien(don.getTienHoan()),
-                    don.isDaHoan() ? R.color.xanh_chinh : R.color.mau_do, true));
-            com.google.android.material.button.MaterialButton b = nutVien(don.isDaHoan() ? "Bỏ đánh dấu đã hoàn" : "Đánh dấu đã hoàn tiền");
-            b.setOnClickListener(v -> ChayNen.chay(this, () -> donDatDAO.danhDauDaHoan(don.getId(), !don.isDaHoan()), moi -> {
-                thongBao(moi.isDaHoan() ? "Đã đánh dấu hoàn tiền" : "Đã bỏ đánh dấu");
-                hienThi();
-            }, this::thongBao));
-            k.addView(b);
+            k.addView(dongChu((don.isDaHoan() ? "Admin đã hoàn cho khách " : "Admin sẽ hoàn cho khách ")
+                    + FormatUtils.tien(don.getTienHoan()), don.isDaHoan() ? R.color.xanh_chinh : R.color.cam, true));
         }
         k.setVisibility(k.getChildCount() > 0 ? View.VISIBLE : View.GONE);
     }
@@ -246,13 +236,6 @@ public class ChiTietDonActivity extends BaseActivity {
         if (dam) tv.setTypeface(tv.getTypeface(), android.graphics.Typeface.BOLD);
         tv.setPadding(0, UiUtils.dp(this, 6), 0, 0);
         return tv;
-    }
-
-    private com.google.android.material.button.MaterialButton nutVien(String chu) {
-        com.google.android.material.button.MaterialButton b = new com.google.android.material.button.MaterialButton(
-                this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        b.setText(chu);
-        return b;
     }
 
     private void veLichCoDinh() {

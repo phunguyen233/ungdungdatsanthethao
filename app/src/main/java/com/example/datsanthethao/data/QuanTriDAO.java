@@ -74,6 +74,67 @@ public class QuanTriDAO {
         return ds;
     }
 
+    // ===== Tài chính (nền tảng thu hộ) =====
+
+    /** soRutCho, tienRutCho, soCanHoan, soDoiSoat, daKhaiTaiKhoan, coKhoaSepay */
+    public JSONObject demTaiChinh() throws ApiException {
+        return api.get("/qt/tai-chinh/dem");
+    }
+
+    public List<ViDAO.YeuCauRut> dsRut(boolean daXuLy) throws ApiException {
+        JSONArray mang = api.getMang("/qt/rut-tien" + (daXuLy ? "?trangThai=da_xu_ly" : ""));
+        List<ViDAO.YeuCauRut> ds = new ArrayList<>();
+        for (int i = 0; i < mang.length(); i++) ds.add(ViDAO.YeuCauRut.tuJson(mang.optJSONObject(i)));
+        return ds;
+    }
+
+    /** Đã chuyển khoản xong (maGiaoDich) hoặc từ chối (lyDo). */
+    public void xuLyRut(long id, boolean daChuyen, String maGiaoDichHoacLyDo) throws ApiException {
+        try {
+            JSONObject b = new JSONObject().put("hanhDong", daChuyen ? "hoan_thanh" : "tu_choi");
+            b.put(daChuyen ? "maGiaoDich" : "lyDo", maGiaoDichHoacLyDo);
+            api.patch("/qt/rut-tien/" + id, b);
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Đơn cần hoàn cho khách (daHoan = false) / đã hoàn. Mỗi phần tử: donId, tenKhach, sdtKhach, soTienHoan, ... */
+    public List<JSONObject> dsHoan(boolean daHoan) throws ApiException {
+        return docMang(api.getMang("/qt/hoan-tien?daHoan=" + daHoan));
+    }
+
+    public void xacNhanHoan(long donId, String maGiaoDich) throws ApiException {
+        try {
+            api.patch("/qt/hoan-tien/" + donId, new JSONObject().put("maGiaoDich", maGiaoDich));
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Giao dịch SePay chưa khớp (daXuLy = false) / đã xử lý. Mỗi phần tử: sepayId, soTien, noiDung, ketQua, ... */
+    public List<JSONObject> dsDoiSoat(boolean daXuLy) throws ApiException {
+        return docMang(api.getMang("/qt/doi-soat?daXuLy=" + daXuLy));
+    }
+
+    /** maThanhToan (BSP…) = ghi tiền vào lần thanh toán đó; null = chỉ đánh dấu đã xử lý kèm ghi chú. */
+    public void xuLyDoiSoat(long sepayId, String maThanhToan, String ghiChu) throws ApiException {
+        try {
+            JSONObject b = new JSONObject();
+            if (maThanhToan != null) b.put("maThanhToan", maThanhToan);
+            if (ghiChu != null) b.put("ghiChu", ghiChu);
+            api.patch("/qt/doi-soat/" + sepayId, b);
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static List<JSONObject> docMang(JSONArray mang) {
+        List<JSONObject> ds = new ArrayList<>();
+        for (int i = 0; i < mang.length(); i++) ds.add(mang.optJSONObject(i));
+        return ds;
+    }
+
     public TaiKhoan khoaTaiKhoan(long id, boolean khoa) throws ApiException {
         try {
             return TaiKhoan.tuJson(api.patch("/qt/tai-khoan/" + id, new JSONObject().put("biKhoa", khoa)));

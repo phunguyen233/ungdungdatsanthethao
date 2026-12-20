@@ -1,10 +1,10 @@
 /**
  * Thanh toán chuyển khoản qua SePay: đặt cọc, giữ chỗ 15 phút, trả phần còn lại, hoàn cọc.
  *
- * - Tiền vào thẳng tài khoản ngân hàng của từng chủ sân. Khách quét VietQR có sẵn số tiền + mã "BSP<id>".
- * - SePay theo dõi tài khoản của chủ sân và gọi POST /sepay/webhook (header "Authorization: Apikey <khoá>").
- *   Máy chủ tìm chủ sân theo khoá, tìm lần thanh toán theo mã trong nội dung chuyển khoản rồi ghi nhận tiền.
- * - Chưa có SePay: chủ sân bấm "Đã nhận tiền" bằng tay (cùng hàm ghiNhanTien).
+ * - Nền tảng thu hộ: khách chuyển vào MỘT tài khoản của Admin (cau_hinh_thanh_toan), VietQR có sẵn số tiền + mã "BSP<id>".
+ * - SePay theo dõi tài khoản đó và gọi POST /sepay/webhook (header "Authorization: Apikey <khoá hệ thống>").
+ *   Máy chủ tìm lần thanh toán theo mã trong nội dung chuyển khoản rồi ghi nhận tiền; tiền vào ví chủ sân (xem vi.js).
+ * - Giao dịch không tự khớp: Admin đối soát tay (gán vào mã BSP… hoặc đánh dấu đã xử lý).
  */
 const crypto = require('crypto');
 
@@ -121,16 +121,15 @@ function conDuHanHoan(ngayDat, gioBatDau) {
   return batDau - Date.now() >= HOAN_TRUOC_GIO * 3600e3;
 }
 
-/** POST /sepay/webhook – không cần đăng nhập, xác thực bằng khoá API của chủ sân. */
+/** POST /sepay/webhook – không cần đăng nhập, xác thực bằng khoá API của hệ thống (Super Admin tạo trong app). */
 function ganWebhook(app, { pool, giaoDich, bat }) {
   app.post('/sepay/webhook', bat(async (req, res) => {
     const auth = String(req.get('authorization') || '');
     const m = /^apikey\s+(.+)$/i.exec(auth.trim());
     if (!m) return res.status(401).json({ success: false, loi: 'thieu_khoa' });
-    const chu = (await pool.query(
-      `select id, so_tai_khoan from tai_khoan where sepay_khoa = $1 and vai_tro in ('quan_ly', 'nhan_vien')`,
-      [bamKhoa(m[1].trim())])).rows[0];
-    if (!chu) return res.status(401).json({ success: false, loi: 'sai_khoa' });
+    const ch = (await pool.query(
+      'select so_tai_khoan from cau_hinh_thanh_toan where id = 1 and sepay_khoa = $1', [bamKhoa(m[1].trim())])).rows[0];
+    if (!ch) return res.status(401).json({ success: false, loi: 'sai_khoa' });
 
     const b = req.body || {};
     const sepayId = Number(b.id);
@@ -145,32 +144,42 @@ function ganWebhook(app, { pool, giaoDich, bat }) {
     const ma = MA_REGEX.exec(noiDung);
     const ketQua = await giaoDich(async (c) => {
       const moi = await c.query(
-        `insert into giao_dich_sepay (sepay_id, chu_id, so_tien, noi_dung, ket_qua) values ($1, $2, $3, $4, 'dang_xu_ly')
+        `insert into giao_dich_sepay (sepay_id, so_tien, noi_dung, ket_qua) values ($1, $2, $3, 'dang_xu_ly')
          on conflict (sepay_id) do nothing returning sepay_id`,
-        [sepayId, chu.id, soTien, String(b.content || '').slice(0, 500)]);
+        [sepayId, soTien, String(b.content || '').slice(0, 500)]);
       if (!moi.rows.length) return 'trung_lap';
-      const ghi = (kq, ttId = null) => c.query(
-        'update giao_dich_sepay set ket_qua = $2, thanh_toan_id = $3 where sepay_id = $1', [sepayId, kq, ttId])
-        .then(() => kq);
-      if (!ma) return ghi('khong_khop_ma');
-      // Lần thanh toán phải thuộc đơn ở sân của chính chủ sân này
-      const tt = (await c.query(
-        `select t.* from thanh_toan t join don_dat d on d.id = t.don_id join san s on s.id = d.san_id
-         where t.id = $1 and s.tai_khoan_id = $2 for update of t`, [Number(ma[1]), chu.id])).rows[0];
-      if (!tt) return ghi('khong_khop_ma');
-      // Tiền phải vào đúng tài khoản chủ sân đã khai (số tài khoản chính hoặc tài khoản ảo VA)
+      const ghi = (kq, tt = null) => c.query(
+        `update giao_dich_sepay set ket_qua = $2, thanh_toan_id = $3,
+           chu_id = (select s.tai_khoan_id from thanh_toan t join don_dat d on d.id = t.don_id
+                     join san s on s.id = d.san_id where t.id = $3)
+         where sepay_id = $1`, [sepayId, kq, tt ? tt.id : null]).then(() => kq);
+      // Tiền phải vào đúng tài khoản hệ thống (số tài khoản chính hoặc tài khoản ảo VA)
       const gon = (x) => String(x || '').replace(/\s/g, '');
-      if (chu.so_tai_khoan && ![b.accountNumber, b.subAccount].some((x) => gon(x) && gon(x) === gon(chu.so_tai_khoan))) {
-        return ghi('sai_tai_khoan', tt.id);
+      if (ch.so_tai_khoan && ![b.accountNumber, b.subAccount].some((x) => gon(x) && gon(x) === gon(ch.so_tai_khoan))) {
+        return ghi('sai_tai_khoan');
       }
-      const don = (await c.query('select * from don_dat where id = $1 for update', [tt.don_id])).rows[0];
-      return ghi(await ghiNhanTien(c, tt, don, soTien, 'sepay'), tt.id);
+      if (!ma) return ghi('khong_khop_ma');
+      const kq = await ghiVaoDon(c, Number(ma[1]), soTien, 'sepay');
+      return kq ? ghi(kq.ketQua, kq.tt) : ghi('khong_khop_ma');
     });
     res.json({ success: true, ketQua });
   }));
 }
 
+/**
+ * Ghi soTien cho lần thanh toán ttId: khoá đơn trước rồi tới lần thanh toán (cùng thứ tự với các chỗ khác, tránh deadlock).
+ * @return {ketQua, tt} hoặc null nếu không có mã này.
+ */
+async function ghiVaoDon(c, ttId, soTien, cach) {
+  if (!Number.isSafeInteger(ttId)) return null;
+  const goc = (await c.query('select don_id from thanh_toan where id = $1', [ttId])).rows[0];
+  if (!goc) return null;
+  const don = (await c.query('select * from don_dat where id = $1 for update', [goc.don_id])).rows[0];
+  const tt = (await c.query('select * from thanh_toan where id = $1 for update', [ttId])).rows[0];
+  return { ketQua: await ghiNhanTien(c, tt, don, soTien, cach), tt };
+}
+
 module.exports = {
   GIU_CHO_PHUT, MA_TIEN_TO, COT_TIEN_DON, tinhCoc, bamKhoa, taoKhoa,
-  donDepHetHan, taoThanhToan, ghiNhanTien, khiDongDon, conDuHanHoan, ganWebhook,
+  donDepHetHan, taoThanhToan, ghiNhanTien, ghiVaoDon, khiDongDon, conDuHanHoan, ganWebhook,
 };

@@ -7,7 +7,11 @@ import com.example.datsanthethao.data.ApiClient.ApiException;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Chủ sân: tài khoản ngân hàng nhận tiền + kết nối SePay (webhook). Chỉ gọi trong ChayNen.chay(...). */
+/**
+ * Tài khoản ngân hàng. Chỉ gọi trong ChayNen.chay(...).
+ * - Chủ sân (heThong = false): tài khoản nhận tiền RÚT từ ví.
+ * - Super Admin (heThong = true): tài khoản nhận tiền của cả hệ thống (khách quét QR chuyển vào) + khoá webhook SePay.
+ */
 public class NhanTienDAO {
 
     /** Thông tin nhận tiền. khoaMoi chỉ có ngay sau khi tạo khoá (máy chủ không lưu khoá gốc). */
@@ -33,28 +37,30 @@ public class NhanTienDAO {
     }
 
     private final ApiClient api;
+    private final String duongDan;
 
-    public NhanTienDAO(Context context) {
+    public NhanTienDAO(Context context, boolean heThong) {
         api = new ApiClient(context);
+        duongDan = heThong ? "/qt/thanh-toan" : "/nhan-tien";
     }
 
     public NhanTien lay() throws ApiException {
-        return NhanTien.tuJson(api.get("/nhan-tien"));
+        return NhanTien.tuJson(api.get(duongDan));
     }
 
-    /** Bỏ trống cả 3 = tắt thu cọc qua app. */
+    /** Bỏ trống cả 3 = xoá tài khoản (hệ thống: tắt thanh toán qua app). */
     public NhanTien luu(String nganHang, String soTaiKhoan, String chuTaiKhoan) throws ApiException {
         try {
-            return NhanTien.tuJson(api.put("/nhan-tien", new JSONObject().put("nganHang", nganHang)
+            return NhanTien.tuJson(api.put(duongDan, new JSONObject().put("nganHang", nganHang)
                     .put("soTaiKhoan", soTaiKhoan).put("chuTaiKhoan", chuTaiKhoan)));
         } catch (JSONException e) {
             throw new IllegalStateException(e);
         }
     }
 
-    /** Tạo khoá API mới cho webhook SePay (khoá cũ hết hiệu lực). */
+    /** Super Admin: tạo khoá API mới cho webhook SePay của hệ thống (khoá cũ hết hiệu lực). */
     public NhanTien taoKhoaSepay() throws ApiException {
-        NhanTien n = NhanTien.tuJson(api.post("/nhan-tien/khoa-sepay", new JSONObject()));
+        NhanTien n = NhanTien.tuJson(api.post("/qt/thanh-toan/khoa-sepay", new JSONObject()));
         n.coKhoaSepay = true;
         return n;
     }

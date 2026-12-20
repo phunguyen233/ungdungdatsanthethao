@@ -20,6 +20,16 @@ public final class HopThoaiLyDo {
 
     public static void hoi(Context c, String tieuDe, String loiNhan, String goiY, String nutOk,
                            boolean batBuoc, Consumer<String> khiOk) {
+        hoi(c, tieuDe, loiNhan, goiY, nutOk, batBuoc ? "Hãy nhập lý do" : null, khiOk);
+    }
+
+    /** Hỏi 1 dòng chữ bắt buộc (vd mã giao dịch ngân hàng): trống thì báo "Hãy nhập " + gợi ý. */
+    public static void nhap(Context c, String tieuDe, String loiNhan, String goiY, String nutOk, Consumer<String> khiOk) {
+        hoi(c, tieuDe, loiNhan, goiY, nutOk, "Hãy nhập " + goiY.toLowerCase(), khiOk);
+    }
+
+    private static void hoi(Context c, String tieuDe, String loiNhan, String goiY, String nutOk,
+                            String loiTrong, Consumer<String> khiOk) {
         TextInputLayout til = new TextInputLayout(c);
         til.setHint(goiY);
         TextInputEditText edt = new TextInputEditText(til.getContext());
@@ -41,8 +51,8 @@ public final class HopThoaiLyDo {
                 .create();
         d.setOnShowListener(x -> d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(b -> {
             String lyDo = KiemTra.chu(til);
-            if (batBuoc && lyDo.isEmpty()) {
-                KiemTra.baoLoi(til, "Hãy nhập lý do");
+            if (loiTrong != null && lyDo.isEmpty()) {
+                KiemTra.baoLoi(til, loiTrong);
                 return;
             }
             d.dismiss();

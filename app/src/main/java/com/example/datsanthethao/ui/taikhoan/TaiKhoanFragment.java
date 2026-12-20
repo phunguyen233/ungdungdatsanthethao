@@ -91,8 +91,8 @@ public class TaiKhoanFragment extends BaseFragment {
                     x -> startActivity(new Intent(requireContext(),
                             com.example.datsanthethao.ui.coso.CoSoActivity.class)));
             ganMuc(v.findViewById(R.id.mucNhanTien), R.drawable.ic_money, R.color.cam,
-                    "Nhận tiền & SePay", "Tài khoản nhận cọc, tự xác nhận chuyển khoản",
-                    x -> startActivity(new Intent(requireContext(), NhanTienActivity.class)));
+                    "Ví Booking Sport", "Tiền khách chuyển qua app, rút về tài khoản của bạn",
+                    x -> startActivity(new Intent(requireContext(), ViActivity.class)));
             ganMuc(v.findViewById(R.id.mucThongKe), R.drawable.ic_chart, R.color.tim,
                     "Báo cáo & thống kê", "Doanh thu, số đơn theo sân",
                     x -> startActivity(new Intent(requireContext(), ThongKeActivity.class)));

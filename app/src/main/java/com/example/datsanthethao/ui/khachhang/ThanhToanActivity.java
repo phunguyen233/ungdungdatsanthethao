@@ -152,7 +152,7 @@ public class ThanhToanActivity extends BaseActivity {
         if (!moi.dangCho()) {
             ketThuc(false, ThanhToan.HET_HAN.equals(moi.getTrangThai())
                     ? "Hết " + DatSanKhach.GIU_CHO_PHUT + " phút giữ sân, đơn đã tự huỷ" : "Khoản thanh toán đã huỷ");
-            tvLuuY.setText("Nếu bạn đã lỡ chuyển tiền, chủ sân sẽ hoàn lại. Bạn có thể đặt lại khung giờ khác.");
+            tvLuuY.setText("Nếu bạn đã lỡ chuyển tiền, Booking Sport sẽ hoàn lại. Bạn có thể đặt lại khung giờ khác.");
             return;
         }
         // Đang chờ tiền về

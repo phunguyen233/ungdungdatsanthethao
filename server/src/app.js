@@ -5,6 +5,7 @@ const { pool, giaoDich } = require('./db');
 const { taoToken, canDangNhap } = require('./auth');
 const { coGuiEmail, guiEmail } = require('./mail');
 const tt = require('./thanh_toan');
+const vi = require('./vi');
 
 /*
  * API cho app Đặt Sân Thể Thao. Mỗi tài khoản là 1 chủ sân, chỉ thấy sân + đơn của mình:
@@ -278,7 +279,7 @@ function taoApp() {
   /** Chỉ cho các vai trò này; vai trò khác nhận 403 "khong_co_quyen" (kiểm tra ở backend, không tin app). */
   const chiCho = (...vaiTro) => (req, res, next) => (vaiTro.flat().includes(req.vaiTro)
     ? next() : sai(res, 'khong_co_quyen', 403));
-  app.use(['/san', '/don', '/lich-co-dinh', '/lich-tong', '/khach', '/thong-ke', '/co-so', '/nhan-tien'], chiCho(CHU_SAN));
+  app.use(['/san', '/don', '/lich-co-dinh', '/lich-tong', '/khach', '/thong-ke', '/co-so', '/nhan-tien', '/vi'], chiCho(CHU_SAN));
   app.use('/kh', chiCho(KHACH));
   app.use('/qt', chiCho(QUAN_TRI));
 
@@ -743,6 +744,12 @@ function taoApp() {
       if (coTrangThai) {
         const moi = chuoi(req.body.trangThai);
         if (!(CHUYEN_HOP_LE[d.trang_thai] || []).includes(moi)) return { loi: 'khong_the_chuyen', status: 409 };
+        // Đơn đã qua giờ chơi có tiền khách chuyển qua app: tiền đã vào ví chủ sân, không huỷ được nữa
+        if (moi === DON_HUY) {
+          const { rows: x } = await c.query(
+            `select 1 from don_dat d ${vi.TIEN_DON} where d.id = $1 and o.online > 0 and ${vi.DA_QUA_GIO}`, [d.id]);
+          if (x.length) return { loi: 'da_qua_gio_choi_co_tien', status: 409 };
+        }
         trangThai = moi;
       }
       let daThu = d.da_thu;
@@ -764,72 +771,33 @@ function taoApp() {
     res.json(kq.don);
   }));
 
-  // ======================= THANH TOÁN (chủ sân) =======================
+  // ======================= NHẬN TIỀN (chủ sân) =======================
+  // Tiền khách chuyển vào tài khoản hệ thống (Admin) rồi vào ví chủ sân (vi.js). Xác nhận tay / hoàn tiền: Admin làm.
 
-  /** Chủ sân xác nhận đã nhận tiền của 1 lần chuyển khoản (khi chưa dùng SePay hoặc SePay không tự khớp). */
-  app.patch('/don/:id/thanh-toan/:ttId', bat(async (req, res) => {
-    if (req.body.daNhan !== true) return sai(res, 'du_lieu_khong_hop_le');
-    const kq = await giaoDich(async (c) => {
-      const don = (await c.query(
-        `select d.* from don_dat d join san s on s.id = d.san_id where d.id = $1 and s.tai_khoan_id = $2 for update of d`,
-        [req.params.id, req.taiKhoanId])).rows[0];
-      if (!don) return { loi: 'khong_tim_thay', status: 404 };
-      const t = (await c.query('select * from thanh_toan where id = $1 and don_id = $2 for update',
-        [req.params.ttId, don.id])).rows[0];
-      if (!t) return { loi: 'khong_tim_thay', status: 404 };
-      if (t.trang_thai === 'da_nhan') return { loi: 'da_nhan_roi', status: 409 };
-      await tt.ghiNhanTien(c, t, don, t.so_tien - (t.so_tien_nhan || 0), 'tay');
-      return { don: (await c.query(`${CHON_DON} where d.id = $1`, [don.id])).rows[0] };
-    });
-    if (kq.loi) return sai(res, kq.loi, kq.status);
-    res.json(kq.don);
-  }));
-
-  /** Chủ sân đánh dấu đã hoàn tiền cho khách. */
-  app.patch('/don/:id/hoan', bat(async (req, res) => {
-    if (typeof req.body.daHoan !== 'boolean') return sai(res, 'du_lieu_khong_hop_le');
-    const { rows } = await pool.query(
-      `update don_dat d set da_hoan = $3 from san s
-       where s.id = d.san_id and d.id = $1 and s.tai_khoan_id = $2 and d.tien_hoan > 0 returning d.id`,
-      [req.params.id, req.taiKhoanId, req.body.daHoan]);
-    if (!rows.length) return sai(res, 'khong_co_tien_hoan', 409);
-    res.json((await pool.query(`${CHON_DON} where d.id = $1`, [rows[0].id])).rows[0]);
-  }));
-
-  const COT_NHAN_TIEN = `ngan_hang as "nganHang", so_tai_khoan as "soTaiKhoan", chu_tai_khoan as "chuTaiKhoan",
-    (sepay_khoa is not null) as "coKhoaSepay"`;
-  /** Địa chỉ webhook để chủ sân dán vào SePay (đằng sau proxy của Render: dùng x-forwarded-proto). */
+  /** Địa chỉ webhook SePay của hệ thống (đằng sau proxy của Render: dùng x-forwarded-proto). */
   const urlWebhook = (req) => `${process.env.PUBLIC_URL
     || `${(req.get('x-forwarded-proto') || req.protocol).split(',')[0]}://${req.get('host')}`}/sepay/webhook`;
 
-  /** Tài khoản nhận tiền của chủ sân + trạng thái kết nối SePay. */
+  const COT_NHAN_TIEN = `ngan_hang as "nganHang", so_tai_khoan as "soTaiKhoan", chu_tai_khoan as "chuTaiKhoan"`;
+
+  /** Tài khoản ngân hàng chủ sân nhận tiền rút từ ví. */
   app.get('/nhan-tien', bat(async (req, res) => {
     const { rows } = await pool.query(`select ${COT_NHAN_TIEN} from tai_khoan where id = $1`, [req.taiKhoanId]);
-    res.json({ ...rows[0], webhookUrl: urlWebhook(req), tienToMa: tt.MA_TIEN_TO });
+    res.json(rows[0]);
   }));
 
-  /** Lưu tài khoản nhận tiền. Bỏ trống cả 3 = tắt thu cọc qua app (khách trả tại sân). */
+  /** Lưu tài khoản nhận tiền rút. Bỏ trống cả 3 = xoá. */
   app.put('/nhan-tien', bat(async (req, res) => {
-    const nganHang = chuoi(req.body.nganHang);
-    const soTaiKhoan = chuoi(req.body.soTaiKhoan).replace(/\s/g, '');
-    const chuTaiKhoan = chuoi(req.body.chuTaiKhoan).toUpperCase();
-    const tat = !nganHang && !soTaiKhoan && !chuTaiKhoan;
-    if (!tat && (!nganHang || nganHang.length > 40 || !/^[0-9A-Za-z]{4,25}$/.test(soTaiKhoan)
-      || !chuTaiKhoan || chuTaiKhoan.length > 60)) {
-      return sai(res, 'du_lieu_khong_hop_le');
-    }
+    const tk = vi.docTaiKhoanNganHang(req.body, chuoi);
+    if (!tk) return sai(res, 'du_lieu_khong_hop_le');
     const { rows } = await pool.query(
       `update tai_khoan set ngan_hang = $2, so_tai_khoan = $3, chu_tai_khoan = $4 where id = $1 returning ${COT_NHAN_TIEN}`,
-      [req.taiKhoanId, tat ? null : nganHang, tat ? null : soTaiKhoan, tat ? null : chuTaiKhoan]);
-    res.json({ ...rows[0], webhookUrl: urlWebhook(req), tienToMa: tt.MA_TIEN_TO });
+      [req.taiKhoanId, ...(tk.xoa ? [null, null, null] : [tk.nganHang, tk.soTaiKhoan, tk.chuTaiKhoan])]);
+    res.json(rows[0]);
   }));
 
-  /** Tạo khoá API mới cho webhook SePay. Khoá chỉ trả về 1 lần (máy chủ chỉ lưu bản băm). */
-  app.post('/nhan-tien/khoa-sepay', bat(async (req, res) => {
-    const khoa = tt.taoKhoa();
-    await pool.query('update tai_khoan set sepay_khoa = $2 where id = $1', [req.taiKhoanId, tt.bamKhoa(khoa)]);
-    res.json({ khoa, webhookUrl: urlWebhook(req), tienToMa: tt.MA_TIEN_TO });
-  }));
+  // Ví chủ sân + tài chính Super Admin (rút tiền, hoàn tiền, đối soát, tài khoản hệ thống)
+  vi.ganVi(app, { pool, giaoDich, bat, sai, chuoi, urlWebhook });
 
   // ======================= LỊCH CỐ ĐỊNH HẰNG TUẦN =======================
 
@@ -1163,9 +1131,9 @@ function taoApp() {
     d.gio_bat_dau as "gioBatDau", d.gio_ket_thuc as "gioKetThuc", d.don_gia as "donGia",
     d.tong_tien as "tongTien", d.da_thu as "daThu", d.trang_thai as "trangThai", d.ly_do as "lyDo", ${NGAY_TAO('d')},
     ${tt.COT_TIEN_DON},
-    ct.ngan_hang as "nganHang", ct.so_tai_khoan as "soTaiKhoan", ct.chu_tai_khoan as "chuTaiKhoan"
+    ht.ngan_hang as "nganHang", ht.so_tai_khoan as "soTaiKhoan", ht.chu_tai_khoan as "chuTaiKhoan"
     from don_dat d join san s on s.id = d.san_id left join co_so c on c.id = s.co_so_id
-    left join tai_khoan ct on ct.id = c.chu_id`;
+    left join cau_hinh_thanh_toan ht on ht.id = 1`;
 
   /** Giờ hiện tại (Việt Nam) dạng HH:mm. */
   const gioBayGio = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(11, 16);
@@ -1187,7 +1155,9 @@ function taoApp() {
     await tt.donDepHetHan(pool);
     const kq = await giaoDich(async (c) => {
       const { rows: ds } = await c.query(
-        `select s.*, c.phan_tram_coc, (ct.ngan_hang is not null and ct.so_tai_khoan is not null) as nhan_ck
+        `select s.*, c.phan_tram_coc,
+           (select ht.ngan_hang is not null and ht.so_tai_khoan is not null from cau_hinh_thanh_toan ht where ht.id = 1)
+             as nhan_ck
          from ${TU_SAN_CONG_KHAI} where ${DK_CONG_KHAI} and s.id = $1 for update of s`, [sanId]);
       const san = ds[0];
       if (!san) return { loi: 'san_khong_nhan_dat', status: 409 };
@@ -1195,7 +1165,7 @@ function taoApp() {
       if (await trungLich(c, sanId, ngay, bd, kt)) return { loi: 'trung_lich', status: 409 };
       const toi = (await c.query('select ho_ten, sdt from tai_khoan where id = $1', [req.taiKhoanId])).rows[0];
       const tong = tinhTien(san, ngay, bd, kt);
-      // Chủ sân đã khai tài khoản nhận tiền: thu cọc theo % của cơ sở (giữ chỗ 15 phút); chưa khai: trả tại sân
+      // Hệ thống đã có tài khoản nhận tiền: thu cọc theo % của cơ sở (giữ chỗ 15 phút); chưa có: trả tại sân
       const tienCoc = san.nhan_ck ? tt.tinhCoc(tong, san.phan_tram_coc) : 0;
       const { rows } = await c.query(
         `insert into don_dat (san_id, khach_id, ten_khach, sdt_khach, ghi_chu, ngay_dat, gio_bat_dau, gio_ket_thuc,
@@ -1264,8 +1234,8 @@ function taoApp() {
     await tt.donDepHetHan(pool);
     const kq = await giaoDich(async (c) => {
       const d = (await c.query(
-        `select d.*, (ct.ngan_hang is not null and ct.so_tai_khoan is not null) as nhan_ck
-         from don_dat d join san s on s.id = d.san_id join co_so cs on cs.id = s.co_so_id join tai_khoan ct on ct.id = cs.chu_id
+        `select d.*, (ht.ngan_hang is not null and ht.so_tai_khoan is not null) as nhan_ck
+         from don_dat d left join cau_hinh_thanh_toan ht on ht.id = 1
          where d.id = $1 and d.khach_id = $2 for update of d`, [req.params.id, req.taiKhoanId])).rows[0];
       if (!d) return { loi: 'khong_tim_thay', status: 404 };
       if (!d.nhan_ck) return { loi: 'chu_san_chua_nhan_chuyen_khoan', status: 409 };

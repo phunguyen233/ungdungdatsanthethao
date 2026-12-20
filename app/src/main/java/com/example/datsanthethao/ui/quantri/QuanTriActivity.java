@@ -6,7 +6,7 @@ import com.example.datsanthethao.R;
 import com.example.datsanthethao.common.TabActivity;
 import com.example.datsanthethao.ui.taikhoan.TaiKhoanFragment;
 
-/** App SUPER ADMIN: Tổng quan · Chủ sân (duyệt tài khoản, khoá cơ sở) · Người dùng (khoá tài khoản) · Cá nhân (+ danh mục sân chung). */
+/** App SUPER ADMIN: Tổng quan · Chủ sân (duyệt tài khoản, khoá cơ sở) · Tài chính (rút tiền, hoàn tiền, đối soát) · Người dùng (khoá tài khoản) · Cá nhân (+ danh mục sân chung). */
 public class QuanTriActivity extends TabActivity {
 
     @Override
@@ -22,6 +22,7 @@ public class QuanTriActivity extends TabActivity {
     @Override
     protected Fragment taoFragment(int tab) {
         if (tab == R.id.nav_qt_chu_san) return new QtChuSanFragment();
+        if (tab == R.id.nav_qt_tai_chinh) return new QtTaiChinhFragment();
         if (tab == R.id.nav_qt_tai_khoan_ds) return new QtTaiKhoanFragment();
         if (tab == R.id.nav_qt_ca_nhan) return new TaiKhoanFragment();
         return new QtTongQuanFragment();

@@ -26,6 +26,15 @@
             android:layout_marginBottom="14dp"
             android:textColor="@color/chu_phu" />
 
+        <!-- Chỉ tab Tài chính dùng: mở tài khoản nhận tiền & SePay của hệ thống -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTren"
+            style="@style/NutVien"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:visibility="gone" />
+
         <include android:id="@+id/oTimKiem" layout="@layout/view_tim_kiem" />
     </LinearLayout>
 
