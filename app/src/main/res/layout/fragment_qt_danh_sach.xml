@@ -26,14 +26,60 @@
             android:layout_marginBottom="14dp"
             android:textColor="@color/chu_phu" />
 
-        <!-- Chỉ tab Tài chính dùng: mở tài khoản nhận tiền & SePay của hệ thống -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnTren"
-            style="@style/NutVien"
+        <!-- Chỉ tab Tài chính dùng: tình trạng tài khoản nhận tiền & SePay của hệ thống, bấm để mở -->
+        <LinearLayout
+            android:id="@+id/theTren"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="6dp"
-            android:visibility="gone" />
+            android:background="@drawable/bg_ripple_the"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="14dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/ivTheTren"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_bo_goc_12"
+                android:importantForAccessibility="no"
+                android:padding="9dp"
+                android:src="@drawable/ic_money" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvTheTrenTieuDe"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/chu_chinh"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvTheTrenPhu"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:drawablePadding="6dp"
+                    android:gravity="center_vertical"
+                    android:textColor="@color/chu_phu"
+                    android:textSize="12.5sp" />
+            </LinearLayout>
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_chevron_right"
+                app:tint="@color/chu_mo" />
+        </LinearLayout>
 
         <include android:id="@+id/oTimKiem" layout="@layout/view_tim_kiem" />
     </LinearLayout>

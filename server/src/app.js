@@ -1259,21 +1259,90 @@ function taoApp() {
 
   // ======================= SUPER ADMIN (/qt) =======================
 
+  /**
+   * Tổng quan Super Admin: việc cần xử lý, số liệu tháng này so với tháng trước, biểu đồ 14 ngày,
+   * tiền thu hộ (đang giữ cho chủ sân, đã chi trả), trạng thái đơn tháng này và top cơ sở.
+   * Ngày tính theo giờ Việt Nam; "đơn trong tháng" = đơn tạo trong tháng.
+   */
   app.get('/qt/tong-quan', bat(async (req, res) => {
-    const { rows } = await pool.query(
-      `select
-         (select count(*)::int from tai_khoan where vai_tro = '${KHACH}') as "soKhach",
-         (select count(*)::int from tai_khoan where vai_tro in ('quan_ly', 'nhan_vien')) as "soChuSan",
-         (select count(*)::int from tai_khoan where bi_khoa) as "soBiKhoa",
-         (select count(*)::int from co_so) as "soCoSo",
-         (select count(*)::int from tai_khoan where vai_tro in ('quan_ly', 'nhan_vien') and trang_thai_chu = 'cho_duyet') as "soChoDuyet",
-         (select count(*)::int from tai_khoan where vai_tro in ('quan_ly', 'nhan_vien') and trang_thai_chu = 'da_duyet') as "soChuSanDaDuyet",
-         (select count(*)::int from co_so where trang_thai = 'bi_khoa') as "soCoSoBiKhoa",
-         (select count(*)::int from san where trang_thai <> '${SAN_NGUNG}') as "soSan",
-         (select count(*)::int from don_dat) as "soDon",
-         (select count(*)::int from don_dat where khach_id is not null) as "soDonQuaApp",
-         (select coalesce(sum(tong_tien), 0) from don_dat where trang_thai in ${DON_TINH_DOANH_THU}) as "doanhThu"`);
-    res.json(rows[0]);
+    const VN = `(now() at time zone 'Asia/Ho_Chi_Minh')`;
+    const NGAY_TAO = `(d.ngay_tao at time zone 'Asia/Ho_Chi_Minh')`;
+    const DAU_THANG = `date_trunc('month', ${VN})`;
+    const HOP_LE = `d.trang_thai in ${DON_TINH_DOANH_THU}`;
+    const [so, chuoi, trangThai, top, tien] = await Promise.all([
+      pool.query(
+        `select
+           (select count(*)::int from tai_khoan where vai_tro = '${KHACH}') as "soKhach",
+           (select count(*)::int from tai_khoan where vai_tro = '${KHACH}'
+              and ngay_tao >= now() - interval '7 days') as "khachMoi7Ngay",
+           (select count(*)::int from tai_khoan where vai_tro in ('quan_ly', 'nhan_vien')) as "soChuSan",
+           (select count(*)::int from tai_khoan where bi_khoa) as "soBiKhoa",
+           (select count(*)::int from co_so) as "soCoSo",
+           (select count(*)::int from tai_khoan where vai_tro in ('quan_ly', 'nhan_vien') and trang_thai_chu = 'cho_duyet') as "soChoDuyet",
+           (select count(*)::int from tai_khoan where vai_tro in ('quan_ly', 'nhan_vien') and trang_thai_chu = 'da_duyet') as "soChuSanDaDuyet",
+           (select count(*)::int from co_so where trang_thai = 'bi_khoa') as "soCoSoBiKhoa",
+           (select count(*)::int from san where trang_thai <> '${SAN_NGUNG}') as "soSan",
+           (select count(*)::int from don_dat) as "soDon",
+           (select count(*)::int from don_dat where khach_id is not null) as "soDonQuaApp",
+           (select coalesce(sum(tong_tien), 0) from don_dat d where ${HOP_LE}) as "doanhThu",
+           (select count(*)::int from don_dat d where ${NGAY_TAO} >= ${DAU_THANG}) as "donThang",
+           (select count(*)::int from don_dat d where ${NGAY_TAO} >= ${DAU_THANG} - interval '1 month'
+              and ${NGAY_TAO} < ${DAU_THANG}) as "donThangTruoc",
+           (select coalesce(sum(tong_tien), 0) from don_dat d where ${HOP_LE} and ${NGAY_TAO} >= ${DAU_THANG}) as "doanhThuThang",
+           (select coalesce(sum(tong_tien), 0) from don_dat d where ${HOP_LE}
+              and ${NGAY_TAO} >= ${DAU_THANG} - interval '1 month' and ${NGAY_TAO} < ${DAU_THANG}) as "doanhThuThangTruoc",
+           (select count(*)::int from yeu_cau_rut where trang_thai = 'cho_xu_ly') as "soRutCho",
+           (select count(*)::int from don_dat d ${vi.TIEN_DON} where ${vi.HOAN_CK} > 0 and not d.da_hoan) as "soCanHoan",
+           (select count(*)::int from giao_dich_sepay g
+              where g.ket_qua in ('khong_khop_ma', 'sai_tai_khoan') and not g.da_xu_ly) as "soDoiSoat",
+           (select (so_tai_khoan is not null and sepay_khoa is not null) from cau_hinh_thanh_toan where id = 1) as "daCauHinhThanhToan"`),
+      // 14 ngày gần nhất (kể cả hôm nay): số đơn mới và giá trị đơn hợp lệ
+      pool.query(
+        `select to_char(n.ngay, 'YYYY-MM-DD') as ngay,
+           count(d.id)::int as "soDon",
+           coalesce(sum(d.tong_tien) filter (where ${HOP_LE}), 0)::bigint as "doanhThu"
+         from generate_series(date_trunc('day', ${VN}) - interval '13 days', date_trunc('day', ${VN}), interval '1 day') n(ngay)
+         left join don_dat d on date_trunc('day', ${NGAY_TAO}) = n.ngay
+         group by n.ngay order by n.ngay`),
+      pool.query(
+        `select d.trang_thai as "trangThai", count(*)::int as so from don_dat d
+         where ${NGAY_TAO} >= ${DAU_THANG} group by d.trang_thai`),
+      pool.query(
+        `select c.id, c.ten, t.ho_ten as "tenChu", count(d.id)::int as "soDon",
+           coalesce(sum(d.tong_tien), 0)::bigint as "doanhThu"
+         from don_dat d join san s on s.id = d.san_id join co_so c on c.id = s.co_so_id join tai_khoan t on t.id = c.chu_id
+         where ${HOP_LE} and ${NGAY_TAO} >= ${DAU_THANG}
+         group by c.id, c.ten, t.ho_ten order by "doanhThu" desc, "soDon" desc limit 5`),
+      // Tiền thu hộ: phần của chủ sân còn giữ (chờ giờ chơi / đã về ví chưa rút), đã chi trả, phải hoàn khách
+      pool.query(
+        `select
+           (select coalesce(sum(so_tien_nhan), 0)::bigint from thanh_toan
+              where trang_thai = 'da_nhan' and (nhan_luc at time zone 'Asia/Ho_Chi_Minh') >= ${DAU_THANG}) as "daThuThang",
+           (select coalesce(sum(o.online - ${vi.HOAN_CK}) filter (where not ${vi.DA_QUA_GIO}), 0)::bigint
+              from don_dat d ${vi.TIEN_DON}) as "choGioChoi",
+           (select coalesce(sum(o.online - ${vi.HOAN_CK}) filter (where ${vi.DA_QUA_GIO}), 0)::bigint
+              from don_dat d ${vi.TIEN_DON}) as "daVeVi",
+           (select coalesce(sum(so_tien) filter (where trang_thai = 'hoan_thanh'), 0)::bigint from yeu_cau_rut) as "daChiTra",
+           (select coalesce(sum(so_tien) filter (where trang_thai = 'cho_xu_ly'), 0)::bigint from yeu_cau_rut) as "choChiTra",
+           (select coalesce(sum(${vi.HOAN_CK}), 0)::bigint from don_dat d ${vi.TIEN_DON}
+              where ${vi.HOAN_CK} > 0 and not d.da_hoan) as "canHoanKhach"`),
+    ]);
+    const t = tien.rows[0];
+    res.json({
+      ...so.rows[0],
+      chuoiNgay: chuoi.rows,
+      trangThaiThang: trangThai.rows,
+      topCoSo: top.rows,
+      tien: {
+        daThuThang: Number(t.daThuThang),
+        choGioChoi: Number(t.choGioChoi),
+        // Số dư ví chủ sân = đã về ví − đã chi trả (gồm cả phần đang chờ rút)
+        soDuChuSan: Number(t.daVeVi) - Number(t.daChiTra),
+        choChiTra: Number(t.choChiTra),
+        daChiTra: Number(t.daChiTra),
+        canHoanKhach: Number(t.canHoanKhach),
+      },
+    });
   }));
 
   /** Mọi cơ sở (kèm chủ sân): ?trangThai=&tuKhoa= ; chờ duyệt lên đầu. */

@@ -258,7 +258,9 @@ function ganVi(app, { pool, giaoDich, bat, sai, chuoi, urlWebhook }) {
          (select count(*)::int from don_dat d ${TIEN_DON} where ${HOAN_CK} > 0 and not d.da_hoan) as "soCanHoan",
          (select count(*)::int from giao_dich_sepay g where ${CAN_DOI_SOAT} and not g.da_xu_ly) as "soDoiSoat",
          (select (so_tai_khoan is not null) from cau_hinh_thanh_toan where id = 1) as "daKhaiTaiKhoan",
-         (select (sepay_khoa is not null) from cau_hinh_thanh_toan where id = 1) as "coKhoaSepay"`);
+         (select (sepay_khoa is not null) from cau_hinh_thanh_toan where id = 1) as "coKhoaSepay",
+         (select ngan_hang from cau_hinh_thanh_toan where id = 1) as "nganHang",
+         (select so_tai_khoan from cau_hinh_thanh_toan where id = 1) as "soTaiKhoan"`);
     res.json(rows[0]);
   }));
 

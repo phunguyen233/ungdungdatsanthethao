@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Thẻ danh sách của Super Admin (chủ sân, người dùng, rút tiền, hoàn tiền, đối soát):
+     ảnh đại diện chữ cái / icon, tên + dòng phụ, nhãn trạng thái, số tiền nổi bật, khối thông tin, lý do, chân thẻ, nút. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="12dp"
+    android:background="@drawable/bg_ripple_the"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <FrameLayout
+            android:layout_width="46dp"
+            android:layout_height="46dp">
+
+            <TextView
+                android:id="@+id/tvAnh"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_tron"
+                android:gravity="center"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <ImageView
+                android:id="@+id/ivAnh"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_bo_goc_12"
+                android:importantForAccessibility="no"
+                android:padding="11dp"
+                android:visibility="gone" />
+
+            <!-- Chấm đỏ: tài khoản bị khoá -->
+            <ImageView
+                android:id="@+id/ivKhoa"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_gravity="bottom|end"
+                android:background="@drawable/bg_tron"
+                android:backgroundTint="@color/mau_do"
+                android:importantForAccessibility="no"
+                android:padding="3dp"
+                android:src="@drawable/ic_lock"
+                android:visibility="gone"
+                app:tint="@color/white" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvTen"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/chu_chinh"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvPhu"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/chu_phu"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvTrangThai"
+            style="@style/NhanTrangThai"
+            android:layout_marginStart="8dp" />
+    </LinearLayout>
+
+    <!-- Số tiền nổi bật (rút / hoàn / đối soát) -->
+    <TextView
+        android:id="@+id/tvSoTien"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:textColor="@color/chu_chinh"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <!-- Hàng chip số liệu nhỏ (vd 3 cơ sở · 5 sân) -->
+    <LinearLayout
+        android:id="@+id/hangChip"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:orientation="horizontal"
+        android:visibility="gone" />
+
+    <!-- Khối thông tin: các hàng nhãn – giá trị, vẽ bằng code -->
+    <LinearLayout
+        android:id="@+id/khungThongTin"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_bo_goc_12"
+        android:backgroundTint="@color/xam_nhat"
+        android:orientation="vertical"
+        android:paddingStart="12dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="6dp"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/tvLyDo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_bo_goc_12"
+        android:backgroundTint="@color/do_nhat"
+        android:drawablePadding="8dp"
+        android:gravity="center_vertical"
+        android:padding="10dp"
+        android:textColor="@color/mau_do"
+        android:textSize="13sp"
+        android:visibility="gone"
+        app:drawableStartCompat="@drawable/ic_info"
+        app:drawableTint="@color/mau_do" />
+
+    <TextView
+        android:id="@+id/tvChan"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:drawablePadding="6dp"
+        android:gravity="center_vertical"
+        android:textColor="@color/chu_mo"
+        android:textSize="12sp"
+        android:visibility="gone"
+        app:drawableStartCompat="@drawable/ic_clock"
+        app:drawableTint="@color/chu_mo" />
+
+    <LinearLayout
+        android:id="@+id/hangNut"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnPhu"
+            style="@style/NutVien"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:maxLines="1"
+            android:minHeight="44dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+        <Space
+            android:id="@+id/khoangNut"
+            android:layout_width="10dp"
+            android:layout_height="1dp"
+            android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnChinh"
+            style="@style/NutChinh"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1.35"
+            android:maxLines="1"
+            android:minHeight="44dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:textSize="14sp"
+            android:visibility="gone" />
+    </LinearLayout>
+</LinearLayout>

@@ -35,7 +35,8 @@ public class QuanTriActivity extends TabActivity {
 
     @Override
     protected boolean nenSang(int tab) {
-        return tab != R.id.nav_qt_ca_nhan;
+        // Tổng quan có header gradient xanh (chữ thanh trạng thái trắng); Cá nhân cũng vậy
+        return tab != R.id.nav_qt_ca_nhan && tab != R.id.nav_qt_tong_quan;
     }
 
     /** Từ Tổng quan bấm "xem chủ sân chờ duyệt". */
@@ -43,5 +44,12 @@ public class QuanTriActivity extends TabActivity {
         QtChuSanFragment f = layFragment(R.id.nav_qt_chu_san);
         f.datLoc(com.example.datsanthethao.common.Constants.CHU_CHO_DUYET);
         chonTab(R.id.nav_qt_chu_san);
+    }
+
+    /** Từ Tổng quan bấm 1 việc tài chính: mở tab Tài chính đúng danh sách (QtTaiChinhFragment.RUT_CHO...). */
+    public void moTaiChinh(int loc) {
+        QtTaiChinhFragment f = layFragment(R.id.nav_qt_tai_chinh);
+        f.datLoc(loc);
+        chonTab(R.id.nav_qt_tai_chinh);
     }
 }

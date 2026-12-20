@@ -27,9 +27,7 @@ import com.example.datsanthethao.common.OTimKiem;
 import com.example.datsanthethao.common.UiUtils;
 import com.example.datsanthethao.data.QuanTriDAO;
 import com.example.datsanthethao.data.ViDAO.YeuCauRut;
-import com.example.datsanthethao.ui.coso.CoSoAdapter;
 import com.example.datsanthethao.ui.taikhoan.NhanTienActivity;
-import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 
@@ -46,7 +44,8 @@ import java.util.List;
  */
 public class QtTaiChinhFragment extends BaseFragment {
 
-    private static final int RUT_CHO = 0, CAN_HOAN = 1, DOI_SOAT = 2, RUT_XONG = 3, DA_HOAN = 4, DA_DOI_SOAT = 5;
+    public static final int RUT_CHO = 0, CAN_HOAN = 1, DOI_SOAT = 2;
+    private static final int RUT_XONG = 3, DA_HOAN = 4, DA_DOI_SOAT = 5;
     private static final String[] TEN_LOC = {"Rút tiền chờ", "Cần hoàn", "Đối soát", "Rút đã xử lý", "Đã hoàn", "Đã đối soát"};
 
     private QuanTriDAO dao;
@@ -55,7 +54,9 @@ public class QtTaiChinhFragment extends BaseFragment {
     private View khungTrong;
     private TextView tvDem;
     private ChipGroup nhomLoc;
-    private MaterialButton btnTaiKhoan;
+    private View theTaiKhoan;
+    private TextView tvTkTieuDe, tvTkPhu;
+    private android.widget.ImageView ivTk;
     private int loc = RUT_CHO;
     private int lanTai;
     private final int[] dem = new int[3];
@@ -80,12 +81,24 @@ public class QtTaiChinhFragment extends BaseFragment {
         khungTrong = v.findViewById(R.id.khungTrong);
         nhomLoc = v.findViewById(R.id.nhomLoc);
         v.findViewById(R.id.oTimKiem).setVisibility(View.GONE);
-        btnTaiKhoan = v.findViewById(R.id.btnTren);
-        btnTaiKhoan.setVisibility(View.VISIBLE);
-        btnTaiKhoan.setText("Tài khoản nhận tiền & SePay");
-        btnTaiKhoan.setOnClickListener(x -> startActivity(new Intent(requireContext(), NhanTienActivity.class)
+        theTaiKhoan = v.findViewById(R.id.theTren);
+        tvTkTieuDe = v.findViewById(R.id.tvTheTrenTieuDe);
+        tvTkPhu = v.findViewById(R.id.tvTheTrenPhu);
+        ivTk = v.findViewById(R.id.ivTheTren);
+        UiUtils.toIcon(ivTk, R.color.xanh_chinh);
+        tvTkTieuDe.setText("Tài khoản nhận tiền & SePay");
+        theTaiKhoan.setOnClickListener(x -> startActivity(new Intent(requireContext(), NhanTienActivity.class)
                 .putExtra(NhanTienActivity.EXTRA_HE_THONG, true)));
         veChip();
+    }
+
+    /** Gọi trước khi mở tab (từ Tổng quan). */
+    public void datLoc(int l) {
+        loc = l;
+        if (nhomLoc != null) {
+            veChip();
+            lamMoi();
+        }
     }
 
     private void veChip() {
@@ -126,13 +139,23 @@ public class QtTaiChinhFragment extends BaseFragment {
             dem[CAN_HOAN] = d.optInt("soCanHoan");
             dem[DOI_SOAT] = d.optInt("soDoiSoat");
             veChip();
-            boolean sanSang = d.optBoolean("daKhaiTaiKhoan") && d.optBoolean("coKhoaSepay");
-            btnTaiKhoan.setText(sanSang ? "Tài khoản nhận tiền & SePay"
-                    : "⚠ Chưa " + (d.optBoolean("daKhaiTaiKhoan") ? "có khoá SePay" : "khai tài khoản nhận tiền") + " – bấm để cài");
+            hienTaiKhoan(d);
             tvDem.setText(moTa(l, ds.size(), d));
             KhungXuong.ganDuLieu(rv, new Adapter(l, ds));
             OTimKiem.hienTrong(khungTrong, ds.isEmpty(), R.drawable.ic_money, "Không có mục nào", "Kéo xuống để tải lại");
         }, loi -> loiTai(keo, loi));
+    }
+
+    /** Thẻ đầu trang: ngân hàng nhận tiền của hệ thống + SePay đã kết nối chưa. */
+    private void hienTaiKhoan(JSONObject d) {
+        theTaiKhoan.setVisibility(View.VISIBLE);
+        boolean coTk = d.optBoolean("daKhaiTaiKhoan"), coKhoa = d.optBoolean("coKhoaSepay");
+        tvTkTieuDe.setText(coTk ? d.optString("nganHang") + " · " + d.optString("soTaiKhoan") : "Chưa khai tài khoản nhận tiền");
+        int mau = coTk && coKhoa ? R.color.xanh_chinh : R.color.mau_do;
+        tvTkPhu.setText(coTk && coKhoa ? "● SePay đã kết nối · tài khoản nhận tiền của hệ thống"
+                : !coTk ? "● Khách chưa trả online được – bấm để cài" : "● Chưa có khoá SePay – bấm để tạo");
+        tvTkPhu.setTextColor(UiUtils.mau(requireContext(), coTk && coKhoa ? R.color.chu_phu : R.color.mau_do));
+        UiUtils.toIcon(ivTk, mau);
     }
 
     private static String moTa(int l, int n, JSONObject d) {
@@ -142,7 +165,7 @@ public class QtTaiChinhFragment extends BaseFragment {
         return n + " mục gần nhất";
     }
 
-    private class Adapter extends RecyclerView.Adapter<CoSoAdapter.VH> {
+    private class Adapter extends RecyclerView.Adapter<TheQt> {
         private final int loai;
         private final List<Object> ds;
 
@@ -153,18 +176,13 @@ public class QtTaiChinhFragment extends BaseFragment {
 
         @NonNull
         @Override
-        public CoSoAdapter.VH onCreateViewHolder(@NonNull ViewGroup p, int t) {
-            return new CoSoAdapter.VH(LayoutInflater.from(p.getContext()).inflate(R.layout.item_co_so, p, false));
+        public TheQt onCreateViewHolder(@NonNull ViewGroup p, int t) {
+            return TheQt.tao(p);
         }
 
         @Override
-        public void onBindViewHolder(@NonNull CoSoAdapter.VH h, int i) {
-            h.swTamNgung.setVisibility(View.GONE);
-            h.btnChinh.setVisibility(View.GONE);
-            h.btnPhu.setVisibility(View.GONE);
-            h.tvLyDo.setVisibility(View.GONE);
-            h.itemView.setOnClickListener(null);
-            h.ivIcon.setImageResource(R.drawable.ic_money);
+        public void onBindViewHolder(@NonNull TheQt h, int i) {
+            h.datLai();
             Object o = ds.get(i);
             if (o instanceof YeuCauRut) ganRut(h, (YeuCauRut) o);
             else if (loai == CAN_HOAN || loai == DA_HOAN) ganHoan(h, (JSONObject) o);
@@ -179,56 +197,52 @@ public class QtTaiChinhFragment extends BaseFragment {
 
     // ===== Rút tiền =====
 
-    private void ganRut(CoSoAdapter.VH h, YeuCauRut r) {
-        int mau = r.dangCho() ? R.color.cam : YeuCauRut.HOAN_THANH.equals(r.trangThai) ? R.color.xanh_chinh : R.color.chu_phu;
-        h.tvTen.setText(r.ma + " · " + FormatUtils.tien(r.soTien));
-        h.tvDiaChi.setText(r.tenChuSan + " · " + r.sdtChuSan);
-        UiUtils.toNhan(h.tvTrangThai, r.dangCho() ? "Chờ chuyển" : r.tenTrangThai(), mau);
-        UiUtils.toIcon(h.ivIcon, mau);
-        StringBuilder sb = new StringBuilder("Chuyển tới: ").append(r.nganHang).append(" · ").append(r.soTaiKhoan)
-                .append("\nChủ tài khoản: ").append(r.chuTaiKhoan)
-                .append("\nNội dung: ").append(r.ma).append(" · gửi lúc ").append(r.taoLuc);
-        if (r.maGiaoDich != null) sb.append("\nMã giao dịch: ").append(r.maGiaoDich).append(" · ").append(r.xuLyLuc);
-        h.tvPhu.setText(sb);
-        if (r.lyDo != null) {
-            h.tvLyDo.setVisibility(View.VISIBLE);
-            h.tvLyDo.setText("Lý do: " + r.lyDo);
-        }
+    private void ganRut(TheQt h, YeuCauRut r) {
+        boolean xong = YeuCauRut.HOAN_THANH.equals(r.trangThai);
+        int mau = r.dangCho() ? R.color.cam : xong ? R.color.xanh_chinh : R.color.chu_phu;
+        h.anhChu(r.tenChuSan);
+        h.tieuDe(r.tenChuSan, r.ma + " · " + r.sdtChuSan);
+        h.trangThai(r.dangCho() ? "Chờ chuyển" : r.tenTrangThai(), mau);
+        h.soTien(FormatUtils.tien(r.soTien), r.dangCho() ? R.color.chu_chinh : xong ? R.color.xanh_chinh : R.color.chu_phu);
+        h.thongTin("Ngân hàng", r.nganHang);
+        h.thongTinChep("Số tài khoản", r.soTaiKhoan, () -> chep("số tài khoản", r.soTaiKhoan));
+        h.thongTin("Chủ tài khoản", r.chuTaiKhoan);
+        h.thongTinChep("Nội dung chuyển", r.ma, () -> chep("nội dung chuyển khoản", r.ma));
+        if (r.maGiaoDich != null) h.thongTin("Mã giao dịch", r.maGiaoDich);
+        if (r.lyDo != null) h.lyDo("Lý do: " + r.lyDo);
+        h.chan("Gửi " + TheQt.thoiGian(r.taoLuc).toLowerCase()
+                + (r.xuLyLuc != null ? " · xử lý " + TheQt.thoiGian(r.xuLyLuc).toLowerCase() : ""));
         if (!r.dangCho()) return;
-        h.itemView.setOnClickListener(x -> chep("số tài khoản", r.soTaiKhoan));
-        nut(h.btnChinh, "Đã chuyển khoản", R.color.xanh_chinh, () -> HopThoaiLyDo.nhap(requireContext(),
+        h.nutPhu("Từ chối", R.color.mau_do, () -> HopThoaiLyDo.hoi(requireContext(), "Từ chối " + r.ma,
+                "Tiền trở lại số dư khả dụng của chủ sân. Chủ sân thấy lý do.", "Lý do (vd sai tên chủ tài khoản)",
+                "Từ chối", true, lyDo -> chay(() -> dao.xuLyRut(r.id, false, lyDo), "Đã từ chối " + r.ma)));
+        h.nutChinh("Đã chuyển khoản", R.color.xanh_chinh, () -> HopThoaiLyDo.nhap(requireContext(),
                 "Xác nhận đã chuyển " + FormatUtils.tien(r.soTien),
                 "Chỉ xác nhận khi giao dịch tới " + r.chuTaiKhoan + " đã THÀNH CÔNG trong app ngân hàng.",
                 "Mã giao dịch ngân hàng", "Xác nhận", ma -> chay(() -> dao.xuLyRut(r.id, true, ma), "Đã xác nhận " + r.ma)));
-        nut(h.btnPhu, "Từ chối", R.color.mau_do, () -> HopThoaiLyDo.hoi(requireContext(), "Từ chối " + r.ma,
-                "Tiền trở lại số dư khả dụng của chủ sân. Chủ sân thấy lý do.", "Lý do (vd sai tên chủ tài khoản)",
-                "Từ chối", true, lyDo -> chay(() -> dao.xuLyRut(r.id, false, lyDo), "Đã từ chối " + r.ma)));
     }
 
     // ===== Hoàn tiền cho khách =====
 
-    private void ganHoan(CoSoAdapter.VH h, JSONObject o) {
+    private void ganHoan(TheQt h, JSONObject o) {
         boolean daHoan = o.optBoolean("daHoan");
         long donId = o.optLong("donId");
         long soTien = o.optLong("soTienHoan");
         String sdt = o.optString("sdtKhach");
-        int mau = daHoan ? R.color.xanh_chinh : R.color.cam;
-        h.tvTen.setText("Hoàn " + FormatUtils.tien(soTien) + " · đơn #" + donId);
-        h.tvDiaChi.setText(o.optString("tenKhach") + " · " + sdt);
-        UiUtils.toNhan(h.tvTrangThai, daHoan ? "Đã hoàn" : "Cần hoàn", mau);
-        UiUtils.toIcon(h.ivIcon, mau);
-        StringBuilder sb = new StringBuilder(o.optString("tenSan"));
-        if (!o.isNull("tenCoSo")) sb.append(" · ").append(o.optString("tenCoSo"));
-        sb.append("\n").append(FormatUtils.ngayDbSangVn(o.optString("ngayDat"))).append(" ")
-                .append(o.optString("gioBatDau")).append("–").append(o.optString("gioKetThuc"));
-        if (!o.isNull("maThanhToan")) sb.append("\nKhách đã chuyển với mã: ").append(o.optString("maThanhToan"));
-        if (!o.isNull("lyDo")) sb.append("\nLý do huỷ: ").append(o.optString("lyDo"));
-        if (daHoan && !o.isNull("maGiaoDich")) sb.append("\nMã giao dịch hoàn: ").append(o.optString("maGiaoDich"));
-        h.tvPhu.setText(sb);
-        nut(h.btnPhu, "Gọi khách", R.color.xanh_duong,
+        h.anhChu(o.optString("tenKhach"));
+        h.tieuDe(o.optString("tenKhach"), "Đơn #" + donId + " · " + sdt);
+        h.trangThai(daHoan ? "Đã hoàn" : "Cần hoàn", daHoan ? R.color.xanh_chinh : R.color.tim);
+        h.soTien(FormatUtils.tien(soTien), daHoan ? R.color.xanh_chinh : R.color.chu_chinh);
+        h.thongTin("Sân", o.optString("tenSan") + (o.isNull("tenCoSo") ? "" : " · " + o.optString("tenCoSo")));
+        h.thongTin("Giờ chơi", FormatUtils.ngayDbSangVn(o.optString("ngayDat")) + " · "
+                + o.optString("gioBatDau") + "–" + o.optString("gioKetThuc"));
+        if (!o.isNull("maThanhToan")) h.thongTin("Khách chuyển với mã", o.optString("maThanhToan"));
+        if (daHoan && !o.isNull("maGiaoDich")) h.thongTin("Mã giao dịch hoàn", o.optString("maGiaoDich"));
+        if (!o.isNull("lyDo")) h.lyDo("Lý do huỷ: " + o.optString("lyDo"));
+        h.nutPhu("Gọi khách", R.color.xanh_duong,
                 () -> startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + sdt))));
         if (daHoan) return;
-        nut(h.btnChinh, "Đã hoàn tiền", R.color.xanh_chinh, () -> HopThoaiLyDo.nhap(requireContext(),
+        h.nutChinh("Đã hoàn tiền", R.color.xanh_chinh, () -> HopThoaiLyDo.nhap(requireContext(),
                 "Xác nhận đã hoàn " + FormatUtils.tien(soTien),
                 "Hỏi khách số tài khoản nhận (hoặc chuyển trả theo giao dịch gốc), chuyển xong mới xác nhận.",
                 "Mã giao dịch ngân hàng", "Xác nhận", ma -> chay(() -> dao.xacNhanHoan(donId, ma), "Đã ghi nhận hoàn tiền")));
@@ -236,28 +250,26 @@ public class QtTaiChinhFragment extends BaseFragment {
 
     // ===== Đối soát SePay =====
 
-    private void ganDoiSoat(CoSoAdapter.VH h, JSONObject o) {
+    private void ganDoiSoat(TheQt h, JSONObject o) {
         boolean daXuLy = o.optBoolean("daXuLy");
         long id = o.optLong("sepayId");
-        int mau = daXuLy ? R.color.xanh_chinh : R.color.mau_do;
-        h.tvTen.setText("+" + FormatUtils.tien(o.optLong("soTien")) + " · SePay #" + id);
-        h.tvDiaChi.setText(o.optString("nhanLuc"));
         String ketQua = o.optString("ketQua");
-        UiUtils.toNhan(h.tvTrangThai, daXuLy ? "Đã xử lý" : "sai_tai_khoan".equals(ketQua) ? "Sai tài khoản" : "Không có mã",
-                mau);
-        UiUtils.toIcon(h.ivIcon, mau);
-        StringBuilder sb = new StringBuilder("Nội dung: ").append(o.isNull("noiDung") ? "(trống)" : o.optString("noiDung"));
-        if (!o.isNull("maThanhToan")) sb.append("\nĐã gán vào: ").append(o.optString("maThanhToan"));
-        if (!o.isNull("ghiChu")) sb.append("\nGhi chú: ").append(o.optString("ghiChu"));
-        h.tvPhu.setText(sb);
+        h.anhIcon(R.drawable.ic_receipt, daXuLy ? R.color.xanh_chinh : R.color.mau_do);
+        h.tieuDe("SePay #" + id, TheQt.thoiGian(o.optString("nhanLuc")));
+        h.trangThai(daXuLy ? "Đã xử lý" : "sai_tai_khoan".equals(ketQua) ? "Sai tài khoản" : "Không có mã",
+                daXuLy ? R.color.xanh_chinh : R.color.mau_do);
+        h.soTien("+" + FormatUtils.tien(o.optLong("soTien")), R.color.xanh_chinh);
+        h.thongTin("Nội dung", o.isNull("noiDung") ? "(trống)" : o.optString("noiDung"));
+        if (!o.isNull("maThanhToan")) h.thongTin("Đã gán vào", o.optString("maThanhToan"));
+        if (!o.isNull("ghiChu")) h.thongTin("Ghi chú", o.optString("ghiChu"));
         if (daXuLy) return;
-        nut(h.btnChinh, "Gán vào mã BSP", R.color.xanh_chinh, () -> HopThoaiLyDo.nhap(requireContext(),
+        h.nutPhu("Đã xử lý", R.color.chu_chinh, () -> HopThoaiLyDo.nhap(requireContext(), "Đánh dấu đã xử lý",
+                "Dùng khi giao dịch không thuộc đơn nào (vd đã chuyển trả người gửi).", "Ghi chú", "Lưu",
+                ghiChu -> chay(() -> dao.xuLyDoiSoat(id, null, ghiChu), "Đã đánh dấu xử lý")));
+        h.nutChinh("Gán vào mã BSP", R.color.xanh_chinh, () -> HopThoaiLyDo.nhap(requireContext(),
                 "Gán " + FormatUtils.tien(o.optLong("soTien")) + " vào đơn",
                 "Nhập mã thanh toán khách lẽ ra phải ghi (vd BSP123). Tiền được ghi vào đơn như SePay tự khớp.",
                 "Mã thanh toán", "Gán", ma -> chay(() -> dao.xuLyDoiSoat(id, ma, null), "Đã gán vào " + ma)));
-        nut(h.btnPhu, "Đã xử lý", R.color.chu_phu, () -> HopThoaiLyDo.nhap(requireContext(), "Đánh dấu đã xử lý",
-                "Dùng khi giao dịch không thuộc đơn nào (vd đã chuyển trả người gửi).", "Ghi chú", "Lưu",
-                ghiChu -> chay(() -> dao.xuLyDoiSoat(id, null, ghiChu), "Đã đánh dấu xử lý")));
     }
 
     // ===== Tiện ích =====
@@ -274,13 +286,6 @@ public class QtTaiChinhFragment extends BaseFragment {
             thongBao(thongBaoXong);
             lamMoi();
         }, this::thongBao);
-    }
-
-    private void nut(MaterialButton b, String chu, int mau, Runnable khiBam) {
-        b.setVisibility(View.VISIBLE);
-        b.setText(chu);
-        b.setTextColor(UiUtils.mau(requireContext(), mau));
-        b.setOnClickListener(x -> khiBam.run());
     }
 
     private void chep(String nhan, String giaTri) {
