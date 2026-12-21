@@ -9,3 +9,6 @@ local.properties
 .externalNativeBuild
 .cxx
 *.apk
+
+# File tạm của Word
+~$*

@@ -21,8 +21,8 @@ Tài khoản mẫu (chủ sân): `0123456789` (hoặc `admin@datsan.vn`) / `1234
 | Vai trò (`tai_khoan.vai_tro`) | App mở ra | Được gọi |
 |---|---|---|
 | `khach_hang` – Khách hàng | Trang chủ tìm sân · Đơn của tôi · Tài khoản | `/kh/...`, `/danh-muc` (xem) |
-| `quan_ly` (và `nhan_vien`) – Chủ sân (Admin) | App quản lý sân như trước + Cơ sở của tôi | `/san`, `/don`, `/lich-co-dinh`, `/lich-tong`, `/khach`, `/thong-ke`, `/co-so` |
-| `quan_tri` – Super Admin | Tổng quan · Cơ sở (duyệt) · Người dùng (khoá) · Danh mục sân chung | `/qt/...`, `POST/PUT/DELETE /danh-muc` |
+| `quan_ly` (và `nhan_vien`) – Chủ sân | Tổng quan · Sân · Đơn đặt · Tài khoản (Cơ sở của tôi, Ví) | `/san`, `/don`, `/lich-co-dinh`, `/lich-tong`, `/khach`, `/thong-ke`, `/co-so`, `/nhan-tien`, `/vi` |
+| `quan_tri` – Super Admin | Tổng quan · Chủ sân (duyệt) · Tài chính · Người dùng (khoá) · Cá nhân (Danh mục sân chung) | `/qt/...`, `POST/PUT/DELETE /danh-muc` |
 
 - Quyền kiểm tra ở **máy chủ** (`chiCho(...)` trong `src/app.js`): gọi sai vai trò trả 403 `khong_co_quyen`. Tài khoản bị khoá (`bi_khoa`) trả 403 `tai_khoan_bi_khoa` ở mọi đường dẫn, kể cả đăng nhập.
 - Super Admin duyệt **tài khoản chủ sân** một lần (`tai_khoan.trang_thai_chu`: `cho_duyet` → `da_duyet` / `tu_choi` có lý do). Chủ sân đăng ký mới, hoặc khách tự chuyển sang làm chủ sân trong tài khoản đang dùng (`POST /kh/tro-thanh-chu-san`).

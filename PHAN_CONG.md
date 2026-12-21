@@ -1,199 +1,120 @@
-# Ứng dụng Đặt Sân Thể Thao – Phân công & quy ước
+# Booking Sport – Phân công và quy ước
 
-Android · Java · SQLite (SQLiteOpenHelper) · minSdk 24
+Chia việc **theo luồng nghiệp vụ trọn vẹn**. Mỗi người làm một phân hệ, gồm màn hình Android, lớp DAO, API trên máy chủ và các bảng dữ liệu liên quan. Ba phân hệ có khối lượng tương đương: 12, 12 và 13 use case.
 
-Ứng dụng dành cho **nhân viên / chủ sân** dùng: đăng nhập bằng SĐT hoặc email, quản lý sân,
-nhập thông tin khách khi khách gọi đặt sân, rồi quản lý các đơn đặt.
-
-**Tài khoản dùng thử** (tạo sẵn khi cài app): `0123456789` (hoặc `admin@datsan.vn`) / `123456` – có sẵn 6 sân + 8 đơn mẫu.
-
-**Dữ liệu riêng theo tài khoản:** mỗi tài khoản là 1 chủ sân, chỉ thấy sân / đơn / thống kê của mình.
-Tài khoản đăng ký mới bắt đầu trống. Các DAO tự lọc theo `PhienDangNhap.layId()` – màn hình không cần làm gì thêm.
-
-**Luồng màn hình:** Đăng nhập / Đăng ký → Khung chính 4 tab ở thanh điều hướng dưới
-(**Tổng quan** · **Sân** · **Đơn đặt** · **Tài khoản**) → các màn chi tiết (Chi tiết sân, Thêm/Sửa sân,
-Đặt lịch sân, Chi tiết đơn, Thống kê).
+Đường dẫn Java tính từ `app/src/main/java/com/example/datsanthethao/`, máy chủ ở `server/src/`.
 
 ---
 
 ## 1. Ai làm gì
 
-### Tài khoản + khung chính (dùng chung)
-| Chức năng | File |
-|---|---|
-| Đăng nhập, quên mật khẩu | `ui/taikhoan/DangNhapActivity.java`, `activity_dang_nhap.xml`, `dialog_quen_mat_khau.xml` |
-| Đăng ký | `ui/taikhoan/DangKyActivity.java`, `activity_dang_ky.xml` |
-| Tab Tài khoản (sửa thông tin, đổi mật khẩu, đăng xuất) | `ui/taikhoan/TaiKhoanFragment.java`, `fragment_tai_khoan.xml` |
-| Khung 4 tab + thanh điều hướng dưới | `ui/trangchu/MainActivity.java`, `activity_main.xml`, `menu/menu_bottom_nav.xml` |
-| Tab Tổng quan (Dashboard) | `ui/trangchu/TongQuanFragment.java`, `fragment_tong_quan.xml` |
-| Truy vấn bảng `tai_khoan`, phiên đăng nhập | `data/TaiKhoanDAO.java`, `common/PhienDangNhap.java`, `common/MatKhauUtils.java` |
+### Người 1 – Nguyễn Quang Hoàng (B24DCCC127): Phân hệ 1 – Tài khoản, cơ sở, sân và lịch
+| Chức năng (use case) | App Android | API / máy chủ |
+|---|---|---|
+| UC01–04 Đăng ký, đăng nhập, quên mật khẩu (OTP email), sửa thông tin, đổi mật khẩu | `ui/taikhoan/DangNhapActivity`, `DangKyActivity`, `TaiKhoanFragment`; `data/TaiKhoanDAO` | `/auth/dang-ky`, `/auth/dang-nhap`, `/auth/quen-mat-khau`, `/auth/dat-lai-mat-khau`, `/toi`; `mail.js` |
+| Khung chính chủ sân, Tổng quan | `ui/trangchu/MainActivity`, `TongQuanFragment` | `/san/dem`, `/don/dem` (dùng chung) |
+| UC05 Quản lý cơ sở (vị trí, % cọc, tạm ngừng) | `ui/coso/CoSoActivity`, `CoSoAdapter`; `data/CoSoDAO` | `/co-so` |
+| UC06–09 Danh sách sân, thêm/sửa/xoá, chi tiết, giờ mở cửa, giờ vàng | `ui/san/*`; `data/SanDAO`; `model/San` (`tinhTien`) | `/san`, `/san/:id/lich`; `tinhTien` |
+| UC11 Tạo lịch đặt cho khách gọi điện | `ui/datsan/DatSanActivity`; `data/DatSanDAO` | `POST /don`, `/don/trung-lich` |
+| UC12 Lịch cố định hằng tuần | `ui/datsan/DatSanActivity`; `model/LichCoDinh` | `/lich-co-dinh` |
+| UC10 Lịch tổng các sân | `ui/lichtong/LichTongActivity`, `LichTongView` | `/lich-tong` |
+| Bảng dữ liệu | | `tai_khoan`, `ma_dat_lai_mat_khau`, `co_so`, `san`, `lich_co_dinh` |
 
-### Người 1 – Phân hệ 1: Quản lý sân
-| Chức năng | File |
-|---|---|
-| Tab Sân (tìm kiếm, lọc loại bằng chip) | `ui/san/DanhSachSanFragment.java`, `fragment_danh_sach_san.xml`, `item_san.xml`, `ui/san/SanAdapter.java` |
-| Thêm sân / Sửa sân (chung 1 màn) | `ui/san/ThemSuaSanActivity.java`, `activity_them_sua_san.xml` |
-| Xem chi tiết sân, Xoá sân | `ui/san/ChiTietSanActivity.java`, `activity_chi_tiet_san.xml` |
-| Truy vấn bảng `san` | `data/SanDAO.java` ✅ đã viết sẵn |
+### Người 2 – Nguyễn Chí Tâm (B24DCCC241): Phân hệ 2 – Đặt sân và quản lý đơn đặt
+| Chức năng (use case) | App Android | API / máy chủ |
+|---|---|---|
+| Khung app khách hàng | `ui/khachhang/KhachMainActivity` | |
+| UC13 Tìm cơ sở / sân gần nhất, lọc môn | `ui/khachhang/KhachTrangChuFragment`; `common/ViTri`; `data/KhachDAO` | `/kh/co-so`, `/kh/san` |
+| UC14 Trang cơ sở, giờ còn trống | `ui/khachhang/KhachCoSoActivity` | `/kh/san/:id`, `/kh/san/:id/lich` |
+| UC15 Đặt sân | `ui/khachhang/KhachDatSanActivity`, `DatSanKhach` | `POST /kh/don` |
+| UC17–18 Đơn của tôi, huỷ đơn (hoàn theo hạn 24 giờ) | `ui/khachhang/KhachDonFragment` | `GET /kh/don`, `/kh/don/:id/huy` |
+| UC19 Đăng ký làm chủ sân | `ui/taikhoan/TaiKhoanFragment` (mục dành cho khách) | `/kh/tro-thanh-chu-san` |
+| UC20–23 Danh sách đơn, xác nhận/từ chối, sửa/huỷ, thu tiền | `ui/dondat/DanhSachDonFragment`, `DonDatAdapter`, `ChiTietDonActivity`; `data/DonDatDAO` | `GET /don`, `/don/:id` (GET, PUT, PATCH) |
+| UC24 Khách quen | `ui/khach/KhachHangActivity`; `data/KhachHangDAO` | `/khach` |
+| UC25 Thống kê doanh thu | `ui/dondat/ThongKeActivity`; `model/ThongKe` | `/thong-ke` |
+| Bảng dữ liệu | | `don_dat` (đọc `san`, `co_so`, `danh_muc_san`) |
 
-### Người 2 – Phân hệ 2: Đặt lịch sân
-| Chức năng | File |
-|---|---|
-| Chọn sân, chọn ngày, chọn giờ BD–KT, nhập khách, tính tiền, xác nhận | `ui/datsan/DatSanActivity.java`, `activity_dat_san.xml` |
-| Kiểm tra trùng lịch, lưu đơn | `data/DatSanDAO.java` ✅ đã viết sẵn |
+### Người 3 – Nguyễn Hoàng Phú (B24DCCC224), trưởng nhóm: Phân hệ 3 – Thanh toán, dòng tiền và quản trị hệ thống + tích hợp
+| Chức năng (use case) | App Android | API / máy chủ |
+|---|---|---|
+| UC16 Thanh toán cọc qua QR, SePay báo tiền tự xác nhận | `ui/khachhang/ThanhToanActivity`; `model/ThanhToan` | `/kh/don/:id/thanh-toan`, `/sepay/webhook` (`thanh_toan.js`) |
+| UC37 Tự huỷ đơn quá 15 phút chưa cọc | | `donDepHetHan` (chạy mỗi 60 giây) |
+| UC26–27 Ví chủ sân, rút tiền, tài khoản nhận tiền | `ui/taikhoan/ViActivity`, `NhanTienActivity`; `data/ViDAO`, `NhanTienDAO` | `/vi`, `/vi/rut`, `/nhan-tien` (`vi.js`) |
+| UC28 Tổng quan hệ thống (biểu đồ, việc cần xử lý) | `ui/quantri/QuanTriActivity`, `QtTongQuanFragment`, `BieuDoCot`, `TheQt`, `ThanhPhan`; `data/QuanTriDAO` | `/qt/tong-quan` |
+| UC29–31 Duyệt chủ sân, khoá cơ sở, khoá tài khoản | `ui/quantri/QtChuSanFragment`, `QtTaiKhoanFragment` | `/qt/chu-san`, `/qt/co-so`, `/qt/tai-khoan` |
+| UC32–35 Rút tiền, hoàn tiền, đối soát, cấu hình SePay | `ui/quantri/QtTaiChinhFragment` | `/qt/rut-tien`, `/qt/hoan-tien`, `/qt/doi-soat`, `/qt/thanh-toan`, `/qt/tai-chinh/dem` |
+| UC36 Danh mục sân dùng chung | `ui/danhmuc/DanhMucSanActivity`; `data/DanhMucDAO`; `model/DanhMucSan` | `/danh-muc` |
+| Tích hợp | File chung (mục 2), `data/ApiClient` | Khung `app.js`, JWT, phân quyền `chiCho`, SQL `server/sql/01–08`, triển khai Render + Supabase |
+| Bảng dữ liệu | | `thanh_toan`, `giao_dich_sepay`, `yeu_cau_rut`, `cau_hinh_thanh_toan`, `danh_muc_san` |
 
-### Người 3 – Phân hệ 3: Quản lý đơn đặt + Tích hợp
-| Chức năng | File |
+### Việc chung
+| Việc | Cách làm |
 |---|---|
-| Tab Đơn đặt (tìm, lọc trạng thái / ngày bằng chip) | `ui/dondat/DanhSachDonFragment.java`, `fragment_danh_sach_don.xml`, `item_don_dat.xml`, `ui/dondat/DonDatAdapter.java` |
-| Chi tiết đơn, cập nhật trạng thái, huỷ đơn | `ui/dondat/ChiTietDonActivity.java`, `activity_chi_tiet_don.xml` |
-| Thống kê số đơn & doanh thu | `ui/dondat/ThongKeActivity.java`, `activity_thong_ke.xml` |
-| Truy vấn đọc/sửa/thống kê đơn | `data/DonDatDAO.java` ✅ đã viết sẵn |
-| **Tích hợp**: giữ các file chung, nối màn hình, test toàn app | xem mục 2 |
-
-> Trong code, chỗ cần làm đều có ghi `// TODO (Người X)`.
-> Android Studio: menu **View → Tool Windows → TODO** để xem hết.
+| Use case, Figma, báo cáo, slide | Mỗi người làm phần phân hệ của mình; trưởng nhóm tổng hợp (`tai-lieu/`) |
+| Kiểm thử chéo | Phú kiểm phân hệ 1 · Hoàng kiểm phân hệ 2 · Tâm kiểm phân hệ 3 |
+| Thuyết trình, demo | Mỗi người demo đúng luồng mình làm, theo thứ tự 1 → 2 → 3 |
 
 ---
 
-## 2. File CHUNG – do Người 3 giữ, người khác muốn sửa thì nhắn trước
+## 2. File chung (trưởng nhóm giữ, sửa thì nhắn trước)
 
 | File | Nội dung |
 |---|---|
-| `data/DatabaseHelper.java` | Tạo bảng + dữ liệu mẫu |
-| `model/San.java`, `model/DonDat.java`, `model/ThongKe.java` | Lớp dữ liệu |
-| `common/Constants.java` | Loại sân, trạng thái, giờ mở cửa, key Intent |
-| `common/FormatUtils.java` | Định dạng tiền / ngày / giờ, tính tổng tiền |
-| `common/BaseActivity.java` | Toolbar, nút quay lại, `thongBao()`, `thongBaoNhe()` (Snackbar) |
-| `common/BaseFragment.java` | Fragment của các tab, tự gọi `lamMoi()` mỗi khi tab hiện ra |
-| `common/UiUtils.java` | Màu + icon theo loại sân / trạng thái, nhãn "soft pill" (`toNhan`), xử lý tràn viền |
-| `common/KiemTra.java`, `common/OTimKiem.java` | Kiểm tra SĐT/email, báo lỗi dưới ô nhập; ô tìm kiếm + trạng thái rỗng dùng chung |
-| `AndroidManifest.xml` | Khai báo Activity |
-| `res/values/colors.xml`, `styles.xml`, `themes.xml` | Màu, style dùng chung (Material 3, bo góc 14–20dp) |
-| `res/drawable/ic_*.xml` | Bộ icon vector (Material) dùng toàn app |
+| `data/ApiClient.java` | Gọi API HTTPS kèm JWT, đổi mã lỗi sang câu tiếng Việt |
+| `model/*` | Lớp dữ liệu |
+| `common/Constants.java` | `API_URL`, trạng thái, khoá Intent |
+| `common/PhienDangNhap.java` | Lưu token, vai trò; mở đúng giao diện theo vai trò |
+| `common/BaseActivity.java`, `BaseFragment.java`, `TabActivity.java` | Thanh tiêu đề, thông báo, tự làm mới khi tab hiện ra |
+| `common/ChayNen.java`, `KhungXuong.java` | Gọi mạng trên luồng nền, khung xương khi tải |
+| `common/FormatUtils.java`, `KiemTra.java`, `OTimKiem.java`, `UiUtils.java`, `HopThoaiLyDo.java` | Định dạng tiền/ngày/giờ, kiểm tra nhập liệu, ô tìm kiếm, màu và nhãn trạng thái, hộp thoại nhập lý do |
+| `AndroidManifest.xml`, `res/values/*`, `res/drawable/ic_*` | Khai báo Activity, màu, style, font Be Vietnam Pro, icon |
+| `server/src/app.js` (phần khung), `server/sql/*` | Khung máy chủ, xác thực, cấu trúc CSDL |
 
-Mọi Activity **kế thừa `BaseActivity`** (không cần tự thêm Toolbar vào layout).
-Gọi `datTieuDe("Tiêu đề", true)` để đặt tiêu đề + nút ←.
-Màn không cần Toolbar (Đăng nhập, khung chính) override `coThanhTieuDe()` trả về `false`.
+Mọi màn hình chỉ gọi DAO, **không gọi API trực tiếp**. Mọi gọi mạng phải chạy qua `ChayNen`.
 
 ---
 
-## 3. Cơ sở dữ liệu
+## 3. Quy tắc nghiệp vụ
 
-File DB: `dat_san_the_thao.db`
+**Trạng thái đơn:** `cho_xac_nhan` → `da_xac_nhan` → `hoan_thanh`. Đơn có thể chuyển sang `da_huy` hoặc `tu_choi` (có lý do).
+- Đơn `da_huy` / `tu_choi` không giữ chỗ và không tính doanh thu.
+- Doanh thu = đơn `da_xac_nhan` + `hoan_thanh`.
 
-**Bảng `san`**
+**Trùng lịch:** cùng sân, cùng ngày, `BD_cũ < KT_mới AND KT_cũ > BD_mới`.
+- Đặt nối tiếp được, ví dụ 18:00–19:00 rồi 19:00–20:00.
+- Máy chủ khoá dòng sân (`SELECT … FOR UPDATE`) trong giao dịch rồi mới kiểm tra.
 
-| Cột | Kiểu | Ghi chú |
-|---|---|---|
-| id | INTEGER PK | tự tăng |
-| ten_san | TEXT | bắt buộc |
-| loai_san | TEXT | một giá trị trong `Constants.LOAI_SAN` |
-| gia_thue | INTEGER | VNĐ / 1 giờ, ≥ 0 |
-| dia_chi, mo_ta | TEXT | |
-| trang_thai | TEXT | `hoat_dong` · `bao_tri` · `ngung_hoat_dong` |
-| ngay_tao | TEXT | `yyyy-MM-dd HH:mm:ss` |
-| tai_khoan_id | INTEGER | *(DB_VERSION 3)* chủ sân → `tai_khoan.id`. Đơn đặt thuộc sân nên cũng thuộc chủ sân đó |
+**Giá:** mỗi sân có giờ mở/đóng cửa, có thể có giá giờ vàng (khung giờ trong tuần hoặc cả ngày T7/CN).
+- Tiền tính theo từng phút: `⌊(giá_thường × phút_thường + giá_vàng × phút_vàng) / 60⌋`.
+- Công thức viết giống nhau ở `tinhTien` (máy chủ) và `San.tinhTien` (app).
 
-**Bảng `tai_khoan`** *(thêm ở DB_VERSION 2)*
+**Cọc:** mỗi cơ sở tự đặt % cọc (mặc định 30%).
+- Tiền cọc làm tròn lên hàng nghìn.
+- Khách đặt qua app được giữ chỗ **15 phút**. Quá hạn chưa có tiền thì đơn tự huỷ.
+- Nội dung chuyển khoản là `BSP<mã>`.
 
-| Cột | Kiểu | Ghi chú |
-|---|---|---|
-| id | INTEGER PK | tự tăng |
-| ho_ten | TEXT | bắt buộc |
-| sdt | TEXT UNIQUE | 10 số, bắt đầu bằng 0 – dùng để đăng nhập |
-| email | TEXT UNIQUE | không phân biệt hoa thường – cũng dùng để đăng nhập |
-| mat_khau, muoi | TEXT | SHA-256(muối + mật khẩu), **không lưu mật khẩu gốc** |
-| vai_tro | TEXT | `quan_ly` (hiển thị "Chủ sân") · `nhan_vien` – đăng ký mới là chủ sân |
-| ngay_tao | TEXT | `yyyy-MM-dd HH:mm:ss` |
+**Huỷ và hoàn tiền:**
+- Khách huỷ trước giờ chơi **từ 24 giờ** được hoàn toàn bộ; sát giờ hơn mất phần cọc.
+- Chủ sân huỷ hoặc từ chối thì khách được hoàn toàn bộ.
+- Quản trị chuyển trả và nhập mã giao dịch.
 
-**Bảng `don_dat`**
+**Ví chủ sân:** không lưu số dư mà tính từ các đơn.
+- Đơn đã qua giờ chơi thì tiền vào số dư khả dụng.
+- Rút tối thiểu 10.000 đ, mỗi lúc chỉ một yêu cầu đang chờ.
+- Nội dung chuyển khoản rút tiền là `RUT<mã>`.
 
-| Cột | Kiểu | Ghi chú |
-|---|---|---|
-| id | INTEGER PK | tự tăng |
-| san_id | INTEGER | khoá ngoại → `san.id` |
-| ten_khach, sdt_khach | TEXT | bắt buộc |
-| ghi_chu | TEXT | |
-| ngay_dat | TEXT | `yyyy-MM-dd` |
-| gio_bat_dau, gio_ket_thuc | TEXT | `HH:mm`, KT > BD (DB tự chặn) |
-| don_gia | INTEGER | giá/giờ **lúc đặt** – sân đổi giá sau không ảnh hưởng đơn cũ |
-| tong_tien | INTEGER | = don_gia × số phút / 60 |
-| trang_thai | TEXT | xem mục 4 |
-| ngay_tao | TEXT | `yyyy-MM-dd HH:mm:ss` |
+**Tài khoản:**
+- Mật khẩu tối thiểu 6 ký tự, băm bằng bcrypt.
+- Mã OTP hết hạn sau 10 phút, sai 5 lần thì bị huỷ, 60 giây mới gửi lại được.
+- Chủ sân phải được quản trị duyệt thì khách mới thấy sân.
 
-**Quy ước:** ngày lưu `yyyy-MM-dd`, giờ lưu `HH:mm` (luôn 2 chữ số) để so sánh chuỗi được.
-Hiển thị cho người dùng thì đổi bằng `FormatUtils.ngayDbSangVn()`, `FormatUtils.tien()`.
-
-**Dữ liệu mẫu:** 6 sân + 8 đơn (hôm kia → ngày mai) được tạo tự động lần đầu mở app.
-
-**Đổi cấu trúc bảng:** sửa `DatabaseHelper` → tăng `DB_VERSION` và viết bước nâng cấp trong `onUpgrade`
-(v1 → v2 chỉ thêm bảng `tai_khoan`; v2 → v3 thêm cột `san.tai_khoan_id` và giao toàn bộ sân cũ
-cho tài khoản mặc định `0123456789`. Dữ liệu sân + đơn cũ được giữ nguyên).
+Chi tiết API và cấu hình SePay: xem [server/README.md](server/README.md).
 
 ---
 
-## 4. Quy tắc nghiệp vụ đã thống nhất
+## 4. Làm việc với Git
 
-**Trạng thái đơn**
-```
-cho_xac_nhan ──► da_xac_nhan ──► hoan_thanh
-      │                │
-      └──────►  da_huy ◄┘
-```
-- Đơn mới tạo (Người 2) luôn là `cho_xac_nhan`.
-- `hoan_thanh` và `da_huy` là trạng thái cuối, không đổi được nữa.
-- Kiểm tra bằng `DonDatDAO.coTheChuyen(cu, moi)`.
-
-**Trùng lịch** (`DatSanDAO.kiemTraTrungLich`)
-- Cùng sân, cùng ngày, khoảng giờ chồng nhau: `BD_cũ < KT_mới AND KT_cũ > BD_mới`.
-- **Đơn đã huỷ không tính** → huỷ xong thì khung giờ đó đặt lại được.
-- Đặt sát nhau được: 17:00–19:00 và 19:00–21:00 **không** trùng.
-
-**Đặt sân** – giờ mở cửa 06:00–22:00, tối thiểu 60 phút, bước 30 phút, không đặt ngày/giờ đã qua.
-Giao diện chọn giờ là **lưới ô 30 phút**: ô đã có người đặt / đã qua giờ bị khoá; chạm 1 ô = chọn giờ bắt đầu
-(tự lấy 60 phút), chạm ô phía sau = kéo dài.
-
-**Tài khoản** – mật khẩu tối thiểu 6 ký tự; quên mật khẩu: nhập đúng cặp SĐT + email đã đăng ký để đặt lại.
-
-**Xoá sân** (`SanDAO.xoa`)
-- Sân chưa có đơn nào → xoá hẳn.
-- Sân đã có đơn → **không xoá**, chuyển sang `ngung_hoat_dong` (ẩn khỏi danh sách) để đơn cũ vẫn xem được.
-
-**Doanh thu** = tổng `tong_tien` các đơn **không bị huỷ** trong khoảng ngày.
-
----
-
-## 5. Các điểm nối giữa phân hệ (đã nối sẵn)
-
-| Từ | Đến | Truyền |
-|---|---|---|
-| Đăng nhập / Đăng ký | Khung chính (MainActivity) | – (lưu phiên trong `PhienDangNhap`) |
-| Tab Tổng quan | Tab Sân / Tab Đơn đặt (lọc sẵn) / Đặt sân / Thêm sân / Thống kê | `MainActivity.chonTab()`, `moDonDat(trangThai, chiHomNay)` |
-| Chi tiết sân (N1) – nút "Đặt sân này" | Đặt sân (N2) | `Constants.EXTRA_SAN_ID` |
-| Đặt sân thành công (N2) | Chi tiết đơn (N3) | `Constants.EXTRA_DON_ID` |
-| Tab Đơn đặt / Lịch hôm nay (Dashboard) | Chi tiết đơn (N3) | `Constants.EXTRA_DON_ID` |
-
-Nhận dữ liệu: `getIntent().getLongExtra(Constants.EXTRA_SAN_ID, -1)`.
-
----
-
-## 6. Làm việc với Git
-
-1. Một người tạo repo GitHub, đẩy bộ khung này lên nhánh `main`, mời 2 bạn còn lại.
-2. Mỗi người làm trên nhánh riêng:
-   - `nguoi1-quanlysan`
-   - `nguoi2-datsan`
-   - `nguoi3-dondat`
-3. **Chỉ sửa file của mình.** File chung (mục 2) nhắn Người 3 trước.
-4. Xong một màn hình → Pull Request vào `main` → Người 3 xem rồi gộp.
-5. Trước khi bắt đầu làm mỗi buổi: `git pull origin main` vào nhánh mình để lấy code mới.
-
-Lịch gợi ý: Tuần 1 làm giao diện + adapter · Tuần 2–3 làm chức năng, gộp vào `main` mỗi tuần · Tuần 4 test toàn app, sửa lỗi, viết báo cáo.
-
----
-
-## 7. Mở dự án
-
-Android Studio → **File → Open** → chọn thư mục `ungdungdatsanthethao` → đợi Gradle sync → Run ▶.
-Xem dữ liệu SQLite khi app đang chạy: **View → Tool Windows → App Inspection → Database Inspector**.
+1. Mỗi người làm trên nhánh riêng, trước mỗi buổi chạy `git pull origin main` để lấy mã mới.
+2. Chỉ sửa file thuộc phân hệ của mình. File chung (mục 2) thì nhắn trưởng nhóm trước.
+3. Xong một chức năng thì mở **Pull Request vào `main`**. Trưởng nhóm xem lại, chạy thử rồi mới gộp.
+4. Không commit khoá bí mật (`DATABASE_URL`, `JWT_SECRET`, khoá Brevo, khoá SePay): chỉ đặt chúng trong biến môi trường trên Render.

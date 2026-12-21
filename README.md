@@ -1,28 +1,36 @@
-# Ứng dụng Đặt Sân Thể Thao
+# Booking Sport – Ứng dụng Đặt Sân Thể Thao
 
-Android · Java · SQLite · Material 3 · minSdk 24 — đồ án nhóm 3 người.
+Bài tập lớn môn **Phát triển ứng dụng cho các thiết bị di động** (nhóm lớp INT1449-20261-03), Học viện Công nghệ Bưu chính Viễn thông – **Nhóm 4**.
 
-Đăng nhập thử: **0123456789** / **123456** (hoặc tự đăng ký tài khoản mới ngay trong app).
+Một ứng dụng Android cho ba vai trò:
+- **Khách hàng:** tìm sân gần nhất, đặt sân, cọc bằng QR.
+- **Chủ sân:** cơ sở, sân, lịch, đơn, thống kê, ví.
+- **Quản trị hệ thống:** duyệt chủ sân, rút tiền, hoàn tiền, đối soát.
+
+Android (Java, Material 3) ──HTTPS──> API Node.js/Express (Render) ──> PostgreSQL (Supabase); thanh toán qua SePay, gửi OTP qua Brevo.
+
+| Thành viên | MSSV | Phụ trách |
+|---|---|---|
+| Nguyễn Quang Hoàng | B24DCCC127 | Phân hệ 1 – Tài khoản, cơ sở, sân và lịch |
+| Nguyễn Chí Tâm | B24DCCC241 | Phân hệ 2 – Đặt sân và quản lý đơn đặt |
+| Nguyễn Hoàng Phú (trưởng nhóm) | B24DCCC224 | Phân hệ 3 – Thanh toán, dòng tiền và quản trị hệ thống; tích hợp |
+
+Giảng viên hướng dẫn: Trần Quang Đại.
+
+## Tài liệu
 
 | Tài liệu | Nội dung |
 |---|---|
-| [PHAN_CONG.md](PHAN_CONG.md) | Ai làm gì, file chung, cấu trúc CSDL, quy tắc nghiệp vụ, quy trình Git |
-| [CONG_VIEC.md](CONG_VIEC.md) | Checklist chi tiết từng người (đánh `[x]` khi xong) |
+| [PHAN_CONG.md](PHAN_CONG.md) | Ai làm gì (use case, màn hình, file, API), file chung, quy tắc nghiệp vụ, quy trình Git |
+| [server/README.md](server/README.md) | Máy chủ API: biến môi trường, danh sách API, cọc/thanh toán SePay, ví |
+| [tai-lieu/](tai-lieu/) | Bài nộp: phân tích thiết kế chức năng, thiết kế giao diện, báo cáo, slide, Figma |
 
-## Bắt đầu nhanh
+## Chạy ứng dụng
 
-```bash
-git clone <link-repo>
-cd ungdungdatsanthethao
-git checkout nguoi1-quanlysan   # Người 1
-git checkout nguoi2-datsan      # Người 2
-```
+1. Mở thư mục dự án bằng Android Studio (**File → Open**), đợi Gradle sync.
+2. Bấm **Run ▶** trên máy ảo hoặc điện thoại Android.
+3. App kết nối sẵn máy chủ https://datsanthethao-api.onrender.com (`Constants.API_URL`).
 
-Mở bằng Android Studio → **File → Open** → chọn thư mục dự án → đợi Gradle sync → Run ▶.
-Trong code, việc cần làm đều có ghi `// TODO (Người X)` (xem tại **View → Tool Windows → TODO**).
+Máy chủ dùng gói miễn phí nên sẽ "ngủ" sau 15 phút không dùng. Trước khi demo, mở https://datsanthethao-api.onrender.com/health một lần để máy chủ thức dậy.
 
-## Quy tắc
-
-1. Chỉ sửa file của mình. File chung (`DatabaseHelper`, `model/*`, `common/*`, `AndroidManifest.xml`, `colors/styles/themes.xml`) → nhắn Người 3 trước.
-2. Mỗi buổi trước khi làm: `git pull origin main` vào nhánh của mình.
-3. Xong một màn hình → mở **Pull Request vào `main`** → Người 3 xem và gộp.
+Tự đăng ký tài khoản khách hàng hoặc chủ sân ngay trong app. Tài khoản chủ sân phải được quản trị duyệt thì khách mới thấy sân.
