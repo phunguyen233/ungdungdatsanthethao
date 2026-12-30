@@ -38,10 +38,10 @@ Chia việc **theo luồng nghiệp vụ trọn vẹn**. Mỗi người làm m�
 |---|---|---|
 | UC16 Thanh toán cọc qua QR, SePay báo tiền tự xác nhận | `ui/khachhang/ThanhToanActivity`; `model/ThanhToan` | `/kh/don/:id/thanh-toan`, `/sepay/webhook` (`thanh_toan.js`) |
 | UC37 Tự huỷ đơn quá 15 phút chưa cọc | | `donDepHetHan` (chạy mỗi 60 giây) |
-| UC26–27 Ví chủ sân, rút tiền, tài khoản nhận tiền | `ui/taikhoan/ViActivity`, `NhanTienActivity`; `data/ViDAO`, `NhanTienDAO` | `/vi`, `/vi/rut`, `/nhan-tien` (`vi.js`) |
+| UC26–27 Ví chủ sân và ví khách hàng, rút tiền, tài khoản nhận tiền | `ui/taikhoan/ViActivity`, `NhanTienActivity`; `data/ViDAO`, `NhanTienDAO` | `/vi`, `/vi/rut`, `/nhan-tien` (`vi.js`) |
 | UC28 Tổng quan hệ thống (biểu đồ, việc cần xử lý) | `ui/quantri/QuanTriActivity`, `QtTongQuanFragment`, `BieuDoCot`, `TheQt`, `ThanhPhan`; `data/QuanTriDAO` | `/qt/tong-quan` |
 | UC29–31 Duyệt chủ sân, khoá cơ sở, khoá tài khoản | `ui/quantri/QtChuSanFragment`, `QtTaiKhoanFragment` | `/qt/chu-san`, `/qt/co-so`, `/qt/tai-khoan` |
-| UC32–35 Rút tiền, hoàn tiền, đối soát, cấu hình SePay | `ui/quantri/QtTaiChinhFragment` | `/qt/rut-tien`, `/qt/hoan-tien`, `/qt/doi-soat`, `/qt/thanh-toan`, `/qt/tai-chinh/dem` |
+| UC32–35 Rút tiền của chủ sân và khách, thống kê ví, đối soát, cấu hình SePay | `ui/quantri/QtTaiChinhFragment` | `/qt/rut-tien`, `/qt/doi-soat`, `/qt/thanh-toan`, `/qt/tai-chinh/dem` |
 | UC36 Danh mục sân dùng chung | `ui/danhmuc/DanhMucSanActivity`; `data/DanhMucDAO`; `model/DanhMucSan` | `/danh-muc` |
 | Tích hợp | File chung (mục 2), `data/ApiClient` | Khung `app.js`, JWT, phân quyền `chiCho`, SQL `server/sql/01–08`, triển khai Render + Supabase |
 | Bảng dữ liệu | | `thanh_toan`, `giao_dich_sepay`, `yeu_cau_rut`, `cau_hinh_thanh_toan`, `danh_muc_san` |
@@ -95,12 +95,13 @@ Mọi màn hình chỉ gọi DAO, **không gọi API trực tiếp**. Mọi gọ
 **Huỷ và hoàn tiền:**
 - Khách huỷ trước giờ chơi **từ 24 giờ** được hoàn toàn bộ; sát giờ hơn mất phần cọc.
 - Chủ sân huỷ hoặc từ chối thì khách được hoàn toàn bộ.
-- Quản trị chuyển trả và nhập mã giao dịch.
+- Tiền hoàn vào **ví khách** ngay và trừ khỏi ví chủ sân. Khách khai tài khoản ngân hàng rồi yêu cầu rút.
 
-**Ví chủ sân:** không lưu số dư mà tính từ các đơn.
-- Đơn đã qua giờ chơi thì tiền vào số dư khả dụng.
+**Ví chủ sân và ví khách:** không lưu số dư mà tính từ các đơn.
+- Chủ sân: đơn đã qua giờ chơi thì tiền vào số dư khả dụng.
 - Rút tối thiểu 10.000 đ, mỗi lúc chỉ một yêu cầu đang chờ.
-- Nội dung chuyển khoản rút tiền là `RUT<mã>`.
+- Quản trị chuyển khoản tay, nội dung `RUT<mã>`, rồi nhập mã giao dịch.
+- Quản trị chỉ xem số liệu tổng của từng tài khoản, không xem từng đơn.
 
 **Tài khoản:**
 - Mật khẩu tối thiểu 6 ký tự, băm bằng bcrypt.

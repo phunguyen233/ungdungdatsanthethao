@@ -164,7 +164,7 @@ public class QtTongQuanFragment extends BaseFragment {
 
     private void hienViec(JSONObject o) {
         khungViec.removeAllViews();
-        int choDuyet = o.optInt("soChoDuyet"), rut = o.optInt("soRutCho"), hoan = o.optInt("soCanHoan"),
+        int choDuyet = o.optInt("soChoDuyet"), rut = o.optInt("soRutCho"),
                 doiSoat = o.optInt("soDoiSoat");
         QuanTriActivity a = (QuanTriActivity) requireActivity();
         if (!o.optBoolean("daCauHinhThanhToan", true)) {
@@ -176,17 +176,15 @@ public class QtTongQuanFragment extends BaseFragment {
         viec(choDuyet, R.drawable.ic_shield, R.color.cam, "Chủ sân chờ duyệt",
                 "Duyệt để cơ sở của họ hiện với khách", a::moChuSanChoDuyet);
         viec(rut, R.drawable.ic_money, R.color.xanh_duong, "Yêu cầu rút tiền",
-                "Chuyển khoản cho chủ sân rồi xác nhận", () -> a.moTaiChinh(QtTaiChinhFragment.RUT_CHO));
-        viec(hoan, R.drawable.ic_repeat, R.color.tim, "Hoàn tiền cho khách",
-                "Đơn đã huỷ có tiền khách chuyển qua app", () -> a.moTaiChinh(QtTaiChinhFragment.CAN_HOAN));
+                "Chuyển khoản cho chủ sân / khách rồi xác nhận", () -> a.moTaiChinh(QtTaiChinhFragment.RUT_CHO));
         viec(doiSoat, R.drawable.ic_receipt, R.color.mau_do, "Giao dịch cần đối soát",
                 "Tiền vào SePay không khớp mã đơn", () -> a.moTaiChinh(QtTaiChinhFragment.DOI_SOAT));
-        int tong = choDuyet + rut + hoan + doiSoat;
+        int tong = choDuyet + rut + doiSoat;
         tvTongViec.setVisibility(tong > 0 ? View.VISIBLE : View.GONE);
         if (tong > 0) UiUtils.toNhan(tvTongViec, tong + " việc", R.color.cam);
         if (khungViec.getChildCount() == 0) {
             hang(khungViec, R.drawable.ic_check_circle, R.color.xanh_chinh, "Mọi việc đã xong",
-                    "Không có chủ sân, rút tiền, hoàn tiền hay giao dịch nào đang chờ");
+                    "Không có chủ sân, rút tiền hay giao dịch nào đang chờ");
         }
     }
 
@@ -205,27 +203,24 @@ public class QtTongQuanFragment extends BaseFragment {
     private void hienTien(@Nullable JSONObject t) {
         if (t == null) return;
         long cho = t.optLong("choGioChoi"), vi = Math.max(t.optLong("soDuChuSan"), 0), choChi = t.optLong("choChiTra");
+        long viKhach = Math.max(t.optLong("soDuKhach"), 0), khachCho = Math.min(t.optLong("khachChoRut"), viKhach);
         long trongVi = Math.max(vi - choChi, 0);
-        tvDangGiu.setText(FormatUtils.tien(cho + vi));
-        int[] mau = {mau(R.color.cam), mau(R.color.xanh_chinh), mau(R.color.xanh_duong)};
-        thanhTien.datDuLieu(new long[]{cho, trongVi, choChi}, mau, mau(R.color.xam_nhat));
+        tvDangGiu.setText(FormatUtils.tien(cho + vi + viKhach));
+        int[] mau = {mau(R.color.cam), mau(R.color.xanh_chinh), mau(R.color.xanh_duong), mau(R.color.tim), mau(R.color.mau_do)};
+        thanhTien.datDuLieu(new long[]{cho, trongVi, choChi, viKhach - khachCho, khachCho}, mau, mau(R.color.xam_nhat));
         chuThichTien.removeAllViews();
         chuThich(chuThichTien, mau[0], "Chờ tới giờ chơi", FormatUtils.tien(cho));
         chuThich(chuThichTien, mau[1], "Trong ví chủ sân", FormatUtils.tien(trongVi));
         chuThich(chuThichTien, mau[2], "Chủ sân đang yêu cầu rút", FormatUtils.tien(choChi));
+        chuThich(chuThichTien, mau[3], "Trong ví khách hàng", FormatUtils.tien(viKhach - khachCho));
+        chuThich(chuThichTien, mau[4], "Khách đang yêu cầu rút", FormatUtils.tien(khachCho));
         khungTien.removeAllViews();
         giaTri(hang(khungTien, R.drawable.ic_trending_up, R.color.xanh_chinh, "Khách chuyển qua app",
                 "Tháng này, đã về tài khoản Booking Sport"), FormatUtils.tien(t.optLong("daThuThang")), R.color.xanh_chinh);
         giaTri(hang(khungTien, R.drawable.ic_check_circle, R.color.xanh_duong, "Đã chi trả chủ sân",
                 "Tổng các lần rút đã chuyển khoản"), FormatUtils.tien(t.optLong("daChiTra")), R.color.chu_chinh);
-        long hoan = t.optLong("canHoanKhach");
-        View h = hang(khungTien, R.drawable.ic_repeat, R.color.tim, "Phải hoàn cho khách",
-                hoan > 0 ? "Bấm để xem các đơn cần hoàn" : "Không có khoản nào");
-        giaTri(h, FormatUtils.tien(hoan), hoan > 0 ? R.color.tim : R.color.chu_phu);
-        if (hoan > 0) {
-            h.setBackgroundResource(nenBam());
-            h.setOnClickListener(x -> ((QuanTriActivity) requireActivity()).moTaiChinh(QtTaiChinhFragment.CAN_HOAN));
-        }
+        giaTri(hang(khungTien, R.drawable.ic_repeat, R.color.tim, "Đã chi trả khách hàng",
+                "Tiền hoàn khách đã rút về ngân hàng"), FormatUtils.tien(t.optLong("khachDaRut")), R.color.chu_chinh);
     }
 
     // ===== Đơn tháng này =====

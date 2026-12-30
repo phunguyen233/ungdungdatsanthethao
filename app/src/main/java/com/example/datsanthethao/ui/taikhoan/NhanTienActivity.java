@@ -20,7 +20,7 @@ import com.google.android.material.textfield.TextInputLayout;
 
 /**
  * Tài khoản ngân hàng, 2 chế độ:
- * - Chủ sân: tài khoản nhận tiền RÚT từ ví (Admin chuyển khoản tay vào đây).
+ * - Chủ sân / khách hàng: tài khoản nhận tiền RÚT từ ví (Admin chuyển khoản tay vào đây).
  * - Super Admin (EXTRA_HE_THONG): tài khoản nhận tiền của cả hệ thống – khách quét QR chuyển vào đây –
  *   kèm kết nối SePay: SePay theo dõi tài khoản này và gọi webhook khi có tiền vào; máy chủ đọc mã "BSP…"
  *   để biết tiền của đơn nào, tự xác nhận đơn và ghi vào ví chủ sân.

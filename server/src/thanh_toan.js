@@ -69,8 +69,8 @@ async function taoThanhToan(c, donId, loai, soTien, giuCho) {
 
 /**
  * Ghi nhận soTien cho lần thanh toán ttId (đã khoá dòng đơn trong giao dịch c).
- * - Cộng vào "đã thu" của đơn; phần thừa so với tổng tiền -> cần hoàn.
- * - Đơn đã huỷ / bị từ chối mà tiền vẫn tới -> toàn bộ là tiền cần hoàn.
+ * - Cộng vào "đã thu" của đơn; phần thừa so với tổng tiền -> hoàn vào ví khách.
+ * - Đơn đã huỷ / bị từ chối mà tiền vẫn tới -> toàn bộ hoàn vào ví khách.
  * - Đủ tiền cọc / trả toàn bộ cho đơn đang chờ -> đơn tự được xác nhận.
  * @return 'da_ghi_nhan' | 'thieu_tien' | 'don_da_dong'
  */
@@ -110,7 +110,7 @@ async function ghiNhanTien(c, tt, don, soTien, cach) {
 /**
  * Khi đơn bị huỷ / từ chối: huỷ các lần thanh toán đang chờ và tính tiền cần hoàn.
  * hoanTatCa: chủ sân từ chối / huỷ, hoặc khách huỷ trước 24 giờ -> hoàn hết; không thì giữ lại phần cọc.
- * tien_hoan (Admin chuyển trả) CỘNG DỒN với phần chuyển thừa trước đó và chỉ gồm tiền khách chuyển qua app;
+ * tien_hoan (vào ví khách ngay, xem vi.js) CỘNG DỒN với phần chuyển thừa trước đó và chỉ gồm tiền khách chuyển qua app;
  * tiền mặt chủ sân tự thu thì chủ sân tự trả. da_thu còn lại = phần chủ sân đang giữ.
  */
 async function khiDongDon(c, don, hoanTatCa) {
@@ -129,7 +129,7 @@ async function tienQuaApp(c, don) {
   return Math.max(0, rows[0].online - don.tien_hoan);
 }
 
-/** Chuyển "hoan" đồng từ phần đã thu sang phần Admin phải hoàn cho khách. */
+/** Chuyển "hoan" đồng từ phần đã thu sang phần hoàn vào ví khách. */
 async function hoanThem(c, donId, hoan, daThu) {
   await c.query(
     `update don_dat set tien_hoan = tien_hoan + $2, da_thu = $3,

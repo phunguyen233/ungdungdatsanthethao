@@ -132,7 +132,7 @@ final class DatSanKhach {
             Runnable ve = () -> ghiChu_.setText(traHet[0]
                     ? "Chuyển " + FormatUtils.tien(tong) + " ngay, tới sân chỉ việc chơi."
                     : "Chuyển cọc " + FormatUtils.tien(coc) + " ngay; còn " + FormatUtils.tien(tong - coc)
-                    + " trả tại sân hoặc chuyển khoản sau. Huỷ trước giờ chơi từ 24 giờ được hoàn cọc.");
+                    + " trả tại sân hoặc chuyển khoản sau. Huỷ trước giờ chơi từ 24 giờ được hoàn cọc về ví.");
             nhom.check(traHet[0] ? R.id.btnTraHet : R.id.btnTraCoc);
             ve.run();
             nhom.addOnButtonCheckedListener((g, id, chon) -> {

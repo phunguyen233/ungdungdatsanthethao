@@ -199,7 +199,7 @@ public class ChiTietDonActivity extends BaseActivity {
 
     /**
      * Các lần khách chuyển khoản qua app. Tiền vào tài khoản hệ thống (Admin) rồi vào ví chủ sân sau giờ chơi;
-     * giao dịch không tự khớp và hoàn tiền cho khách đều do Admin xử lý.
+     * đơn bị huỷ thì phần hoàn về ví khách; giao dịch không tự khớp do Admin xử lý.
      */
     private void veChuyenKhoan(boolean daHuy) {
         android.widget.LinearLayout k = findViewById(R.id.khungChuyenKhoan);
@@ -222,8 +222,8 @@ public class ChiTietDonActivity extends BaseActivity {
                     R.color.chu_phu, false));
         }
         if (don.getTienHoan() > 0) {
-            k.addView(dongChu((don.isDaHoan() ? "Admin đã hoàn cho khách " : "Admin sẽ hoàn cho khách ")
-                    + FormatUtils.tien(don.getTienHoan()), don.isDaHoan() ? R.color.xanh_chinh : R.color.cam, true));
+            k.addView(dongChu("Đã hoàn cho khách " + FormatUtils.tien(don.getTienHoan())
+                    + (don.isDaHoan() ? "" : " (về ví khách)"), R.color.xanh_chinh, true));
         }
         k.setVisibility(k.getChildCount() > 0 ? View.VISIBLE : View.GONE);
     }
@@ -283,7 +283,7 @@ public class ChiTietDonActivity extends BaseActivity {
                 + " · đã thu " + FormatUtils.tien(don.getDaThu()) + " · còn " + FormatUtils.tien(conLai));
         if (edt != null) edt.setText(conLai > 0 ? String.valueOf(conLai) : "");
         v.findViewById(R.id.btnThuDu).setOnClickListener(x -> { if (edt != null) edt.setText(String.valueOf(conLai)); });
-        // Chủ sân chỉ tự hoàn được tiền mặt mình đã thu; tiền khách chuyển qua app do Admin hoàn
+        // Chủ sân chỉ tự hoàn được tiền mặt mình đã thu; tiền khách chuyển qua app chỉ hoàn khi huỷ đơn (về ví khách)
         long quaApp = don.tienQuaApp();
         long tienMat = Math.max(0, don.getDaThu() - quaApp);
         v.findViewById(R.id.btnHoanTien).setOnClickListener(x -> { if (edt != null) edt.setText("-" + tienMat); });
@@ -415,7 +415,7 @@ public class ChiTietDonActivity extends BaseActivity {
                     tuChoi ? "Từ chối đơn #" + donId : "Huỷ đơn #" + donId,
                     "Khách " + don.getTenKhach() + " sẽ thấy lý do này. Khung giờ được mở lại cho khách khác."
                             + (don.tienQuaApp() > 0 ? "\n\nKhách đã chuyển qua app " + FormatUtils.tien(don.tienQuaApp())
-                            + ": Admin sẽ hoàn lại toàn bộ cho khách." : "")
+                            + ": trừ khỏi ví của bạn và hoàn toàn bộ về ví khách." : "")
                             + (don.getDaThu() > don.tienQuaApp() ? "\n\nTiền mặt bạn đã thu "
                             + FormatUtils.tien(don.getDaThu() - don.tienQuaApp()) + ": bạn tự trả lại khách." : ""),
                     "Lý do (vd: sân bảo trì, trùng lịch giải đấu…)",

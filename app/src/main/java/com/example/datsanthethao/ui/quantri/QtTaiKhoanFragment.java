@@ -17,6 +17,7 @@ import com.example.datsanthethao.R;
 import com.example.datsanthethao.common.BaseFragment;
 import com.example.datsanthethao.common.ChayNen;
 import com.example.datsanthethao.common.Constants;
+import com.example.datsanthethao.common.FormatUtils;
 import com.example.datsanthethao.common.KhungXuong;
 import com.example.datsanthethao.common.OTimKiem;
 import com.example.datsanthethao.common.UiUtils;
@@ -28,7 +29,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.List;
 
-/** Super Admin – danh sách khách hàng / chủ sân, khoá và mở khoá tài khoản. */
+/** Super Admin – khách hàng / chủ sân: khoá, mở khoá và xem số liệu tổng (số đơn, ví); không xem từng đơn hay từng khoản tiền. */
 public class QtTaiKhoanFragment extends BaseFragment {
 
     private QuanTriDAO dao;
@@ -140,6 +141,15 @@ public class QtTaiKhoanFragment extends BaseFragment {
             if (khach) h.chip(R.drawable.ic_receipt, t.getSoDonDat() + " đơn đã đặt");
             else if (!admin) h.chip(R.drawable.ic_san, t.getSoCoSo() + " cơ sở");
             if (t.getEmail() != null && !t.getEmail().isEmpty()) h.chip(R.drawable.ic_mail, t.getEmail());
+            if (!admin) {
+                if (khach) h.thongTin("Đơn đã huỷ", t.getSoDonHuy() + " / " + t.getSoDonDat() + " đơn");
+                else h.thongTin("Đơn khách đặt", t.getSoDonNhan() + " đơn");
+                h.thongTin("Số dư ví", FormatUtils.tien(t.getViSoDu())
+                        + (t.getViDangChoRut() > 0 ? " (chờ rút " + FormatUtils.tien(t.getViDangChoRut()) + ")" : ""));
+                if (khach) h.thongTin("Đã được hoàn", FormatUtils.tien(t.getViTienHoan()));
+                else h.thongTin("Chờ tới giờ chơi", FormatUtils.tien(t.getViChoGioChoi()));
+                h.thongTin("Đã rút", FormatUtils.tien(t.getViDaRut()));
+            }
             if (t.getNgayTao() != null) h.chan("Tham gia " + TheQt.ngay(t.getNgayTao()));
             if (admin) return;
             if (t.isBiKhoa()) h.nutChinh("Mở khoá tài khoản", R.color.xanh_chinh, () -> doiKhoa(t));

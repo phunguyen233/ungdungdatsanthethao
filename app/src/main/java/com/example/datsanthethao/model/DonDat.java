@@ -30,7 +30,7 @@ public class DonDat {
     private String tenCoSo, diaChiCoSo, sdtCoSo;
     /** Lịch khách xem: khung giờ này là của chính mình. */
     private boolean cuaToi;
-    // Thanh toán: cọc phải trả, tiền cần hoàn cho khách, các lần chuyển khoản, tài khoản nhận tiền của chủ sân
+    // Thanh toán: cọc phải trả, tiền hoàn vào ví khách, các lần chuyển khoản, tài khoản nhận tiền của chủ sân
     private long tienCoc, tienHoan;
     private boolean daHoan;
     private java.util.List<ThanhToan> thanhToan = new java.util.ArrayList<>();
@@ -54,7 +54,7 @@ public class DonDat {
         for (ThanhToan t : thanhToan) if (t.getId() == id) return t;
         return null;
     }
-    /** Tiền khách chuyển qua app đang nằm trong đơn (đã trừ phần Admin hoàn lại khách). */
+    /** Tiền khách chuyển qua app đang nằm trong đơn (đã trừ phần hoàn về ví khách). */
     public long tienQuaApp() {
         long tong = 0;
         for (ThanhToan t : thanhToan) tong += t.getSoTienNhan();

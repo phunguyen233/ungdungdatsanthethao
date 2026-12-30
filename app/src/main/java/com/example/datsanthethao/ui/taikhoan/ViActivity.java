@@ -16,19 +16,24 @@ import com.example.datsanthethao.common.BaseActivity;
 import com.example.datsanthethao.common.ChayNen;
 import com.example.datsanthethao.common.FormatUtils;
 import com.example.datsanthethao.common.KiemTra;
+import com.example.datsanthethao.common.PhienDangNhap;
 import com.example.datsanthethao.common.UiUtils;
 import com.example.datsanthethao.data.ViDAO;
 import com.example.datsanthethao.data.ViDAO.TienVao;
 import com.example.datsanthethao.data.ViDAO.Vi;
 import com.example.datsanthethao.data.ViDAO.YeuCauRut;
+import com.example.datsanthethao.model.TaiKhoan;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 /**
- * Chủ sân: ví Booking Sport. Khách chuyển khoản vào tài khoản Booking Sport; tiền mỗi đơn "chờ tới giờ chơi",
- * qua giờ chơi thì vào số dư khả dụng. Rút tiền: tạo yêu cầu (tiền bị giữ) -> Admin chuyển khoản tay -> xác nhận.
+ * Ví cá nhân của chủ sân và khách hàng.
+ * - Chủ sân: khách chuyển khoản vào tài khoản Booking Sport; tiền mỗi đơn "chờ tới giờ chơi", qua giờ chơi thì vào
+ *   số dư khả dụng. Đơn bị huỷ có hoàn tiền thì phần hoàn trừ khỏi ví này và vào ví khách.
+ * - Khách hàng: tiền hoàn (huỷ trước 24 giờ, chủ sân huỷ, chuyển thừa) vào ví ngay.
+ * Rút tiền: tạo yêu cầu (tiền bị giữ) -> Admin chuyển khoản tay -> xác nhận.
  */
 public class ViActivity extends BaseActivity {
 
@@ -38,12 +43,22 @@ public class ViActivity extends BaseActivity {
     private MaterialButton btnRut;
     private LinearLayout khungRut, khungTienVao;
     private Vi vi;
+    private boolean laKhach;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_vi);
-        datTieuDe("Ví Booking Sport", true);
+        TaiKhoan tk = PhienDangNhap.layTaiKhoan(this);
+        laKhach = tk != null && tk.laKhach();
+        datTieuDe(laKhach ? "Ví của tôi" : "Ví Booking Sport", true);
+        if (laKhach) {
+            findViewById(R.id.hangChoGioChoi).setVisibility(View.GONE);
+            findViewById(R.id.hangDaHoan).setVisibility(View.VISIBLE);
+            ((TextView) findViewById(R.id.tvMoTaVi)).setText("Huỷ đơn trước giờ chơi từ 24 giờ, hoặc chủ sân huỷ đơn, "
+                    + "thì tiền bạn đã chuyển vào ví này ngay. Khai tài khoản ngân hàng rồi bấm Rút tiền, Booking Sport chuyển khoản cho bạn.");
+            ((TextView) findViewById(R.id.tvTieuDeTienVao)).setText("Tiền hoàn về ví");
+        }
         dao = new ViDAO(this);
         keo = findViewById(R.id.lamMoi);
         keo.setOnRefreshListener(this::taiLai);
@@ -82,6 +97,9 @@ public class ViActivity extends BaseActivity {
         keo.setRefreshing(false);
         tvKhaDung.setText(FormatUtils.tien(v.khaDung));
         tvChoGioChoi.setText(FormatUtils.tien(v.choGioChoi));
+        ((TextView) findViewById(R.id.tvTongHoan)).setText(FormatUtils.tien(v.tienHoan));
+        // Chủ sân từng là khách: vẫn còn tiền hoàn trong ví thì cho xem
+        if (!laKhach) findViewById(R.id.hangDaHoan).setVisibility(v.tienHoan > 0 ? View.VISIBLE : View.GONE);
         tvDangChoRut.setText(FormatUtils.tien(v.dangChoRut));
         tvDaRut.setText(FormatUtils.tien(v.daRut));
         tvTaiKhoan.setText(v.daKhaiTaiKhoan()
@@ -98,7 +116,10 @@ public class ViActivity extends BaseActivity {
         for (YeuCauRut r : v.rutTien) khungRut.addView(theRut(r));
 
         khungTienVao.removeAllViews();
-        if (v.tienVao.isEmpty()) khungTienVao.addView(chu("Chưa có tiền khách chuyển qua app.", R.color.chu_phu, false));
+        for (TienVao t : v.tienHoanVao) khungTienVao.addView(theTienHoan(t));
+        if (v.tienVao.isEmpty() && v.tienHoanVao.isEmpty()) {
+            khungTienVao.addView(chu(laKhach ? "Chưa có khoản hoàn nào." : "Chưa có tiền khách chuyển qua app.", R.color.chu_phu, false));
+        }
         for (TienVao t : v.tienVao) khungTienVao.addView(theTienVao(t));
     }
 
@@ -137,11 +158,26 @@ public class ViActivity extends BaseActivity {
 
     private View theTienVao(TienVao t) {
         LinearLayout the = the();
-        the.addView(hang(t.tenSan + " · " + t.tenKhach, "+" + FormatUtils.tien(t.soTien),
-                t.daVeVi ? R.color.xanh_chinh : R.color.cam));
-        the.addView(chu(FormatUtils.ngayDbSangVn(t.ngayDat) + " " + t.gioBatDau + "–" + t.gioKetThuc
-                + (t.daVeVi ? " · đã về ví" : " · chờ tới giờ chơi"), R.color.chu_phu, false));
+        the.addView(hang(t.tenSan + " · " + t.tenKhach, "+" + FormatUtils.tien(t.soTien + t.hoanKhach),
+                t.soTien == 0 ? R.color.chu_phu : t.daVeVi ? R.color.xanh_chinh : R.color.cam));
+        if (t.hoanKhach > 0) {
+            the.addView(hang("Trừ hoàn về ví khách", "−" + FormatUtils.tien(t.hoanKhach), R.color.mau_do));
+        }
+        the.addView(chu(lich(t) + (t.soTien == 0 ? " · đã hoàn hết cho khách" : (t.hoanKhach > 0 ? " · còn "
+                + FormatUtils.tien(t.soTien) : "") + (t.daVeVi ? " · đã về ví" : " · chờ tới giờ chơi")), R.color.chu_phu, false));
         return the;
+    }
+
+    /** Khách: 1 khoản hoàn đã vào ví. */
+    private View theTienHoan(TienVao t) {
+        LinearLayout the = the();
+        the.addView(hang("Hoàn tiền đơn #" + t.donId, "+" + FormatUtils.tien(t.soTien), R.color.xanh_chinh));
+        the.addView(chu(t.tenSan + (t.tenCoSo == null ? "" : " · " + t.tenCoSo) + "\n" + lich(t), R.color.chu_phu, false));
+        return the;
+    }
+
+    private static String lich(TienVao t) {
+        return FormatUtils.ngayDbSangVn(t.ngayDat) + " " + t.gioBatDau + "–" + t.gioKetThuc;
     }
 
     /** Hộp thoại nhập số tiền rút (mặc định = toàn bộ khả dụng). */

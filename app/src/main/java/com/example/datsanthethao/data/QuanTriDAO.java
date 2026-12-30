@@ -76,7 +76,7 @@ public class QuanTriDAO {
 
     // ===== Tài chính (nền tảng thu hộ) =====
 
-    /** soRutCho, tienRutCho, soCanHoan, soDoiSoat, daKhaiTaiKhoan, coKhoaSepay */
+    /** soRutCho, tienRutCho, soDoiSoat, daKhaiTaiKhoan, coKhoaSepay */
     public JSONObject demTaiChinh() throws ApiException {
         return api.get("/qt/tai-chinh/dem");
     }
@@ -94,19 +94,6 @@ public class QuanTriDAO {
             JSONObject b = new JSONObject().put("hanhDong", daChuyen ? "hoan_thanh" : "tu_choi");
             b.put(daChuyen ? "maGiaoDich" : "lyDo", maGiaoDichHoacLyDo);
             api.patch("/qt/rut-tien/" + id, b);
-        } catch (JSONException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    /** Đơn cần hoàn cho khách (daHoan = false) / đã hoàn. Mỗi phần tử: donId, tenKhach, sdtKhach, soTienHoan, ... */
-    public List<JSONObject> dsHoan(boolean daHoan) throws ApiException {
-        return docMang(api.getMang("/qt/hoan-tien?daHoan=" + daHoan));
-    }
-
-    public void xacNhanHoan(long donId, long soTien, String maGiaoDich) throws ApiException {
-        try {
-            api.patch("/qt/hoan-tien/" + donId, new JSONObject().put("maGiaoDich", maGiaoDich).put("soTien", soTien));
         } catch (JSONException e) {
             throw new IllegalStateException(e);
         }

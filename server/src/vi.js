@@ -1,31 +1,53 @@
 /**
- * Ví nội bộ của chủ sân + tài chính của Super Admin (nền tảng thu hộ).
+ * Ví cá nhân của chủ sân và khách hàng + tài chính của Super Admin (nền tảng thu hộ).
  *
  * Tiền thật nằm ở tài khoản ngân hàng của Admin; ví chỉ là sổ sách. Số dư không lưu thành cột mà tính từ đơn:
- *   tiền 1 đơn vào ví = tiền khách chuyển qua app − phần hoàn qua chuyển khoản (Admin hoàn)
+ *   tiền 1 đơn vào ví chủ sân = tiền khách chuyển qua app − phần hoàn cho khách
  *   đơn chưa qua giờ chơi -> "chờ tới giờ chơi"; đã qua giờ chơi -> "đã về ví"
- *   khả dụng = đã về ví − đang chờ rút − đã rút
- * Rút tiền: chủ sân tạo yêu cầu (giữ tiền ngay) -> Admin chuyển khoản thủ công -> nhập mã giao dịch, xác nhận.
+ *   phần hoàn (khách huỷ đúng hạn, chủ sân huỷ / từ chối, chuyển thừa) vào ví khách NGAY, trừ khỏi ví chủ sân cùng lúc
+ *   khả dụng = đã về ví + tiền hoàn − đang chờ rút − đã rút
+ * Rút tiền (khách và chủ sân như nhau): tạo yêu cầu (giữ tiền ngay) -> Admin chuyển khoản thủ công -> nhập mã giao dịch.
  */
 const tt = require('./thanh_toan');
 
 const RUT_TOI_THIEU = 10000;
 const SO_TK = /^[0-9A-Za-z]{4,25}$/;
 
-/** Mỗi đơn có tiền chuyển qua app: online = tổng tiền nhận, hoanCk = phần phải hoàn qua chuyển khoản. */
+/** Mỗi đơn có tiền chuyển qua app: online = tổng tiền nhận, hoanCk = phần hoàn cho khách. */
 const TIEN_DON = `cross join lateral (
     select coalesce(sum(t.so_tien_nhan), 0)::bigint as online from thanh_toan t where t.don_id = d.id) o`;
 const HOAN_CK = 'least(d.tien_hoan, o.online)';
-/** Phần phải hoàn mà Admin chưa chuyển. */
-const HOAN_CHO = `greatest(0, ${HOAN_CK} - d.tien_da_hoan)`;
+/** Phần hoàn vào ví khách (trừ phần Admin đã chuyển khoản tay theo cách cũ: tien_da_hoan). */
+const HOAN_VI = `greatest(0, ${HOAN_CK} - d.tien_da_hoan)`;
 const DA_QUA_GIO = `((d.ngay_dat || ' ' || d.gio_ket_thuc)::timestamp at time zone 'Asia/Ho_Chi_Minh' <= now())`;
 
-/** Từng đơn góp vào ví của chủ sân $1. */
+/** Từng đơn khách trả qua app ở sân của chủ sân $1: soTien còn lại cho chủ sân, hoanKhach đã trừ trả khách. */
 const TIEN_VAO_VI = `select d.id as "donId", s.ten_san as "tenSan", d.ten_khach as "tenKhach",
     d.ngay_dat as "ngayDat", d.gio_bat_dau as "gioBatDau", d.gio_ket_thuc as "gioKetThuc",
-    d.trang_thai as "trangThai", (o.online - ${HOAN_CK})::bigint as "soTien", ${DA_QUA_GIO} as "daVeVi"
+    d.trang_thai as "trangThai", (o.online - ${HOAN_CK})::bigint as "soTien", ${HOAN_CK}::bigint as "hoanKhach",
+    ${DA_QUA_GIO} as "daVeVi"
   from don_dat d join san s on s.id = d.san_id ${TIEN_DON}
-  where s.tai_khoan_id = $1 and o.online > ${HOAN_CK}`;
+  where s.tai_khoan_id = $1 and o.online > 0`;
+
+/** Từng khoản hoàn vào ví của khách $1. */
+const TIEN_HOAN_VI = `select d.id as "donId", s.ten_san as "tenSan", cs.ten as "tenCoSo",
+    d.ngay_dat as "ngayDat", d.gio_bat_dau as "gioBatDau", d.gio_ket_thuc as "gioKetThuc",
+    d.trang_thai as "trangThai", ${HOAN_VI}::bigint as "soTien"
+  from don_dat d join san s on s.id = d.san_id left join co_so cs on cs.id = s.co_so_id ${TIEN_DON}
+  where d.khach_id = $1 and ${HOAN_VI} > 0`;
+
+/** Số liệu tổng của ví từng tài khoản t (Super Admin chỉ xem tổng, không xem từng đơn). Ghép vào sau "from tai_khoan t". */
+const THONG_KE_VI = `
+  cross join lateral (select coalesce(sum(o.online - ${HOAN_CK}) filter (where ${DA_QUA_GIO}), 0)::bigint as da_ve,
+      coalesce(sum(o.online - ${HOAN_CK}) filter (where not ${DA_QUA_GIO}), 0)::bigint as cho
+    from don_dat d join san s on s.id = d.san_id ${TIEN_DON} where s.tai_khoan_id = t.id) vao
+  cross join lateral (select coalesce(sum(${HOAN_VI}), 0)::bigint as tong
+    from don_dat d ${TIEN_DON} where d.khach_id = t.id) hoan
+  cross join lateral (select coalesce(sum(r.so_tien) filter (where r.trang_thai = 'hoan_thanh'), 0)::bigint as da,
+      coalesce(sum(r.so_tien) filter (where r.trang_thai = 'cho_xu_ly'), 0)::bigint as cho
+    from yeu_cau_rut r where r.chu_id = t.id) rut`;
+const COT_THONG_KE_VI = `json_build_object('soDu', vao.da_ve + hoan.tong - rut.da, 'choGioChoi', vao.cho,
+  'tienHoan', hoan.tong, 'daRut', rut.da, 'dangChoRut', rut.cho) as vi`;
 
 const COT_RUT = `r.id, 'RUT' || r.id as ma, r.chu_id as "chuId", r.so_tien as "soTien", r.ngan_hang as "nganHang",
   r.so_tai_khoan as "soTaiKhoan", r.chu_tai_khoan as "chuTaiKhoan", r.trang_thai as "trangThai",
@@ -33,18 +55,20 @@ const COT_RUT = `r.id, 'RUT' || r.id as ma, r.chu_id as "chuId", r.so_tien as "s
   to_char(r.tao_luc at time zone 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI:SS') as "taoLuc",
   to_char(r.xu_ly_luc at time zone 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI:SS') as "xuLyLuc"`;
 
-/** Số dư ví của chủ sân (dùng client c để đọc trong cùng giao dịch khi cần). */
+/** Số dư ví của 1 tài khoản (dùng client c để đọc trong cùng giao dịch khi cần). */
 async function soDu(c, chuId) {
   const vao = (await c.query(
     `select coalesce(sum("soTien") filter (where "daVeVi"), 0)::bigint as "daVeVi",
             coalesce(sum("soTien") filter (where not "daVeVi"), 0)::bigint as "choGioChoi"
      from (${TIEN_VAO_VI}) x`, [chuId])).rows[0];
+  const { tienHoan } = (await c.query(
+    `select coalesce(sum("soTien"), 0)::bigint as "tienHoan" from (${TIEN_HOAN_VI}) x`, [chuId])).rows[0];
   const ra = (await c.query(
     `select coalesce(sum(so_tien) filter (where trang_thai = 'cho_xu_ly'), 0)::bigint as "dangChoRut",
             coalesce(sum(so_tien) filter (where trang_thai = 'hoan_thanh'), 0)::bigint as "daRut"
      from yeu_cau_rut where chu_id = $1`, [chuId])).rows[0];
-  const khaDung = vao.daVeVi - ra.dangChoRut - ra.daRut;
-  return { ...vao, ...ra, khaDung, tongSoDu: khaDung + ra.dangChoRut };
+  const khaDung = vao.daVeVi + tienHoan - ra.dangChoRut - ra.daRut;
+  return { ...vao, tienHoan, ...ra, khaDung, tongSoDu: khaDung + ra.dangChoRut };
 }
 
 /** Kiểm tra tài khoản ngân hàng gửi lên. Bỏ trống cả 3 -> { xoa: true }. */
@@ -60,22 +84,23 @@ function docTaiKhoanNganHang(body, chuoi) {
 }
 
 function ganVi(app, { pool, giaoDich, bat, sai, chuoi, urlWebhook }) {
-  // ======================= CHỦ SÂN: VÍ =======================
+  // ======================= CHỦ SÂN + KHÁCH HÀNG: VÍ =======================
 
   async function layVi(chuId) {
-    const [du, tk, vao, rut] = await Promise.all([
+    const [du, tk, vao, hoan, rut] = await Promise.all([
       soDu(pool, chuId),
       pool.query(`select ngan_hang as "nganHang", so_tai_khoan as "soTaiKhoan", chu_tai_khoan as "chuTaiKhoan"
                   from tai_khoan where id = $1`, [chuId]),
       pool.query(`${TIEN_VAO_VI} order by d.ngay_dat desc, d.gio_bat_dau desc, d.id desc limit 50`, [chuId]),
+      pool.query(`${TIEN_HOAN_VI} order by d.id desc limit 50`, [chuId]),
       pool.query(`select ${COT_RUT} from yeu_cau_rut r where r.chu_id = $1 order by r.tao_luc desc limit 50`, [chuId]),
     ]);
-    return { ...du, ...tk.rows[0], rutToiThieu: RUT_TOI_THIEU, tienVao: vao.rows, rutTien: rut.rows };
+    return { ...du, ...tk.rows[0], rutToiThieu: RUT_TOI_THIEU, tienVao: vao.rows, tienHoanVao: hoan.rows, rutTien: rut.rows };
   }
 
   app.get('/vi', bat(async (req, res) => res.json(await layVi(req.taiKhoanId))));
 
-  /** Chủ sân yêu cầu rút soTien về tài khoản đã khai. Tiền bị giữ ngay tới khi Admin xử lý. */
+  /** Chủ sân / khách yêu cầu rút soTien về tài khoản đã khai. Tiền bị giữ ngay tới khi Admin xử lý. */
   app.post('/vi/rut', bat(async (req, res) => {
     const soTien = Number(req.body.soTien);
     if (!Number.isSafeInteger(soTien) || soTien < RUT_TOI_THIEU) return sai(res, 'so_tien_rut_khong_hop_le');
@@ -98,7 +123,7 @@ function ganVi(app, { pool, giaoDich, bat, sai, chuoi, urlWebhook }) {
     res.status(201).json(await layVi(req.taiKhoanId));
   }));
 
-  /** Chủ sân huỷ yêu cầu rút khi Admin chưa xử lý: tiền trở lại khả dụng. */
+  /** Chủ sân / khách huỷ yêu cầu rút khi Admin chưa xử lý: tiền trở lại khả dụng. */
   app.post('/vi/rut/:id/huy', bat(async (req, res) => {
     const { rows } = await pool.query(
       `update yeu_cau_rut set trang_thai = 'da_huy', xu_ly_luc = now()
@@ -142,7 +167,7 @@ function ganVi(app, { pool, giaoDich, bat, sai, chuoi, urlWebhook }) {
   app.get('/qt/rut-tien', bat(async (req, res) => {
     const cho = req.query.trangThai !== 'da_xu_ly';
     const { rows } = await pool.query(
-      `select ${COT_RUT}, t.ho_ten as "tenChuSan", t.sdt as "sdtChuSan"
+      `select ${COT_RUT}, t.ho_ten as "tenChuSan", t.sdt as "sdtChuSan", t.vai_tro as "vaiTro"
        from yeu_cau_rut r join tai_khoan t on t.id = r.chu_id
        where ${cho ? `r.trang_thai = 'cho_xu_ly'` : `r.trang_thai <> 'cho_xu_ly'`}
        order by ${cho ? 'r.tao_luc' : 'r.xu_ly_luc desc'} limit 200`);
@@ -151,7 +176,7 @@ function ganVi(app, { pool, giaoDich, bat, sai, chuoi, urlWebhook }) {
 
   /**
    * Admin xử lý yêu cầu rút: { hanhDong: 'hoan_thanh', maGiaoDich } sau khi đã chuyển khoản thành công,
-   * hoặc { hanhDong: 'tu_choi', lyDo } (tiền trở lại khả dụng cho chủ sân).
+   * hoặc { hanhDong: 'tu_choi', lyDo } (tiền trở lại khả dụng cho người rút).
    */
   app.patch('/qt/rut-tien/:id', bat(async (req, res) => {
     const hanhDong = chuoi(req.body.hanhDong);
@@ -167,48 +192,9 @@ function ganVi(app, { pool, giaoDich, bat, sai, chuoi, urlWebhook }) {
         req.taiKhoanId]);
     if (!rows.length) return sai(res, 'yeu_cau_da_xu_ly', 409);
     const moi = await pool.query(
-      `select ${COT_RUT}, t.ho_ten as "tenChuSan", t.sdt as "sdtChuSan"
+      `select ${COT_RUT}, t.ho_ten as "tenChuSan", t.sdt as "sdtChuSan", t.vai_tro as "vaiTro"
        from yeu_cau_rut r join tai_khoan t on t.id = r.chu_id where r.id = $1`, [rows[0].id]);
     res.json(moi.rows[0]);
-  }));
-
-  /** Đơn cần Admin hoàn tiền cho khách: ?daHoan=true để xem đã hoàn. */
-  const chonHoan = (daHoan) => `select d.id as "donId", d.ten_khach as "tenKhach", d.sdt_khach as "sdtKhach",
-      s.ten_san as "tenSan", cs.ten as "tenCoSo", d.ngay_dat as "ngayDat", d.gio_bat_dau as "gioBatDau",
-      d.gio_ket_thuc as "gioKetThuc", d.trang_thai as "trangThai", d.ly_do as "lyDo",
-      ${daHoan ? 'd.tien_da_hoan' : HOAN_CHO}::bigint as "soTienHoan", ${daHoan} as "daHoan", d.hoan_ma_giao_dich as "maGiaoDich",
-      (select string_agg('${tt.MA_TIEN_TO}' || t.id, ', ' order by t.id) from thanh_toan t
-        where t.don_id = d.id and t.so_tien_nhan > 0) as "maThanhToan"
-    from don_dat d join san s on s.id = d.san_id left join co_so cs on cs.id = s.co_so_id ${TIEN_DON}`;
-
-  app.get('/qt/hoan-tien', bat(async (req, res) => {
-    const daHoan = req.query.daHoan === 'true';
-    const { rows } = await pool.query(
-      `${chonHoan(daHoan)} where ${daHoan ? 'd.tien_da_hoan' : HOAN_CHO} > 0
-       order by ${daHoan ? 'd.hoan_luc desc nulls last' : 'd.ngay_dat, d.gio_bat_dau'} limit 200`);
-    res.json(rows);
-  }));
-
-  /** Admin xác nhận đã chuyển hoàn tiền cho khách (kèm mã giao dịch ngân hàng). */
-  app.patch('/qt/hoan-tien/:donId', bat(async (req, res) => {
-    const maGd = chuoi(req.body.maGiaoDich).slice(0, 60);
-    if (!maGd) return sai(res, 'thieu_ma_giao_dich');
-    const kq = await giaoDich(async (c) => {
-      const co = await c.query('select id from don_dat where id = $1 for update', [req.params.donId]);
-      if (!co.rows.length) return { loi: 'khong_co_tien_hoan' };
-      const cho = Number((await c.query(`select ${HOAN_CHO} as cho from don_dat d ${TIEN_DON} where d.id = $1`,
-        [co.rows[0].id])).rows[0].cho);
-      if (cho <= 0) return { loi: 'khong_co_tien_hoan' };
-      // Số tiền Admin vừa chuyển phải đúng số đang cần hoàn (đơn có thể vừa bị huỷ thêm trong lúc chuyển)
-      if (req.body.soTien !== undefined && Number(req.body.soTien) !== cho) return { loi: 'so_tien_hoan_da_doi' };
-      await c.query(
-        `update don_dat set tien_da_hoan = tien_da_hoan + $4, da_hoan = true, hoan_boi = $3, hoan_luc = now(),
-           hoan_ma_giao_dich = case when hoan_ma_giao_dich is null then $2 else hoan_ma_giao_dich || ', ' || $2 end
-         where id = $1`, [co.rows[0].id, maGd, req.taiKhoanId, cho]);
-      return { don: (await c.query(`${chonHoan(true)} where d.id = $1`, [co.rows[0].id])).rows[0] };
-    });
-    if (kq.loi) return sai(res, kq.loi, 409);
-    res.json(kq.don);
   }));
 
   /** Giao dịch SePay không tự khớp được đơn: ?daXuLy=true để xem đã xử lý. */
@@ -268,7 +254,6 @@ function ganVi(app, { pool, giaoDich, bat, sai, chuoi, urlWebhook }) {
       `select
          (select count(*)::int from yeu_cau_rut where trang_thai = 'cho_xu_ly') as "soRutCho",
          (select coalesce(sum(so_tien), 0)::bigint from yeu_cau_rut where trang_thai = 'cho_xu_ly') as "tienRutCho",
-         (select count(*)::int from don_dat d ${TIEN_DON} where ${HOAN_CHO} > 0) as "soCanHoan",
          (select count(*)::int from giao_dich_sepay g where ${CAN_DOI_SOAT} and not g.da_xu_ly) as "soDoiSoat",
          (select (so_tai_khoan is not null) from cau_hinh_thanh_toan where id = 1) as "daKhaiTaiKhoan",
          (select (sepay_khoa is not null) from cau_hinh_thanh_toan where id = 1) as "coKhoaSepay",
@@ -279,4 +264,4 @@ function ganVi(app, { pool, giaoDich, bat, sai, chuoi, urlWebhook }) {
 
 }
 
-module.exports = { ganVi, soDu, docTaiKhoanNganHang, TIEN_DON, HOAN_CK, HOAN_CHO, DA_QUA_GIO, RUT_TOI_THIEU };
+module.exports = { ganVi, soDu, docTaiKhoanNganHang, TIEN_DON, HOAN_CK, HOAN_VI, DA_QUA_GIO, THONG_KE_VI, COT_THONG_KE_VI, RUT_TOI_THIEU };

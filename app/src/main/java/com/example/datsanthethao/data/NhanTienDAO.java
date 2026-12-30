@@ -9,7 +9,7 @@ import org.json.JSONObject;
 
 /**
  * Tài khoản ngân hàng. Chỉ gọi trong ChayNen.chay(...).
- * - Chủ sân (heThong = false): tài khoản nhận tiền RÚT từ ví.
+ * - Chủ sân / khách hàng (heThong = false): tài khoản nhận tiền RÚT từ ví.
  * - Super Admin (heThong = true): tài khoản nhận tiền của cả hệ thống (khách quét QR chuyển vào) + khoá webhook SePay.
  */
 public class NhanTienDAO {

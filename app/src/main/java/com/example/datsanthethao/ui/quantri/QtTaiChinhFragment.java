@@ -4,7 +4,6 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
-import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -38,15 +37,15 @@ import java.util.List;
 
 /**
  * Super Admin – Tài chính (nền tảng thu hộ). Tiền khách chuyển nằm ở tài khoản Booking Sport; Admin:
- * - Rút tiền: chuyển khoản tay cho chủ sân bằng app ngân hàng rồi nhập mã giao dịch để xác nhận (hoặc từ chối).
- * - Cần hoàn: chuyển trả khách cho đơn bị huỷ / chuyển thừa rồi nhập mã giao dịch.
+ * - Rút tiền: chuyển khoản tay cho chủ sân / khách hàng bằng app ngân hàng rồi nhập mã giao dịch để xác nhận (hoặc từ chối).
+ *   Tiền hoàn khi huỷ đơn tự vào ví khách, Admin không phải làm gì tới khi khách yêu cầu rút.
  * - Đối soát: giao dịch SePay không tự khớp được đơn – gán vào mã BSP… hoặc đánh dấu đã xử lý.
  */
 public class QtTaiChinhFragment extends BaseFragment {
 
-    public static final int RUT_CHO = 0, CAN_HOAN = 1, DOI_SOAT = 2;
-    private static final int RUT_XONG = 3, DA_HOAN = 4, DA_DOI_SOAT = 5;
-    private static final String[] TEN_LOC = {"Rút tiền chờ", "Cần hoàn", "Đối soát", "Rút đã xử lý", "Đã hoàn", "Đã đối soát"};
+    public static final int RUT_CHO = 0, DOI_SOAT = 1;
+    private static final int RUT_XONG = 2, DA_DOI_SOAT = 3;
+    private static final String[] TEN_LOC = {"Rút tiền chờ", "Đối soát", "Rút đã xử lý", "Đã đối soát"};
 
     private QuanTriDAO dao;
     private SwipeRefreshLayout keo;
@@ -59,7 +58,7 @@ public class QtTaiChinhFragment extends BaseFragment {
     private android.widget.ImageView ivTk;
     private int loc = RUT_CHO;
     private int lanTai;
-    private final int[] dem = new int[3];
+    private final int[] dem = new int[2];
 
     @Nullable
     @Override
@@ -127,7 +126,6 @@ public class QtTaiChinhFragment extends BaseFragment {
             JSONObject d = dao.demTaiChinh();
             List<Object> ds = new ArrayList<>();
             if (l == RUT_CHO || l == RUT_XONG) ds.addAll(dao.dsRut(l == RUT_XONG));
-            else if (l == CAN_HOAN || l == DA_HOAN) ds.addAll(dao.dsHoan(l == DA_HOAN));
             else ds.addAll(dao.dsDoiSoat(l == DA_DOI_SOAT));
             return new Object[]{d, ds};
         }, kq -> {
@@ -136,12 +134,11 @@ public class QtTaiChinhFragment extends BaseFragment {
             JSONObject d = (JSONObject) kq[0];
             @SuppressWarnings("unchecked") List<Object> ds = (List<Object>) kq[1];
             dem[RUT_CHO] = d.optInt("soRutCho");
-            dem[CAN_HOAN] = d.optInt("soCanHoan");
             dem[DOI_SOAT] = d.optInt("soDoiSoat");
             veChip();
             hienTaiKhoan(d);
             tvDem.setText(moTa(l, ds.size(), d));
-            KhungXuong.ganDuLieu(rv, new Adapter(l, ds));
+            KhungXuong.ganDuLieu(rv, new Adapter(ds));
             OTimKiem.hienTrong(khungTrong, ds.isEmpty(), R.drawable.ic_money, "Không có mục nào", "Kéo xuống để tải lại");
         }, loi -> loiTai(keo, loi));
     }
@@ -160,17 +157,14 @@ public class QtTaiChinhFragment extends BaseFragment {
 
     private static String moTa(int l, int n, JSONObject d) {
         if (l == RUT_CHO) return n + " yêu cầu chờ chuyển · " + FormatUtils.tien(d.optLong("tienRutCho"));
-        if (l == CAN_HOAN) return n + " đơn cần hoàn tiền cho khách";
         if (l == DOI_SOAT) return n + " giao dịch SePay chưa khớp đơn";
         return n + " mục gần nhất";
     }
 
     private class Adapter extends RecyclerView.Adapter<TheQt> {
-        private final int loai;
         private final List<Object> ds;
 
-        Adapter(int loai, List<Object> ds) {
-            this.loai = loai;
+        Adapter(List<Object> ds) {
             this.ds = ds;
         }
 
@@ -185,7 +179,6 @@ public class QtTaiChinhFragment extends BaseFragment {
             h.datLai();
             Object o = ds.get(i);
             if (o instanceof YeuCauRut) ganRut(h, (YeuCauRut) o);
-            else if (loai == CAN_HOAN || loai == DA_HOAN) ganHoan(h, (JSONObject) o);
             else ganDoiSoat(h, (JSONObject) o);
         }
 
@@ -202,6 +195,7 @@ public class QtTaiChinhFragment extends BaseFragment {
         int mau = r.dangCho() ? R.color.cam : xong ? R.color.xanh_chinh : R.color.chu_phu;
         h.anhChu(r.tenChuSan);
         h.tieuDe(r.tenChuSan, r.ma + " · " + r.sdtChuSan);
+        h.chip(r.cuaKhach() ? R.drawable.ic_person : R.drawable.ic_san, r.cuaKhach() ? "Khách hàng" : "Chủ sân");
         h.trangThai(r.dangCho() ? "Chờ chuyển" : r.tenTrangThai(), mau);
         h.soTien(FormatUtils.tien(r.soTien), r.dangCho() ? R.color.chu_chinh : xong ? R.color.xanh_chinh : R.color.chu_phu);
         h.thongTin("Ngân hàng", r.nganHang);
@@ -214,38 +208,12 @@ public class QtTaiChinhFragment extends BaseFragment {
                 + (r.xuLyLuc != null ? " · xử lý " + TheQt.thoiGian(r.xuLyLuc).toLowerCase() : ""));
         if (!r.dangCho()) return;
         h.nutPhu("Từ chối", R.color.mau_do, () -> HopThoaiLyDo.hoi(requireContext(), "Từ chối " + r.ma,
-                "Tiền trở lại số dư khả dụng của chủ sân. Chủ sân thấy lý do.", "Lý do (vd sai tên chủ tài khoản)",
+                "Tiền trở lại số dư khả dụng của người rút. Họ thấy lý do này.", "Lý do (vd sai tên chủ tài khoản)",
                 "Từ chối", true, lyDo -> chay(() -> dao.xuLyRut(r.id, false, lyDo), "Đã từ chối " + r.ma)));
         h.nutChinh("Đã chuyển khoản", R.color.xanh_chinh, () -> HopThoaiLyDo.nhap(requireContext(),
                 "Xác nhận đã chuyển " + FormatUtils.tien(r.soTien),
                 "Chỉ xác nhận khi giao dịch tới " + r.chuTaiKhoan + " đã THÀNH CÔNG trong app ngân hàng.",
                 "Mã giao dịch ngân hàng", "Xác nhận", ma -> chay(() -> dao.xuLyRut(r.id, true, ma), "Đã xác nhận " + r.ma)));
-    }
-
-    // ===== Hoàn tiền cho khách =====
-
-    private void ganHoan(TheQt h, JSONObject o) {
-        boolean daHoan = o.optBoolean("daHoan");
-        long donId = o.optLong("donId");
-        long soTien = o.optLong("soTienHoan");
-        String sdt = o.optString("sdtKhach");
-        h.anhChu(o.optString("tenKhach"));
-        h.tieuDe(o.optString("tenKhach"), "Đơn #" + donId + " · " + sdt);
-        h.trangThai(daHoan ? "Đã hoàn" : "Cần hoàn", daHoan ? R.color.xanh_chinh : R.color.tim);
-        h.soTien(FormatUtils.tien(soTien), daHoan ? R.color.xanh_chinh : R.color.chu_chinh);
-        h.thongTin("Sân", o.optString("tenSan") + (o.isNull("tenCoSo") ? "" : " · " + o.optString("tenCoSo")));
-        h.thongTin("Giờ chơi", FormatUtils.ngayDbSangVn(o.optString("ngayDat")) + " · "
-                + o.optString("gioBatDau") + "–" + o.optString("gioKetThuc"));
-        if (!o.isNull("maThanhToan")) h.thongTin("Khách chuyển với mã", o.optString("maThanhToan"));
-        if (daHoan && !o.isNull("maGiaoDich")) h.thongTin("Mã giao dịch hoàn", o.optString("maGiaoDich"));
-        if (!o.isNull("lyDo")) h.lyDo("Lý do huỷ: " + o.optString("lyDo"));
-        h.nutPhu("Gọi khách", R.color.xanh_duong,
-                () -> startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + sdt))));
-        if (daHoan) return;
-        h.nutChinh("Đã hoàn tiền", R.color.xanh_chinh, () -> HopThoaiLyDo.nhap(requireContext(),
-                "Xác nhận đã hoàn " + FormatUtils.tien(soTien),
-                "Hỏi khách số tài khoản nhận (hoặc chuyển trả theo giao dịch gốc), chuyển xong mới xác nhận.",
-                "Mã giao dịch ngân hàng", "Xác nhận", ma -> chay(() -> dao.xacNhanHoan(donId, soTien, ma), "Đã ghi nhận hoàn tiền")));
     }
 
     // ===== Đối soát SePay =====

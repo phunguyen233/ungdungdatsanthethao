@@ -134,8 +134,7 @@ public class ApiClient {
             THONG_BAO.put("sdt_khong_hop_le", "SĐT gồm 10 chữ số, bắt đầu bằng 0.");
             THONG_BAO.put("email_khong_hop_le", "Email không hợp lệ.");
             THONG_BAO.put("thoi_luong_qua_ngan", "Thời lượng đặt tối thiểu là 60 phút.");
-            THONG_BAO.put("thap_hon_tien_qua_app", "Không ghi thấp hơn số tiền khách đã chuyển qua app. Tiền đó do Admin hoàn.");
-            THONG_BAO.put("so_tien_hoan_da_doi", "Số tiền cần hoàn của đơn này vừa thay đổi. Tải lại danh sách rồi kiểm tra trước khi xác nhận.");
+            THONG_BAO.put("thap_hon_tien_qua_app", "Không ghi thấp hơn số tiền khách đã chuyển qua app. Tiền đó chỉ hoàn về ví khách khi huỷ đơn.");
             THONG_BAO.put("du_lieu_khong_hop_le", "Thông tin gửi lên không hợp lệ. Kiểm tra lại rồi thử lại.");
             THONG_BAO.put("lich_qua_dai", "Lịch cố định dài tối đa 1 năm.");
             THONG_BAO.put("mat_khau_qua_ngan", "Mật khẩu tối thiểu 6 ký tự.");
@@ -154,15 +153,13 @@ public class ApiClient {
             THONG_BAO.put("yeu_cau_da_xu_ly", "Yêu cầu này đã được xử lý.");
             THONG_BAO.put("thieu_ma_giao_dich", "Hãy nhập mã giao dịch ngân hàng.");
             THONG_BAO.put("thieu_ly_do", "Hãy nhập lý do.");
-            THONG_BAO.put("khong_co_tien_hoan", "Đơn này không còn tiền cần hoàn.");
             THONG_BAO.put("giao_dich_da_xu_ly", "Giao dịch này đã được xử lý.");
             THONG_BAO.put("khong_tim_thay_ma_thanh_toan", "Không có mã thanh toán này. Kiểm tra lại mã BSP….");
-            THONG_BAO.put("da_qua_gio_choi_co_tien", "Đơn đã qua giờ chơi và tiền khách chuyển đã vào ví, không huỷ hay dời lịch được nữa.");
+            THONG_BAO.put("da_qua_gio_choi_co_tien", "Đơn đã qua giờ chơi và tiền khách chuyển đã vào ví, không huỷ, dời lịch hay giảm tiền được nữa.");
             THONG_BAO.put("khong_the_thanh_toan", "Đơn này không còn thanh toán được.");
             THONG_BAO.put("da_thanh_toan_du", "Đơn đã được thanh toán đủ.");
             THONG_BAO.put("khong_can_coc", "Đơn này không cần đặt cọc nữa.");
             THONG_BAO.put("da_nhan_roi", "Khoản này đã được ghi nhận rồi.");
-            THONG_BAO.put("khong_co_tien_hoan", "Đơn này không có tiền cần hoàn."); 
             THONG_BAO.put("san_khong_nhan_dat", "Sân này hiện không nhận đặt.");
             THONG_BAO.put("gio_da_qua", "Khung giờ này đã qua, hãy chọn giờ khác.");
             THONG_BAO.put("khong_the_huy", "Đơn này không huỷ được nữa.");

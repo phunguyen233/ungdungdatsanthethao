@@ -83,15 +83,14 @@ Muốn app gọi server trên máy thì đổi `Constants.API_URL` thành `http:
 | `GET /kh/san?tuKhoa=&danhMucId=&coSoId=&giaTu=&giaDen=&viDo=&kinhDo=`, `GET /kh/san/:id`, `GET /kh/san/:id/lich?ngay=`, `GET /kh/co-so?viDo=&kinhDo=` | Khách: tìm sân của mọi chủ sân, có vị trí thì gần nhất lên đầu; lịch chỉ trả khung giờ đã giữ, không lộ thông tin khách khác |
 | `POST /kh/don`, `GET /kh/don`, `GET /kh/don/:id`, `POST /kh/don/:id/huy` | Khách: đặt sân (chờ xác nhận), đơn của tôi, huỷ trước giờ chơi |
 | `POST /kh/don/:id/thanh-toan {loai: coc\|con_lai\|toan_bo}` | Khách: tạo lần chuyển khoản (mã `BSP<id>`), dùng lại lần đang chờ nếu trùng |
-| `GET/PUT /nhan-tien` | Chủ sân: tài khoản ngân hàng nhận tiền rút từ ví (bỏ trống cả 3 = xoá) |
-| `GET /vi`, `POST /vi/rut {soTien}`, `POST /vi/rut/:id/huy` | Chủ sân: ví (khả dụng, chờ tới giờ chơi, đang chờ rút, đã rút, tiền vào từng đơn, yêu cầu rút); rút tiền (tối thiểu 10.000đ, 1 yêu cầu chờ mỗi lúc, giữ tiền ngay); huỷ yêu cầu chưa xử lý |
+| `GET/PUT /nhan-tien` | Chủ sân, khách: tài khoản ngân hàng nhận tiền rút từ ví (bỏ trống cả 3 = xoá) |
+| `GET /vi`, `POST /vi/rut {soTien}`, `POST /vi/rut/:id/huy` | Chủ sân, khách: ví (khả dụng, chờ tới giờ chơi, tiền được hoàn, đang chờ rút, đã rút, từng đơn, yêu cầu rút); rút tiền (tối thiểu 10.000đ, 1 yêu cầu chờ mỗi lúc, giữ tiền ngay); huỷ yêu cầu chưa xử lý |
 | `POST /sepay/webhook` (header `Authorization: Apikey <khoá hệ thống>`) | SePay báo tiền vào tài khoản hệ thống: đọc mã `BSP…`, chống trùng theo `id` giao dịch, không khớp thì đưa vào đối soát, trả `{"success": true}` |
 | `GET/PUT /qt/thanh-toan`, `POST /qt/thanh-toan/khoa-sepay` | Super Admin: tài khoản nhận tiền của hệ thống (bỏ trống cả 3 = khách trả tại sân), tạo khoá API webhook SePay (chỉ trả khoá gốc 1 lần, lưu SHA-256) |
-| `GET /qt/rut-tien?trangThai=da_xu_ly`, `PATCH /qt/rut-tien/:id {hanhDong: hoan_thanh, maGiaoDich \| tu_choi, lyDo}` | Super Admin: yêu cầu rút; xác nhận đã chuyển khoản (kèm mã giao dịch) hoặc từ chối (nhả tiền) |
-| `GET /qt/hoan-tien?daHoan=`, `PATCH /qt/hoan-tien/:donId {maGiaoDich}` | Super Admin: đơn cần hoàn cho khách (phần đã chuyển qua app); xác nhận đã hoàn |
+| `GET /qt/rut-tien?trangThai=da_xu_ly`, `PATCH /qt/rut-tien/:id {hanhDong: hoan_thanh, maGiaoDich \| tu_choi, lyDo}` | Super Admin: yêu cầu rút của chủ sân và khách (`vaiTro`); xác nhận đã chuyển khoản (kèm mã giao dịch) hoặc từ chối (nhả tiền) |
 | `GET /qt/doi-soat?daXuLy=`, `PATCH /qt/doi-soat/:sepayId {maThanhToan \| ghiChu}` | Super Admin: giao dịch SePay không khớp (không có mã / sai tài khoản); gán vào mã `BSP…` hoặc đánh dấu đã xử lý |
-| `GET /qt/tai-chinh/dem` | Super Admin: số yêu cầu rút chờ, đơn cần hoàn, giao dịch cần đối soát |
-| `GET /qt/tong-quan`, `GET/PATCH /qt/chu-san[/:id]`, `GET/PATCH /qt/co-so[/:id]`, `GET/PATCH /qt/tai-khoan[/:id]` | Super Admin: số liệu toàn hệ thống, duyệt / từ chối tài khoản chủ sân (kèm các cơ sở), khoá / mở khoá cơ sở, khoá / mở khoá tài khoản |
+| `GET /qt/tai-chinh/dem` | Super Admin: số yêu cầu rút chờ, giao dịch cần đối soát |
+| `GET /qt/tong-quan`, `GET/PATCH /qt/chu-san[/:id]`, `GET/PATCH /qt/co-so[/:id]`, `GET/PATCH /qt/tai-khoan[/:id]` | Super Admin: số liệu toàn hệ thống, duyệt / từ chối tài khoản chủ sân (kèm các cơ sở), khoá / mở khoá cơ sở, khoá / mở khoá tài khoản. Danh sách tài khoản chỉ kèm số liệu tổng (số đơn, số dư ví, đã rút), không có chi tiết từng đơn |
 | `GET /health` | Kiểm tra máy chủ + CSDL |
 
 Giá thuê: mỗi sân có giờ mở/đóng cửa riêng và có thể có **giá giờ vàng** (khung giờ trong tuần + cả ngày T7/CN). Máy chủ tính tiền theo từng phút rơi vào giờ thường / giờ vàng (`tinhTien` trong `src/app.js`; app tính y hệt ở `San.tinhTien` để hiện trước).
@@ -102,8 +101,9 @@ CSDL: chạy lần lượt `sql/01_schema.sql`, `02_du_lieu_mau.sql`, `03_chuc_n
 - Khách chuyển khoản vào **một tài khoản của Booking Sport** (Super Admin khai trong app: Tài chính → Tài khoản nhận tiền & SePay). App tạo QR VietQR (ảnh của SePay `vietqr.app/img`) kèm số tiền + nội dung `BSP<mã>`.
 - Mỗi cơ sở tự đặt **% cọc** (`phanTramCoc`, mặc định 30, 0 = trả tại sân, 100 = trả đủ). Tiền cọc = tổng × %, làm tròn lên nghìn. Hệ thống chưa khai tài khoản nhận tiền thì không thu cọc.
 - Khách đặt sân → đơn "chờ xác nhận" + 1 lần chuyển khoản (cọc hoặc toàn bộ) **giữ chỗ 15 phút**. Quá hạn chưa có tiền: đơn tự huỷ, giờ được mở lại (quét mỗi phút + trước khi xem lịch / đặt).
-- SePay báo tiền về đủ cọc → đơn tự chuyển "đã xác nhận". Chuyển thiếu thì cộng dồn; chuyển thừa / chuyển khi đơn đã đóng thì ghi vào tiền cần hoàn. Giao dịch không có mã / sai tài khoản → **Đối soát** (Admin gán vào mã `BSP…` hoặc đánh dấu đã xử lý).
+- SePay báo tiền về đủ cọc → đơn tự chuyển "đã xác nhận". Chuyển thiếu thì cộng dồn; chuyển thừa / chuyển khi đơn đã đóng thì phần đó vào ví khách. Giao dịch không có mã / sai tài khoản → **Đối soát** (Admin gán vào mã `BSP…` hoặc đánh dấu đã xử lý).
 - **Ví chủ sân** (không lưu số dư, tính từ đơn nên không thể cộng trùng): tiền 1 đơn = tiền khách chuyển qua app − phần hoàn. Chưa qua giờ chơi: "chờ tới giờ chơi"; qua giờ chơi: vào số dư **khả dụng**. Đơn đã qua giờ chơi có tiền thì chủ sân không huỷ được nữa. Không thu phí nền tảng.
-- **Rút tiền**: chủ sân khai tài khoản nhận → tạo yêu cầu (tiền bị giữ ngay, 1 yêu cầu chờ mỗi lúc) → Admin chuyển khoản tay bằng app ngân hàng, nội dung `RUT<mã>` → nhập mã giao dịch, xác nhận. Từ chối / chủ sân huỷ thì tiền trở lại khả dụng.
-- **Hoàn tiền**: khách huỷ trước giờ chơi **từ 24 giờ** được hoàn toàn bộ; sát giờ hơn mất phần cọc. Chủ sân huỷ / từ chối đơn khách đặt: hoàn toàn bộ. Tiền nằm ở tài khoản hệ thống nên **Admin** chuyển trả khách (Tài chính → Cần hoàn) rồi nhập mã giao dịch.
+- **Ví khách**: mọi khoản hoàn vào ví ngay, đồng thời trừ khỏi ví chủ sân. Khả dụng = tiền hoàn − đang chờ rút − đã rút.
+- **Rút tiền** (chủ sân và khách như nhau): khai tài khoản nhận → tạo yêu cầu (tiền bị giữ ngay, 1 yêu cầu chờ mỗi lúc) → Admin chuyển khoản tay bằng app ngân hàng, nội dung `RUT<mã>` → nhập mã giao dịch, xác nhận. Từ chối / người rút tự huỷ thì tiền trở lại khả dụng.
+- **Hoàn tiền**: khách huỷ trước giờ chơi **từ 24 giờ** được hoàn toàn bộ; sát giờ hơn mất phần cọc. Chủ sân huỷ / từ chối đơn khách đặt: hoàn toàn bộ. Tiền hoàn vào **ví khách**; khách khai tài khoản rồi yêu cầu rút, Admin chuyển khoản tay.
 - Cài trên SePay (my.sepay.vn), dùng tài khoản ngân hàng của hệ thống: liên kết tài khoản → Cấu trúc mã thanh toán: tiền tố `BSP` → Webhooks: sự kiện "Có tiền vào", URL `https://<máy chủ>/sepay/webhook`, xác thực "API Key" dán khoá Super Admin tạo trong app (Tài chính → Tài khoản nhận tiền & SePay).

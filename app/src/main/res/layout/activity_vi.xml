@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Chủ sân: ví Booking Sport – số dư, tài khoản nhận tiền rút, yêu cầu rút, tiền vào từ đặt sân -->
+<!-- Ví của chủ sân / khách hàng – số dư, tài khoản nhận tiền rút, yêu cầu rút, tiền vào từ đặt sân -->
 <androidx.swiperefreshlayout.widget.SwipeRefreshLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/lamMoi"
     android:layout_width="match_parent"
@@ -32,9 +32,14 @@
                     android:textColor="@color/xanh_chinh"
                     android:textSize="28sp" />
 
-                <LinearLayout style="@style/HangTien" android:layout_marginTop="10dp">
+                <LinearLayout android:id="@+id/hangChoGioChoi" style="@style/HangTien" android:layout_marginTop="10dp">
                     <TextView style="@style/ChuTienTrai" android:text="Chờ tới giờ chơi" />
                     <TextView android:id="@+id/tvChoGioChoi" style="@style/ChuTienPhai" />
+                </LinearLayout>
+
+                <LinearLayout android:id="@+id/hangDaHoan" style="@style/HangTien" android:visibility="gone">
+                    <TextView style="@style/ChuTienTrai" android:text="Tiền được hoàn" />
+                    <TextView android:id="@+id/tvTongHoan" style="@style/ChuTienPhai" />
                 </LinearLayout>
 
                 <LinearLayout style="@style/HangTien">
@@ -57,10 +62,11 @@
             </LinearLayout>
 
             <TextView
+                android:id="@+id/tvMoTaVi"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Khách chuyển khoản vào tài khoản Booking Sport. Tiền mỗi đơn chờ tới khi qua giờ chơi thì vào số dư khả dụng; đơn bị huỷ, Booking Sport hoàn cho khách và trừ phần đó."
+                android:text="Khách chuyển khoản vào tài khoản Booking Sport. Tiền mỗi đơn chờ tới khi qua giờ chơi thì vào số dư khả dụng; đơn bị huỷ thì phần hoàn trừ khỏi ví này và về ví của khách."
                 android:textColor="@color/chu_phu"
                 android:textSize="12sp" />
 
@@ -107,6 +113,7 @@
 
             <!-- Tiền vào -->
             <TextView
+                android:id="@+id/tvTieuDeTienVao"
                 style="@style/ChuTieuDeMuc"
                 android:layout_marginTop="20dp"
                 android:text="Tiền vào từ đặt sân" />

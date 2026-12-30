@@ -65,7 +65,7 @@ public class TaiKhoanFragment extends BaseFragment {
                 "Sửa thông tin cá nhân", "Họ tên, email", x -> suaThongTin());
         ganMuc(v.findViewById(R.id.mucDoiMatKhau), R.drawable.ic_lock, R.color.cam,
                 "Đổi mật khẩu", "Nên đổi định kỳ để bảo mật", x -> doiMatKhau());
-        // Mục "Quản lý" theo vai trò: chủ sân = cơ sở + thống kê; Super Admin = danh mục chung; khách = ẩn
+        // Mục "Quản lý" theo vai trò: chủ sân = cơ sở + ví + thống kê; Super Admin = danh mục chung; khách = ví cá nhân
         com.example.datsanthethao.model.TaiKhoan tk = PhienDangNhap.layTaiKhoan(requireContext());
         if (tk != null && tk.laQuanTri()) {
             ganMuc(v.findViewById(R.id.mucDanhMuc), R.drawable.ic_san, R.color.xanh_ngoc,
@@ -77,14 +77,15 @@ public class TaiKhoanFragment extends BaseFragment {
             v.findViewById(R.id.mucNhanTien).setVisibility(View.GONE);
             v.findViewById(R.id.vachNhanTien).setVisibility(View.GONE);
         } else if (tk != null && tk.laKhach()) {
-            // Khách không quản lý sân: chỉ còn mục Giới thiệu
-            ((TextView) v.findViewById(R.id.tvNhomQuanLy)).setText("ỨNG DỤNG");
+            // Khách: ví cá nhân (tiền hoàn, rút tiền) + Giới thiệu
+            ((TextView) v.findViewById(R.id.tvNhomQuanLy)).setText("VÍ & ỨNG DỤNG");
             v.findViewById(R.id.mucDanhMuc).setVisibility(View.GONE);
             v.findViewById(R.id.vachDanhMuc).setVisibility(View.GONE);
             v.findViewById(R.id.mucThongKe).setVisibility(View.GONE);
             v.findViewById(R.id.vachThongKe).setVisibility(View.GONE);
-            v.findViewById(R.id.mucNhanTien).setVisibility(View.GONE);
-            v.findViewById(R.id.vachNhanTien).setVisibility(View.GONE);
+            ganMuc(v.findViewById(R.id.mucNhanTien), R.drawable.ic_money, R.color.cam,
+                    "Ví của tôi", "Tiền hoàn khi huỷ đơn, rút về ngân hàng",
+                    x -> startActivity(new Intent(requireContext(), ViActivity.class)));
         } else {
             ganMuc(v.findViewById(R.id.mucDanhMuc), R.drawable.ic_san, R.color.xanh_ngoc,
                     "Cơ sở của tôi", "Thêm cơ sở ở nhiều nơi, ghim vị trí, tạm ngừng",

@@ -15,7 +15,8 @@ public class TaiKhoan {
     // Chủ sân: tài khoản chờ / đã được Super Admin duyệt (Constants.CHU_*), lý do khi bị từ chối
     private String trangThaiChu, lyDoChu;
     // Chỉ có khi Super Admin xem danh sách tài khoản / chủ sân
-    private int soCoSo, soDonDat, soSan;
+    private int soCoSo, soDonDat, soSan, soDonHuy, soDonNhan;
+    private long viSoDu, viChoGioChoi, viTienHoan, viDaRut, viDangChoRut;
     private java.util.List<CoSo> dsCoSo = new java.util.ArrayList<>();
 
     public long getId() { return id; }
@@ -38,6 +39,14 @@ public class TaiKhoan {
     public int getSoCoSo() { return soCoSo; }
     public int getSoDonDat() { return soDonDat; }
     public int getSoSan() { return soSan; }
+    public int getSoDonHuy() { return soDonHuy; }
+    public int getSoDonNhan() { return soDonNhan; }
+    /** Số dư ví (gồm cả phần đang chờ rút). */
+    public long getViSoDu() { return viSoDu; }
+    public long getViChoGioChoi() { return viChoGioChoi; }
+    public long getViTienHoan() { return viTienHoan; }
+    public long getViDaRut() { return viDaRut; }
+    public long getViDangChoRut() { return viDangChoRut; }
     public java.util.List<CoSo> getDsCoSo() { return dsCoSo; }
     public String getTrangThaiChu() { return trangThaiChu; }
     public String getLyDoChu() { return lyDoChu; }
@@ -63,6 +72,16 @@ public class TaiKhoan {
         t.soCoSo = o.optInt("soCoSo");
         t.soDonDat = o.optInt("soDonDat");
         t.soSan = o.optInt("soSan");
+        t.soDonHuy = o.optInt("soDonHuy");
+        t.soDonNhan = o.optInt("soDonNhan");
+        JSONObject vi = o.optJSONObject("vi");
+        if (vi != null) {
+            t.viSoDu = vi.optLong("soDu");
+            t.viChoGioChoi = vi.optLong("choGioChoi");
+            t.viTienHoan = vi.optLong("tienHoan");
+            t.viDaRut = vi.optLong("daRut");
+            t.viDangChoRut = vi.optLong("dangChoRut");
+        }
         t.trangThaiChu = chuoi(o, "trangThaiChu");
         t.lyDoChu = chuoi(o, "lyDoChu");
         org.json.JSONArray mang = o.optJSONArray("dsCoSo");
