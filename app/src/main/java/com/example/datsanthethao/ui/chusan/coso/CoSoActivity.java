@@ -1,4 +1,4 @@
-package com.example.datsanthethao.ui.coso;
+package com.example.datsanthethao.ui.chusan.coso;
 
 import android.os.Bundle;
 import android.view.LayoutInflater;

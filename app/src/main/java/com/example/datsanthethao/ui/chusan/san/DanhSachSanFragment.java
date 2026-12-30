@@ -1,4 +1,4 @@
-package com.example.datsanthethao.ui.san;
+package com.example.datsanthethao.ui.chusan.san;
 
 import android.content.Intent;
 import android.os.Bundle;
@@ -16,14 +16,15 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.datsanthethao.R;
 import com.example.datsanthethao.common.BaseFragment;
 import com.example.datsanthethao.common.ChayNen;
-import com.example.datsanthethao.common.KhungXuong;
 import com.example.datsanthethao.common.Constants;
+import com.example.datsanthethao.common.KhungXuong;
 import com.example.datsanthethao.common.OTimKiem;
 import com.example.datsanthethao.common.UiUtils;
 import com.example.datsanthethao.data.DanhMucDAO;
 import com.example.datsanthethao.data.SanDAO;
 import com.example.datsanthethao.model.DanhMucSan;
 import com.example.datsanthethao.model.San;
+import com.example.datsanthethao.ui.chung.adapter.SanAdapter;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 

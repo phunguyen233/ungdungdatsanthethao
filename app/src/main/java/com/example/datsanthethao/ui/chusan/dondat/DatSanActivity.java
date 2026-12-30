@@ -1,4 +1,4 @@
-package com.example.datsanthethao.ui.datsan;
+package com.example.datsanthethao.ui.chusan.dondat;
 
 import android.app.DatePickerDialog;
 import android.content.Intent;
@@ -28,7 +28,6 @@ import com.example.datsanthethao.data.SanDAO;
 import com.example.datsanthethao.model.DonDat;
 import com.example.datsanthethao.model.LichCoDinh;
 import com.example.datsanthethao.model.San;
-import com.example.datsanthethao.ui.dondat.ChiTietDonActivity;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;

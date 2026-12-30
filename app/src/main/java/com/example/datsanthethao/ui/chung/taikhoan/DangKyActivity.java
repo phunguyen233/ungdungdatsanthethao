@@ -1,4 +1,4 @@
-package com.example.datsanthethao.ui.taikhoan;
+package com.example.datsanthethao.ui.chung.taikhoan;
 
 import android.content.Intent;
 import android.os.Bundle;

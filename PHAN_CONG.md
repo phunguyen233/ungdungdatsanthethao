@@ -11,13 +11,13 @@ Chia việc **theo luồng nghiệp vụ trọn vẹn**. Mỗi người làm m�
 ### Người 1 – Nguyễn Quang Hoàng (B24DCCC127): Phân hệ 1 – Tài khoản, cơ sở, sân và lịch
 | Chức năng (use case) | App Android | API / máy chủ |
 |---|---|---|
-| UC01–04 Đăng ký, đăng nhập, quên mật khẩu (OTP email), sửa thông tin, đổi mật khẩu | `ui/taikhoan/DangNhapActivity`, `DangKyActivity`, `TaiKhoanFragment`; `data/TaiKhoanDAO` | `/auth/dang-ky`, `/auth/dang-nhap`, `/auth/quen-mat-khau`, `/auth/dat-lai-mat-khau`, `/toi`; `mail.js` |
-| Khung chính chủ sân, Tổng quan | `ui/trangchu/MainActivity`, `TongQuanFragment` | `/san/dem`, `/don/dem` (dùng chung) |
-| UC05 Quản lý cơ sở (vị trí, % cọc, tạm ngừng) | `ui/coso/CoSoActivity`, `CoSoAdapter`; `data/CoSoDAO` | `/co-so` |
-| UC06–09 Danh sách sân, thêm/sửa/xoá, chi tiết, giờ mở cửa, giờ vàng | `ui/san/*`; `data/SanDAO`; `model/San` (`tinhTien`) | `/san`, `/san/:id/lich`; `tinhTien` |
-| UC11 Tạo lịch đặt cho khách gọi điện | `ui/datsan/DatSanActivity`; `data/DatSanDAO` | `POST /don`, `/don/trung-lich` |
-| UC12 Lịch cố định hằng tuần | `ui/datsan/DatSanActivity`; `model/LichCoDinh` | `/lich-co-dinh` |
-| UC10 Lịch tổng các sân | `ui/lichtong/LichTongActivity`, `LichTongView` | `/lich-tong` |
+| UC01–04 Đăng ký, đăng nhập, quên mật khẩu (OTP email), sửa thông tin, đổi mật khẩu | `ui/chung/taikhoan/DangNhapActivity`, `DangKyActivity`, `TaiKhoanFragment`; `data/TaiKhoanDAO` | `/auth/dang-ky`, `/auth/dang-nhap`, `/auth/quen-mat-khau`, `/auth/dat-lai-mat-khau`, `/toi`; `mail.js` |
+| Khung chính chủ sân, Tổng quan | `ui/chusan/trangchu/MainActivity`, `TongQuanFragment` | `/san/dem`, `/don/dem` (dùng chung) |
+| UC05 Quản lý cơ sở (vị trí, % cọc, tạm ngừng) | `ui/chusan/coso/CoSoActivity`, `CoSoAdapter`; `data/CoSoDAO` | `/co-so` |
+| UC06–09 Danh sách sân, thêm/sửa/xoá, chi tiết, giờ mở cửa, giờ vàng | `ui/chusan/san/*`, `ui/chung/adapter/SanAdapter`; `data/SanDAO`; `model/San` (`tinhTien`) | `/san`, `/san/:id/lich`; `tinhTien` |
+| UC11 Tạo lịch đặt cho khách gọi điện | `ui/chusan/dondat/DatSanActivity`; `data/DatSanDAO` | `POST /don`, `/don/trung-lich` |
+| UC12 Lịch cố định hằng tuần | `ui/chusan/dondat/DatSanActivity`; `model/LichCoDinh` | `/lich-co-dinh` |
+| UC10 Lịch tổng các sân | `ui/chusan/lichtong/LichTongActivity`, `LichTongView` | `/lich-tong` |
 | Bảng dữ liệu | | `tai_khoan`, `ma_dat_lai_mat_khau`, `co_so`, `san`, `lich_co_dinh` |
 
 ### Người 2 – Nguyễn Chí Tâm (B24DCCC241): Phân hệ 2 – Đặt sân và quản lý đơn đặt
@@ -28,9 +28,9 @@ Chia việc **theo luồng nghiệp vụ trọn vẹn**. Mỗi người làm m�
 | UC14 Trang cơ sở, giờ còn trống | `ui/khachhang/KhachCoSoActivity` | `/kh/san/:id`, `/kh/san/:id/lich` |
 | UC15 Đặt sân | `ui/khachhang/KhachDatSanActivity`, `DatSanKhach` | `POST /kh/don` |
 | UC17–18 Đơn của tôi, huỷ đơn (hoàn theo hạn 24 giờ) | `ui/khachhang/KhachDonFragment` | `GET /kh/don`, `/kh/don/:id/huy` |
-| UC20–23 Danh sách đơn, xác nhận/từ chối, sửa/huỷ, thu tiền | `ui/dondat/DanhSachDonFragment`, `DonDatAdapter`, `ChiTietDonActivity`; `data/DonDatDAO` | `GET /don`, `/don/:id` (GET, PUT, PATCH) |
-| UC24 Khách quen | `ui/khach/KhachHangActivity`; `data/KhachHangDAO` | `/khach` |
-| UC25 Thống kê doanh thu | `ui/dondat/ThongKeActivity`; `model/ThongKe` | `/thong-ke` |
+| UC20–23 Danh sách đơn, xác nhận/từ chối, sửa/huỷ, thu tiền | `ui/chusan/dondat/DanhSachDonFragment`, `ChiTietDonActivity`; `ui/chung/adapter/DonDatAdapter`; `data/DonDatDAO` | `GET /don`, `/don/:id` (GET, PUT, PATCH) |
+| UC24 Khách quen | `ui/chusan/khachquen/KhachQuenActivity`; `data/KhachHangDAO` | `/khach` |
+| UC25 Thống kê doanh thu | `ui/chusan/dondat/ThongKeActivity`; `model/ThongKe` | `/thong-ke` |
 | Bảng dữ liệu | | `don_dat` (đọc `san`, `co_so`, `danh_muc_san`) |
 
 ### Người 3 – Nguyễn Hoàng Phú (B24DCCC224), trưởng nhóm: Phân hệ 3 – Thanh toán, dòng tiền và quản trị hệ thống + tích hợp
@@ -38,11 +38,11 @@ Chia việc **theo luồng nghiệp vụ trọn vẹn**. Mỗi người làm m�
 |---|---|---|
 | UC16 Thanh toán cọc qua QR, SePay báo tiền tự xác nhận | `ui/khachhang/ThanhToanActivity`; `model/ThanhToan` | `/kh/don/:id/thanh-toan`, `/sepay/webhook` (`thanh_toan.js`) |
 | UC37 Tự huỷ đơn quá 15 phút chưa cọc | | `donDepHetHan` (chạy mỗi 60 giây) |
-| UC26–27 Ví chủ sân và ví khách hàng, rút tiền, tài khoản nhận tiền | `ui/taikhoan/ViActivity`, `NhanTienActivity`; `data/ViDAO`, `NhanTienDAO` | `/vi`, `/vi/rut`, `/nhan-tien` (`vi.js`) |
+| UC26–27 Ví chủ sân và ví khách hàng, rút tiền, tài khoản nhận tiền | `ui/chung/taikhoan/ViActivity`, `NhanTienActivity`; `data/ViDAO`, `NhanTienDAO` | `/vi`, `/vi/rut`, `/nhan-tien` (`vi.js`) |
 | UC28 Tổng quan hệ thống (biểu đồ, việc cần xử lý) | `ui/quantri/QuanTriActivity`, `QtTongQuanFragment`, `BieuDoCot`, `TheQt`, `ThanhPhan`; `data/QuanTriDAO` | `/qt/tong-quan` |
 | UC29–31 Duyệt chủ sân, khoá cơ sở, khoá tài khoản | `ui/quantri/QtChuSanFragment`, `QtTaiKhoanFragment` | `/qt/chu-san`, `/qt/co-so`, `/qt/tai-khoan` |
 | UC32–35 Rút tiền của chủ sân và khách, thống kê ví, đối soát, cấu hình SePay | `ui/quantri/QtTaiChinhFragment` | `/qt/rut-tien`, `/qt/doi-soat`, `/qt/thanh-toan`, `/qt/tai-chinh/dem` |
-| UC36 Danh mục sân dùng chung | `ui/danhmuc/DanhMucSanActivity`; `data/DanhMucDAO`; `model/DanhMucSan` | `/danh-muc` |
+| UC36 Danh mục sân dùng chung | `ui/quantri/DanhMucSanActivity`; `data/DanhMucDAO`; `model/DanhMucSan` | `/danh-muc` |
 | Tích hợp | File chung (mục 2), `data/ApiClient` | Khung `app.js`, JWT, phân quyền `chiCho`, SQL `server/sql/01–08`, triển khai Render + Supabase |
 | Bảng dữ liệu | | `thanh_toan`, `giao_dich_sepay`, `yeu_cau_rut`, `cau_hinh_thanh_toan`, `danh_muc_san` |
 

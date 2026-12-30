@@ -1,4 +1,4 @@
-package com.example.datsanthethao.ui.dondat;
+package com.example.datsanthethao.ui.chusan.dondat;
 
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -18,6 +18,7 @@ import com.example.datsanthethao.common.FormatUtils;
 import com.example.datsanthethao.common.UiUtils;
 import com.example.datsanthethao.data.DonDatDAO;
 import com.example.datsanthethao.model.DonDat;
+import com.example.datsanthethao.ui.chung.adapter.DonDatAdapter;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 /**
@@ -110,7 +111,7 @@ public class ChiTietDonActivity extends BaseActivity {
     @Override
     public boolean onOptionsItemSelected(android.view.MenuItem item) {
         if (item.getItemId() == 1 && don != null) {
-            Intent i = new Intent(this, com.example.datsanthethao.ui.datsan.DatSanActivity.class);
+            Intent i = new Intent(this, com.example.datsanthethao.ui.chusan.dondat.DatSanActivity.class);
             i.putExtra(Constants.EXTRA_SUA_DON_ID, don.getId());
             startActivity(i);
             return true;

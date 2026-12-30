@@ -90,7 +90,7 @@
         android:clipToOutline="true"
         android:padding="1dp">
 
-        <com.example.datsanthethao.ui.lichtong.LichTongView
+        <com.example.datsanthethao.ui.chusan.lichtong.LichTongView
             android:id="@+id/bangLich"
             android:layout_width="match_parent"
             android:layout_height="match_parent" />

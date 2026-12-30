@@ -4,7 +4,7 @@ import androidx.fragment.app.Fragment;
 
 import com.example.datsanthethao.R;
 import com.example.datsanthethao.common.TabActivity;
-import com.example.datsanthethao.ui.taikhoan.TaiKhoanFragment;
+import com.example.datsanthethao.ui.chung.taikhoan.TaiKhoanFragment;
 
 /** App SUPER ADMIN: Tổng quan · Chủ sân (duyệt tài khoản, khoá cơ sở) · Tài chính (rút tiền, hoàn tiền, đối soát) · Người dùng (khoá tài khoản) · Cá nhân (+ danh mục sân chung). */
 public class QuanTriActivity extends TabActivity {

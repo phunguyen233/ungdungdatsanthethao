@@ -1,4 +1,4 @@
-package com.example.datsanthethao.ui.khach;
+package com.example.datsanthethao.ui.chusan.khachquen;
 
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -30,9 +30,9 @@ import com.example.datsanthethao.data.DonDatDAO;
 import com.example.datsanthethao.data.KhachDAO;
 import com.example.datsanthethao.model.DonDat;
 import com.example.datsanthethao.model.Khach;
-import com.example.datsanthethao.ui.datsan.DatSanActivity;
-import com.example.datsanthethao.ui.dondat.ChiTietDonActivity;
-import com.example.datsanthethao.ui.dondat.DonDatAdapter;
+import com.example.datsanthethao.ui.chung.adapter.DonDatAdapter;
+import com.example.datsanthethao.ui.chusan.dondat.ChiTietDonActivity;
+import com.example.datsanthethao.ui.chusan.dondat.DatSanActivity;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 
 import java.util.ArrayList;
@@ -42,7 +42,7 @@ import java.util.List;
  * KHÁCH HÀNG – danh sách khách quen gom từ các đơn (theo SĐT): số lần đặt, tổng chi, còn nợ.
  * Chạm 1 khách: gọi điện, tạo lịch đặt (điền sẵn tên + SĐT), xem lịch sử đặt.
  */
-public class KhachHangActivity extends BaseActivity {
+public class KhachQuenActivity extends BaseActivity {
 
     private RecyclerView rvKhach;
     private SwipeRefreshLayout lamMoi;

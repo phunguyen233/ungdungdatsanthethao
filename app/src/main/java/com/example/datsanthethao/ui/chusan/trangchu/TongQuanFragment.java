@@ -1,4 +1,4 @@
-package com.example.datsanthethao.ui.trangchu;
+package com.example.datsanthethao.ui.chusan.trangchu;
 
 import android.content.Intent;
 import android.os.Bundle;
@@ -15,9 +15,9 @@ import androidx.annotation.Nullable;
 import com.example.datsanthethao.R;
 import com.example.datsanthethao.common.BaseFragment;
 import com.example.datsanthethao.common.ChayNen;
-import com.example.datsanthethao.common.KhungXuong;
 import com.example.datsanthethao.common.Constants;
 import com.example.datsanthethao.common.FormatUtils;
+import com.example.datsanthethao.common.KhungXuong;
 import com.example.datsanthethao.common.PhienDangNhap;
 import com.example.datsanthethao.common.UiUtils;
 import com.example.datsanthethao.data.DonDatDAO;
@@ -25,11 +25,11 @@ import com.example.datsanthethao.data.SanDAO;
 import com.example.datsanthethao.model.DonDat;
 import com.example.datsanthethao.model.San;
 import com.example.datsanthethao.model.TaiKhoan;
-import com.example.datsanthethao.ui.datsan.DatSanActivity;
-import com.example.datsanthethao.ui.dondat.ChiTietDonActivity;
-import com.example.datsanthethao.ui.dondat.ThongKeActivity;
-import com.example.datsanthethao.ui.san.ChiTietSanActivity;
-import com.example.datsanthethao.ui.san.ThemSuaSanActivity;
+import com.example.datsanthethao.ui.chusan.dondat.ChiTietDonActivity;
+import com.example.datsanthethao.ui.chusan.dondat.DatSanActivity;
+import com.example.datsanthethao.ui.chusan.dondat.ThongKeActivity;
+import com.example.datsanthethao.ui.chusan.san.ChiTietSanActivity;
+import com.example.datsanthethao.ui.chusan.san.ThemSuaSanActivity;
 
 import java.util.Calendar;
 import java.util.List;
@@ -109,10 +109,10 @@ public class TongQuanFragment extends BaseFragment {
         v.findViewById(R.id.btnDatSan).setOnClickListener(x -> moManHinh(DatSanActivity.class));      // Phân hệ 2
         v.findViewById(R.id.bannerDatSan).setOnClickListener(x -> moManHinh(DatSanActivity.class));   // Phân hệ 2
         v.findViewById(R.id.btnLichTong).setOnClickListener(x ->
-                moManHinh(com.example.datsanthethao.ui.lichtong.LichTongActivity.class));
+                moManHinh(com.example.datsanthethao.ui.chusan.lichtong.LichTongActivity.class));
         v.findViewById(R.id.btnThemSanDauTien).setOnClickListener(x -> moManHinh(ThemSuaSanActivity.class));
         v.findViewById(R.id.btnKhachHang).setOnClickListener(x ->
-                moManHinh(com.example.datsanthethao.ui.khach.KhachHangActivity.class));
+                moManHinh(com.example.datsanthethao.ui.chusan.khachquen.KhachQuenActivity.class));
         v.findViewById(R.id.btnThongKe).setOnClickListener(x -> moManHinh(ThongKeActivity.class));    // Phân hệ 3
 
         v.findViewById(R.id.oSoSan).setOnClickListener(x -> main.chonTab(R.id.nav_san));
@@ -224,7 +224,7 @@ public class TongQuanFragment extends BaseFragment {
         tv.setText(sb.append("\nBấm để xem cơ sở của tôi").toString());
         tv.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
                 UiUtils.mau(requireContext(), nghiemTrong ? R.color.do_nhat : R.color.xanh_nhat)));
-        tv.setOnClickListener(x -> moManHinh(com.example.datsanthethao.ui.coso.CoSoActivity.class));
+        tv.setOnClickListener(x -> moManHinh(com.example.datsanthethao.ui.chusan.coso.CoSoActivity.class));
     }
 
     private void hienDuLieu(DuLieu d) {

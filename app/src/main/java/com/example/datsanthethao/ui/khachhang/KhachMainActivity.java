@@ -4,7 +4,7 @@ import androidx.fragment.app.Fragment;
 
 import com.example.datsanthethao.R;
 import com.example.datsanthethao.common.TabActivity;
-import com.example.datsanthethao.ui.taikhoan.TaiKhoanFragment;
+import com.example.datsanthethao.ui.chung.taikhoan.TaiKhoanFragment;
 
 /** App KHÁCH HÀNG: Trang chủ (tìm sân) · Đơn của tôi · Tài khoản. */
 public class KhachMainActivity extends TabActivity {

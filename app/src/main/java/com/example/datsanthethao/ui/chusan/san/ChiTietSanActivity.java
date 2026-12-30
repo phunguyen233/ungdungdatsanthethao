@@ -1,4 +1,4 @@
-package com.example.datsanthethao.ui.san;
+package com.example.datsanthethao.ui.chusan.san;
 
 import android.content.Intent;
 import android.content.res.ColorStateList;
@@ -21,7 +21,7 @@ import com.example.datsanthethao.data.DatSanDAO;
 import com.example.datsanthethao.data.SanDAO;
 import com.example.datsanthethao.model.DonDat;
 import com.example.datsanthethao.model.San;
-import com.example.datsanthethao.ui.datsan.DatSanActivity;
+import com.example.datsanthethao.ui.chusan.dondat.DatSanActivity;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;

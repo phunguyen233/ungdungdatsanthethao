@@ -26,7 +26,7 @@ import com.example.datsanthethao.common.OTimKiem;
 import com.example.datsanthethao.common.UiUtils;
 import com.example.datsanthethao.data.QuanTriDAO;
 import com.example.datsanthethao.data.ViDAO.YeuCauRut;
-import com.example.datsanthethao.ui.taikhoan.NhanTienActivity;
+import com.example.datsanthethao.ui.chung.taikhoan.NhanTienActivity;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 

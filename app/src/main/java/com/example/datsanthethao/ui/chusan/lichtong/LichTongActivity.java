@@ -1,4 +1,4 @@
-package com.example.datsanthethao.ui.lichtong;
+package com.example.datsanthethao.ui.chusan.lichtong;
 
 import android.app.DatePickerDialog;
 import android.content.Intent;
@@ -15,8 +15,8 @@ import com.example.datsanthethao.common.UiUtils;
 import com.example.datsanthethao.data.DatSanDAO;
 import com.example.datsanthethao.model.DonDat;
 import com.example.datsanthethao.model.San;
-import com.example.datsanthethao.ui.datsan.DatSanActivity;
-import com.example.datsanthethao.ui.dondat.ChiTietDonActivity;
+import com.example.datsanthethao.ui.chusan.dondat.ChiTietDonActivity;
+import com.example.datsanthethao.ui.chusan.dondat.DatSanActivity;
 
 import java.util.Calendar;
 

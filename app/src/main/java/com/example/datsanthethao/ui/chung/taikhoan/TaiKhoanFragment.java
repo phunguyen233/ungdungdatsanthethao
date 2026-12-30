@@ -1,4 +1,4 @@
-package com.example.datsanthethao.ui.taikhoan;
+package com.example.datsanthethao.ui.chung.taikhoan;
 
 import android.content.Intent;
 import android.os.Bundle;
@@ -24,7 +24,7 @@ import com.example.datsanthethao.common.PhienDangNhap;
 import com.example.datsanthethao.common.UiUtils;
 import com.example.datsanthethao.data.TaiKhoanDAO;
 import com.example.datsanthethao.model.TaiKhoan;
-import com.example.datsanthethao.ui.dondat.ThongKeActivity;
+import com.example.datsanthethao.ui.chusan.dondat.ThongKeActivity;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -71,7 +71,7 @@ public class TaiKhoanFragment extends BaseFragment {
             ganMuc(v.findViewById(R.id.mucDanhMuc), R.drawable.ic_san, R.color.xanh_ngoc,
                     "Danh mục sân", "Loại sân dùng chung cho mọi cơ sở",
                     x -> startActivity(new Intent(requireContext(),
-                            com.example.datsanthethao.ui.danhmuc.DanhMucSanActivity.class)));
+                            com.example.datsanthethao.ui.quantri.DanhMucSanActivity.class)));
             v.findViewById(R.id.mucThongKe).setVisibility(View.GONE);
             v.findViewById(R.id.vachThongKe).setVisibility(View.GONE);
             v.findViewById(R.id.mucNhanTien).setVisibility(View.GONE);
@@ -90,7 +90,7 @@ public class TaiKhoanFragment extends BaseFragment {
             ganMuc(v.findViewById(R.id.mucDanhMuc), R.drawable.ic_san, R.color.xanh_ngoc,
                     "Cơ sở của tôi", "Thêm cơ sở ở nhiều nơi, ghim vị trí, tạm ngừng",
                     x -> startActivity(new Intent(requireContext(),
-                            com.example.datsanthethao.ui.coso.CoSoActivity.class)));
+                            com.example.datsanthethao.ui.chusan.coso.CoSoActivity.class)));
             ganMuc(v.findViewById(R.id.mucNhanTien), R.drawable.ic_money, R.color.cam,
                     "Ví Booking Sport", "Tiền khách chuyển qua app, rút về tài khoản của bạn",
                     x -> startActivity(new Intent(requireContext(), ViActivity.class)));

@@ -66,7 +66,7 @@ public final class PhienDangNhap {
         TaiKhoan t = layTaiKhoan(c);
         if (t != null && t.laKhach()) return com.example.datsanthethao.ui.khachhang.KhachMainActivity.class;
         if (t != null && t.laQuanTri()) return com.example.datsanthethao.ui.quantri.QuanTriActivity.class;
-        return com.example.datsanthethao.ui.trangchu.MainActivity.class;
+        return com.example.datsanthethao.ui.chusan.trangchu.MainActivity.class;
     }
 
     public static void dangXuat(Context c) {

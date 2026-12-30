@@ -20,7 +20,7 @@
 
         <!-- Tài khoản: Đăng nhập là màn mở đầu (đã đăng nhập thì tự vào Trang chủ) -->
         <activity
-            android:name=".ui.taikhoan.DangNhapActivity"
+            android:name=".ui.chung.taikhoan.DangNhapActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -28,36 +28,40 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name=".ui.taikhoan.DangKyActivity" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.chung.taikhoan.DangKyActivity" android:windowSoftInputMode="adjustResize" />
 
         <!-- Khung chính 4 tab: Tổng quan · Sân · Đơn đặt · Tài khoản (Fragment) -->
-        <activity android:name=".ui.trangchu.MainActivity" android:windowSoftInputMode="adjustPan" />
+        <activity android:name=".ui.chusan.trangchu.MainActivity" android:windowSoftInputMode="adjustPan" />
 
         <!-- Người 1: Quản lý sân (danh sách sân = DanhSachSanFragment trong MainActivity) -->
-        <activity android:name=".ui.san.ThemSuaSanActivity" android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".ui.san.ChiTietSanActivity" />
+        <activity android:name=".ui.chusan.san.ThemSuaSanActivity" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.chusan.san.ChiTietSanActivity" />
 
         <!-- Người 2: Đặt lịch sân -->
-        <activity android:name=".ui.datsan.DatSanActivity" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.chusan.dondat.DatSanActivity" android:windowSoftInputMode="adjustResize" />
 
         <!-- Người 3: Quản lý đơn đặt + Thống kê (danh sách đơn = DanhSachDonFragment trong MainActivity) -->
-        <activity android:name=".ui.dondat.ChiTietDonActivity" />
-        <activity android:name=".ui.dondat.ThongKeActivity" />
+        <activity android:name=".ui.chusan.dondat.ChiTietDonActivity" />
+        <activity android:name=".ui.chusan.dondat.ThongKeActivity" />
 
-        <!-- Chức năng thêm cho chủ sân: bảng lịch tổng mọi sân, khách quen -->
-        <activity android:name=".ui.lichtong.LichTongActivity" />
-        <activity android:name=".ui.khach.KhachHangActivity" />
-        <activity android:name=".ui.danhmuc.DanhMucSanActivity" />
-        <activity android:name=".ui.coso.CoSoActivity" />
+        <!-- Chủ sân: bảng lịch tổng mọi sân, khách quen, cơ sở -->
+        <activity android:name=".ui.chusan.lichtong.LichTongActivity" />
+        <activity android:name=".ui.chusan.khachquen.KhachQuenActivity" />
+        <activity android:name=".ui.chusan.coso.CoSoActivity" />
 
-        <!-- Booking Sport: app khách hàng và app Super Admin -->
+        <!-- Khách hàng (app đặt sân) -->
         <activity android:name=".ui.khachhang.KhachMainActivity" android:launchMode="singleTop" android:windowSoftInputMode="adjustPan" />
         <activity android:name=".ui.khachhang.KhachDatSanActivity" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.khachhang.KhachCoSoActivity" />
         <activity android:name=".ui.khachhang.ThanhToanActivity" />
-        <activity android:name=".ui.taikhoan.NhanTienActivity" />
-        <activity android:name=".ui.taikhoan.ViActivity" />
+
+        <!-- Quản trị (Super Admin) -->
         <activity android:name=".ui.quantri.QuanTriActivity" android:windowSoftInputMode="adjustPan" />
+        <activity android:name=".ui.quantri.DanhMucSanActivity" />
+
+        <!-- Dùng chung nhiều vai trò: ví, tài khoản nhận tiền -->
+        <activity android:name=".ui.chung.taikhoan.NhanTienActivity" />
+        <activity android:name=".ui.chung.taikhoan.ViActivity" />
     </application>
 
 </manifest>

@@ -1,4 +1,4 @@
-package com.example.datsanthethao.ui.san;
+package com.example.datsanthethao.ui.chusan.san;
 
 import android.os.Bundle;
 import android.view.View;

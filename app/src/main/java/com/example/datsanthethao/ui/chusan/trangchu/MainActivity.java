@@ -1,4 +1,4 @@
-package com.example.datsanthethao.ui.trangchu;
+package com.example.datsanthethao.ui.chusan.trangchu;
 
 import android.content.Intent;
 import android.os.Bundle;
@@ -14,10 +14,10 @@ import com.example.datsanthethao.R;
 import com.example.datsanthethao.common.BaseActivity;
 import com.example.datsanthethao.common.Constants;
 import com.example.datsanthethao.common.PhienDangNhap;
-import com.example.datsanthethao.ui.dondat.DanhSachDonFragment;
-import com.example.datsanthethao.ui.san.DanhSachSanFragment;
-import com.example.datsanthethao.ui.taikhoan.DangNhapActivity;
-import com.example.datsanthethao.ui.taikhoan.TaiKhoanFragment;
+import com.example.datsanthethao.ui.chung.taikhoan.DangNhapActivity;
+import com.example.datsanthethao.ui.chung.taikhoan.TaiKhoanFragment;
+import com.example.datsanthethao.ui.chusan.dondat.DanhSachDonFragment;
+import com.example.datsanthethao.ui.chusan.san.DanhSachSanFragment;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 /**

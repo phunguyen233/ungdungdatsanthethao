@@ -33,7 +33,7 @@ import com.example.datsanthethao.model.CoSo;
 import com.example.datsanthethao.model.DanhMucSan;
 import com.example.datsanthethao.model.San;
 import com.example.datsanthethao.model.TaiKhoan;
-import com.example.datsanthethao.ui.san.SanAdapter;
+import com.example.datsanthethao.ui.chung.adapter.SanAdapter;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;

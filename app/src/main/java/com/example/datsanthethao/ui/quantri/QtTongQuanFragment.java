@@ -26,7 +26,7 @@ import com.example.datsanthethao.common.PhienDangNhap;
 import com.example.datsanthethao.common.UiUtils;
 import com.example.datsanthethao.data.QuanTriDAO;
 import com.example.datsanthethao.model.TaiKhoan;
-import com.example.datsanthethao.ui.taikhoan.NhanTienActivity;
+import com.example.datsanthethao.ui.chung.taikhoan.NhanTienActivity;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 
 import org.json.JSONArray;

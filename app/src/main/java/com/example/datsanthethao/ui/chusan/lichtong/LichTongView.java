@@ -1,4 +1,4 @@
-package com.example.datsanthethao.ui.lichtong;
+package com.example.datsanthethao.ui.chusan.lichtong;
 
 import android.content.Context;
 import android.graphics.Canvas;

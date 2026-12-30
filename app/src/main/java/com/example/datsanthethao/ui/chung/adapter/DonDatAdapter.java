@@ -1,4 +1,4 @@
-package com.example.datsanthethao.ui.dondat;
+package com.example.datsanthethao.ui.chung.adapter;
 
 import android.content.Context;
 import android.content.res.ColorStateList;

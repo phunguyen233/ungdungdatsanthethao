@@ -12,7 +12,7 @@ import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 
 import com.example.datsanthethao.R;
-import com.example.datsanthethao.ui.taikhoan.DangNhapActivity;
+import com.example.datsanthethao.ui.chung.taikhoan.DangNhapActivity;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 import java.util.HashMap;

@@ -1,4 +1,4 @@
-package com.example.datsanthethao.ui.dondat;
+package com.example.datsanthethao.ui.chusan.dondat;
 
 import android.app.DatePickerDialog;
 import android.content.Intent;
@@ -17,14 +17,14 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.datsanthethao.R;
 import com.example.datsanthethao.common.BaseFragment;
 import com.example.datsanthethao.common.ChayNen;
-import com.example.datsanthethao.common.KhungXuong;
 import com.example.datsanthethao.common.Constants;
 import com.example.datsanthethao.common.FormatUtils;
+import com.example.datsanthethao.common.KhungXuong;
 import com.example.datsanthethao.common.OTimKiem;
 import com.example.datsanthethao.common.UiUtils;
 import com.example.datsanthethao.data.DonDatDAO;
 import com.example.datsanthethao.model.DonDat;
-import com.example.datsanthethao.ui.datsan.DatSanActivity;
+import com.example.datsanthethao.ui.chung.adapter.DonDatAdapter;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;

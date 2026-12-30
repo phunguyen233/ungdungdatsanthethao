@@ -91,7 +91,7 @@ public final class ChayNen {
     /** Phiên hết hạn hoặc tài khoản vừa bị khoá: đăng xuất, về màn Đăng nhập và báo lý do. */
     private static void veDangNhap(Context app, String lyDo) {
         PhienDangNhap.dangXuat(app);
-        app.startActivity(new Intent(app, com.example.datsanthethao.ui.taikhoan.DangNhapActivity.class)
+        app.startActivity(new Intent(app, com.example.datsanthethao.ui.chung.taikhoan.DangNhapActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         Toast.makeText(app, lyDo, Toast.LENGTH_LONG).show();
     }
