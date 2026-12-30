@@ -1,6 +1,6 @@
 # Booking Sport – Phân công và quy ước
 
-Chia việc **theo luồng nghiệp vụ trọn vẹn**. Mỗi người làm một phân hệ, gồm màn hình Android, lớp DAO, API trên máy chủ và các bảng dữ liệu liên quan. Ba phân hệ có khối lượng tương đương: 12, 12 và 13 use case.
+Chia việc **theo luồng nghiệp vụ trọn vẹn**. Mỗi người làm một phân hệ, gồm màn hình Android, lớp DAO, API trên máy chủ và các bảng dữ liệu liên quan. Ba phân hệ có khối lượng tương đương: 12, 11 và 13 use case.
 
 Đường dẫn Java tính từ `app/src/main/java/com/example/datsanthethao/`, máy chủ ở `server/src/`.
 
@@ -28,7 +28,6 @@ Chia việc **theo luồng nghiệp vụ trọn vẹn**. Mỗi người làm m�
 | UC14 Trang cơ sở, giờ còn trống | `ui/khachhang/KhachCoSoActivity` | `/kh/san/:id`, `/kh/san/:id/lich` |
 | UC15 Đặt sân | `ui/khachhang/KhachDatSanActivity`, `DatSanKhach` | `POST /kh/don` |
 | UC17–18 Đơn của tôi, huỷ đơn (hoàn theo hạn 24 giờ) | `ui/khachhang/KhachDonFragment` | `GET /kh/don`, `/kh/don/:id/huy` |
-| UC19 Đăng ký làm chủ sân | `ui/taikhoan/TaiKhoanFragment` (mục dành cho khách) | `/kh/tro-thanh-chu-san` |
 | UC20–23 Danh sách đơn, xác nhận/từ chối, sửa/huỷ, thu tiền | `ui/dondat/DanhSachDonFragment`, `DonDatAdapter`, `ChiTietDonActivity`; `data/DonDatDAO` | `GET /don`, `/don/:id` (GET, PUT, PATCH) |
 | UC24 Khách quen | `ui/khach/KhachHangActivity`; `data/KhachHangDAO` | `/khach` |
 | UC25 Thống kê doanh thu | `ui/dondat/ThongKeActivity`; `model/ThongKe` | `/thong-ke` |

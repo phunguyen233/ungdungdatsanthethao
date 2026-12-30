@@ -74,17 +74,6 @@ public class KhachHangDAO {
         return viTri == null ? "" : "viDo=" + viTri[0] + "&kinhDo=" + viTri[1] + "&";
     }
 
-    /** Khách xin làm chủ sân ngay trong tài khoản này (chờ Super Admin duyệt). Cơ sở đầu tiên có thể bỏ trống. */
-    public com.example.datsanthethao.model.TaiKhoan troThanhChuSan(String tenCoSo, String diaChiCoSo) throws ApiException {
-        try {
-            JSONObject b = new JSONObject();
-            if (tenCoSo != null && !tenCoSo.isEmpty()) b.put("tenCoSo", tenCoSo).put("diaChiCoSo", diaChiCoSo);
-            return com.example.datsanthethao.model.TaiKhoan.tuJson(api.post("/kh/tro-thanh-chu-san", b));
-        } catch (JSONException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
     /**
      * Gửi yêu cầu đặt sân (đơn "chờ xác nhận"). Chủ sân nhận chuyển khoản: đơn kèm 1 lần thanh toán cọc
      * (hoặc toàn bộ nếu traToanBo) giữ chỗ 15 phút. Lỗi trung_lich / gio_da_qua… ném ApiException.

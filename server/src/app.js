@@ -1055,27 +1055,6 @@ function taoApp() {
   // ======================= KHÁCH HÀNG (/kh) =======================
 
   /**
-   * Khách xin làm chủ sân ngay trong tài khoản đang dùng: đổi sang vai trò chủ sân, chờ Super Admin duyệt.
-   * Có thể gửi kèm cơ sở đầu tiên. Đơn đã đặt trước đó vẫn giữ nguyên.
-   */
-  app.post('/kh/tro-thanh-chu-san', bat(async (req, res) => {
-    const coSo = docCoSoDau(req.body);
-    if (coSo === false) return sai(res, 'thieu_thong_tin_co_so');
-    const taiKhoan = await giaoDich(async (c) => {
-      const { rows } = await c.query(
-        `update tai_khoan t set vai_tro = 'quan_ly', trang_thai_chu = 'cho_duyet', ly_do_chu = null
-         where t.id = $1 and t.vai_tro = '${KHACH}' returning ${COT_TAI_KHOAN}`, [req.taiKhoanId]);
-      if (rows.length && coSo) {
-        await c.query('insert into co_so (chu_id, ten, dia_chi, sdt) values ($1, $2, $3, $4)',
-          [req.taiKhoanId, coSo.ten, coSo.diaChi, rows[0].sdt]);
-      }
-      return rows[0];
-    });
-    if (!taiKhoan) return sai(res, 'khong_co_quyen', 403);
-    res.json(taiKhoan);
-  }));
-
-  /**
    * Biểu thức SQL khoảng cách (km, công thức haversine) từ vị trí khách ?viDo=&kinhDo= tới cơ sở c.
    * Không gửi vị trí -> null; gửi sai -> false. Thêm 2 tham số vào args.
    */
