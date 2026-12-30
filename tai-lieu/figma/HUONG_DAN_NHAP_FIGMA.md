@@ -1,19 +1,22 @@
 # Thiết kế giao diện Booking Sport – file Figma (bản mới, 3 vai trò)
 
-Bộ khung vẽ lại theo giao diện **app hiện tại** (nhánh `deploy-supabase-render`): đăng nhập theo vai trò, Khách hàng, Chủ sân, Quản trị hệ thống. Mỗi file `.svg` là **vector**: kéo vào Figma sẽ thành các layer sửa được (chữ, khung, nút, icon), đã đặt tên tiếng Việt.
+Bộ khung vẽ lại theo giao diện **app hiện tại** (nhánh `main`): đăng nhập theo vai trò, Khách hàng, Chủ sân, Quản trị hệ thống. Mỗi file `.svg` là **vector**: kéo vào Figma sẽ thành các layer sửa được (chữ, khung, nút, icon), đã đặt tên tiếng Việt.
 
-File Figma của nhóm (đã nhập sẵn 33 khung, chia 3 trang: Design System + Khách hàng · Chủ sân · Quản trị):
+File Figma của nhóm (chia 3 trang: Design System + Khách hàng · Chủ sân · Quản trị):
 https://www.figma.com/design/LOTl8oduPs7oukTC7XZHZO/Booking-Sport-–-Giao-diện
+
+Khi có ví khách hàng, 7 khung đã đổi hoặc mới thêm: `09`, `24`, `26`, `27`, `29`, `30` và `33`. Nếu file Figma trên web còn khung cũ, xoá các khung đó rồi kéo lại 7 file SVG này vào đúng trang.
 (Muốn giảng viên xem được: trong Figma bấm **Share** → quyền **Anyone with the link · can view** → Copy link.)
 
 ## Danh sách khung (360 × 800, cỡ điện thoại Android)
 
 | File | Màn hình |
 |---|---|
-| `00_TongQuan_LuongManHinh.svg` | Cả 32 khung xếp theo vai trò, có mũi tên luồng chuyển màn |
+| `00_TongQuan_LuongManHinh.svg` | Cả 33 khung xếp theo vai trò, có mũi tên luồng chuyển màn |
 | `00_DesignSystem.svg` | Màu, kiểu chữ, nút, chip, nhãn trạng thái, ô nhập, ô khung giờ, icon |
 | `01_DangNhap`, `02_DangKy` | Chung: đăng nhập, đăng ký (chọn Khách hàng / Chủ sân) |
-| `03`–`09` `KH_…` | Khách hàng: trang chủ (cơ sở gần nhất), trang cơ sở, đặt sân, xác nhận, thanh toán cọc QR, đơn của tôi, tài khoản |
+| `03`–`09` `KH_…` | Khách hàng: trang chủ (cơ sở gần nhất), trang cơ sở, đặt sân, xác nhận, thanh toán cọc QR, đơn của tôi, tài khoản (có mục Ví của tôi) |
+| `33_KH_ViCuaToi` | Khách hàng: ví cá nhân (tiền hoàn khi huỷ đơn, tài khoản nhận tiền, yêu cầu rút) |
 | `10`–`25` `CS_…` | Chủ sân: tổng quan, danh sách / chi tiết / thêm sân, tạo lịch, lịch tổng, danh sách / chi tiết đơn, huỷ đơn, thu tiền, khách hàng, thống kê, cơ sở, sửa cơ sở (% cọc), ví, tài khoản |
 | `26`–`32` `QT_…` | Quản trị: tổng quan (biểu đồ, việc cần xử lý), tổng quan cuộn (tiền thu hộ), duyệt chủ sân, tài chính, người dùng, danh mục sân, cá nhân |
 
