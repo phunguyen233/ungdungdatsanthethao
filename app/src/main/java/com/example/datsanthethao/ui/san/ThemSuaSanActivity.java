@@ -214,6 +214,10 @@ public class ThemSuaSanActivity extends BaseActivity {
                 KiemTra.baoLoi(tilGiaThue, "Giá thuê phải >= 0");
                 return;
             }
+            if (gia > Constants.GIA_TOI_DA) {
+                KiemTra.baoLoi(tilGiaThue, "Giá thuê tối đa 10.000.000đ/giờ");
+                return;
+            }
         } catch (NumberFormatException e) {
             KiemTra.baoLoi(tilGiaThue, "Giá thuê phải là số nguyên");
             return;
@@ -231,6 +235,10 @@ public class ThemSuaSanActivity extends BaseActivity {
                 giaVang = Long.parseLong(KiemTra.chu(tilGiaGioVang));
             } catch (NumberFormatException e) {
                 KiemTra.baoLoi(tilGiaGioVang, "Nhập giá giờ vàng");
+                return;
+            }
+            if (giaVang < 0 || giaVang > Constants.GIA_TOI_DA) {
+                KiemTra.baoLoi(tilGiaGioVang, "Giá giờ vàng từ 0 đến 10.000.000đ/giờ");
                 return;
             }
             if (vangDen.compareTo(vangTu) <= 0) {

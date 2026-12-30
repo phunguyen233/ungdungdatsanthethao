@@ -38,6 +38,12 @@ public class DangNhapActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Bấm biểu tượng app khi app đang mở dở (vd vừa sang app ngân hàng): giữ nguyên màn đang xem
+        if (!isTaskRoot() && getIntent().hasCategory(Intent.CATEGORY_LAUNCHER)
+                && Intent.ACTION_MAIN.equals(getIntent().getAction())) {
+            finish();
+            return;
+        }
         if (PhienDangNhap.daDangNhap(this)) {
             vaoTrangChu();
             return;

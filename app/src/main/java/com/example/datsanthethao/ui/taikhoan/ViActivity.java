@@ -107,8 +107,8 @@ public class ViActivity extends BaseActivity {
         int mau = r.dangCho() ? R.color.cam : YeuCauRut.HOAN_THANH.equals(r.trangThai) ? R.color.xanh_chinh : R.color.chu_phu;
         the.addView(hang(r.ma + " · " + FormatUtils.tien(r.soTien), r.tenTrangThai(), mau));
         StringBuilder sb = new StringBuilder(r.nganHang + " · " + r.soTaiKhoan + " · " + r.chuTaiKhoan);
-        sb.append("\nGửi lúc ").append(r.taoLuc);
-        if (r.maGiaoDich != null) sb.append("\nMã giao dịch: ").append(r.maGiaoDich).append(" · ").append(r.xuLyLuc);
+        sb.append("\nGửi lúc ").append(gio(r.taoLuc));
+        if (r.maGiaoDich != null) sb.append("\nMã giao dịch: ").append(r.maGiaoDich).append(" · ").append(gio(r.xuLyLuc));
         if (r.lyDo != null) sb.append("\nLý do: ").append(r.lyDo);
         the.addView(chu(sb.toString(), R.color.chu_phu, false));
         if (r.dangCho()) {
@@ -127,6 +127,12 @@ public class ViActivity extends BaseActivity {
             the.addView(b);
         }
         return the;
+    }
+
+    /** yyyy-MM-dd HH:mm:ss -> "HH:mm – dd/MM/yyyy". */
+    private static String gio(String thoiDiem) {
+        if (thoiDiem == null || thoiDiem.length() < 16) return thoiDiem == null ? "" : thoiDiem;
+        return thoiDiem.substring(11, 16) + " – " + FormatUtils.ngayDbSangVn(thoiDiem.substring(0, 10));
     }
 
     private View theTienVao(TienVao t) {

@@ -206,7 +206,7 @@ public class ChiTietDonActivity extends BaseActivity {
         k.removeAllViews();
         if (don.getTienCoc() > 0) {
             k.addView(dongChu("Cọc yêu cầu: " + FormatUtils.tien(don.getTienCoc())
-                    + (don.getDaThu() >= don.getTienCoc() ? " · đã cọc" : " · chưa cọc"), R.color.chu_phu, false));
+                    + (daHuy ? "" : don.getDaThu() >= don.getTienCoc() ? " · đã cọc" : " · chưa cọc"), R.color.chu_phu, false));
         }
         long quaApp = 0;
         for (com.example.datsanthethao.model.ThanhToan t : don.getThanhToan()) {
@@ -259,7 +259,7 @@ public class ChiTietDonActivity extends BaseActivity {
         if (don == null) return;
         new MaterialAlertDialogBuilder(this)
                 .setTitle("Dừng lịch cố định")
-                .setMessage("Huỷ tất cả các buổi từ hôm nay trở đi của lịch này? Các buổi đã qua giữ nguyên.")
+                .setMessage("Huỷ tất cả các buổi chưa tới giờ chơi của lịch này? Các buổi đã qua giữ nguyên.")
                 .setPositiveButton("Dừng lịch", (d, w) -> ChayNen.chay(this,
                         () -> datSanDAO.dungLichCoDinh(don.getLichCoDinhId()), so -> {
                             thongBao("Đã huỷ " + so + " buổi sắp tới");
@@ -283,8 +283,11 @@ public class ChiTietDonActivity extends BaseActivity {
                 + " · đã thu " + FormatUtils.tien(don.getDaThu()) + " · còn " + FormatUtils.tien(conLai));
         if (edt != null) edt.setText(conLai > 0 ? String.valueOf(conLai) : "");
         v.findViewById(R.id.btnThuDu).setOnClickListener(x -> { if (edt != null) edt.setText(String.valueOf(conLai)); });
-        v.findViewById(R.id.btnHoanTien).setOnClickListener(x -> { if (edt != null) edt.setText("-" + don.getDaThu()); });
-        v.findViewById(R.id.btnHoanTien).setVisibility(don.getDaThu() > 0 ? View.VISIBLE : View.GONE);
+        // Chủ sân chỉ tự hoàn được tiền mặt mình đã thu; tiền khách chuyển qua app do Admin hoàn
+        long quaApp = don.tienQuaApp();
+        long tienMat = Math.max(0, don.getDaThu() - quaApp);
+        v.findViewById(R.id.btnHoanTien).setOnClickListener(x -> { if (edt != null) edt.setText("-" + tienMat); });
+        v.findViewById(R.id.btnHoanTien).setVisibility(tienMat > 0 ? View.VISIBLE : View.GONE);
 
         androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this)
                 .setTitle(trangThaiSau == null ? "Ghi nhận thu tiền" : "Thu tiền & hoàn thành")
@@ -303,6 +306,10 @@ public class ChiTietDonActivity extends BaseActivity {
             long moi = don.getDaThu() + them;
             if (moi < 0 || moi > don.getTongTien()) {
                 til.setError("Tổng đã thu phải từ 0 đến " + FormatUtils.tien(don.getTongTien()));
+                return;
+            }
+            if (moi < quaApp) {
+                til.setError("Khách đã chuyển " + FormatUtils.tien(quaApp) + " qua app, không ghi thấp hơn được");
                 return;
             }
             dialog.dismiss();
@@ -374,6 +381,10 @@ public class ChiTietDonActivity extends BaseActivity {
                 thongBaoNhe("Không thể chuyển sang trạng thái này");
             }
             hienThi();
+        }, loi -> {
+            thanhHanhDong.setEnabled(true);
+            thongBao(loi);
+            hienThi();
         });
     }
 
@@ -403,8 +414,10 @@ public class ChiTietDonActivity extends BaseActivity {
             com.example.datsanthethao.common.HopThoaiLyDo.hoi(this,
                     tuChoi ? "Từ chối đơn #" + donId : "Huỷ đơn #" + donId,
                     "Khách " + don.getTenKhach() + " sẽ thấy lý do này. Khung giờ được mở lại cho khách khác."
-                            + (don.getDaThu() > 0 ? "\n\nKhách đã chuyển " + FormatUtils.tien(don.getDaThu())
-                            + ": bạn cần hoàn lại toàn bộ cho khách." : ""),
+                            + (don.tienQuaApp() > 0 ? "\n\nKhách đã chuyển qua app " + FormatUtils.tien(don.tienQuaApp())
+                            + ": Admin sẽ hoàn lại toàn bộ cho khách." : "")
+                            + (don.getDaThu() > don.tienQuaApp() ? "\n\nTiền mặt bạn đã thu "
+                            + FormatUtils.tien(don.getDaThu() - don.tienQuaApp()) + ": bạn tự trả lại khách." : ""),
                     "Lý do (vd: sân bảo trì, trùng lịch giải đấu…)",
                     tuChoi ? "Từ chối" : "Huỷ đơn", true,
                     lyDo -> doiTrangThai(tuChoi ? Constants.DON_TU_CHOI : Constants.DON_DA_HUY, lyDo));

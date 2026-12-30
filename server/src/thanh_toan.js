@@ -44,14 +44,15 @@ async function donDepHetHan(db) {
     `with het as (
        update thanh_toan set trang_thai = 'het_han'
        where trang_thai = 'cho' and han_luc is not null and han_luc < now() returning id, don_id, loai)
-     update don_dat d set trang_thai = 'da_huy', ly_do = 'Quá ${GIU_CHO_PHUT} phút chưa thanh toán cọc'
+     update don_dat d set trang_thai = 'da_huy', ly_do = 'Quá ${GIU_CHO_PHUT} phút chưa thanh toán'
      where d.id in (select don_id from het where loai in ('coc', 'toan_bo'))
        and d.trang_thai = 'cho_xac_nhan' and d.da_thu = 0
        and not exists (select 1 from thanh_toan t where t.don_id = d.id and t.trang_thai = 'cho'
                          and t.id not in (select id from het))`);
 }
 
-/** Tạo (hoặc dùng lại) lần thanh toán đang chờ cùng loại. giuCho: hết hạn sau 15 phút. */
+/** Tạo (hoặc dùng lại) lần thanh toán đang chờ cùng loại. giuCho: hết hạn sau 15 phút;
+ * đổi qua lại cọc / trả toàn bộ thì vẫn theo hạn giữ chỗ ban đầu. */
 async function taoThanhToan(c, donId, loai, soTien, giuCho) {
   const cu = await c.query(
     `select id from thanh_toan where don_id = $1 and loai = $2 and trang_thai = 'cho' and so_tien = $3`,
@@ -59,7 +60,9 @@ async function taoThanhToan(c, donId, loai, soTien, giuCho) {
   if (cu.rows.length) return cu.rows[0].id;
   const { rows } = await c.query(
     `insert into thanh_toan (don_id, loai, so_tien, han_luc)
-     values ($1, $2, $3, case when $4 then now() + make_interval(mins => ${GIU_CHO_PHUT}) end) returning id`,
+     values ($1, $2, $3, case when $4 then coalesce(
+       (select min(t.han_luc) from thanh_toan t where t.don_id = $1 and t.trang_thai = 'cho'),
+       now() + make_interval(mins => ${GIU_CHO_PHUT})) end) returning id`,
     [donId, loai, soTien, giuCho]);
   return rows[0].id;
 }
@@ -79,16 +82,16 @@ async function ghiNhanTien(c, tt, don, soTien, cach) {
   let tienHoan = don.tien_hoan;
   if (dong) {
     tienHoan += soTien;
-    daThu += soTien;
   } else {
     const vao = Math.min(soTien, don.tong_tien - don.da_thu);
     daThu += vao;
     tienHoan += soTien - vao;
   }
   let trangThai = don.trang_thai;
-  if (!dong && du && trangThai === 'cho_xac_nhan' && ['coc', 'toan_bo'].includes(tt.loai)) trangThai = 'da_xac_nhan';
+  if (!dong && du && trangThai === 'cho_xac_nhan' && (['coc', 'toan_bo'].includes(tt.loai)
+    || (don.tien_coc > 0 && daThu >= don.tien_coc))) trangThai = 'da_xac_nhan';
   await c.query(
-    `update don_dat set da_thu = $2, tien_hoan = $3, da_hoan = case when $3 > tien_hoan then false else da_hoan end,
+    `update don_dat set da_thu = $2, tien_hoan = $3, da_hoan = ($3 > 0 and tien_da_hoan >= $3),
        trang_thai = $4 where id = $1`, [don.id, daThu, tienHoan, trangThai]);
   if (du || dong) {
     await c.query(
@@ -107,12 +110,51 @@ async function ghiNhanTien(c, tt, don, soTien, cach) {
 /**
  * Khi đơn bị huỷ / từ chối: huỷ các lần thanh toán đang chờ và tính tiền cần hoàn.
  * hoanTatCa: chủ sân từ chối / huỷ, hoặc khách huỷ trước 24 giờ -> hoàn hết; không thì giữ lại phần cọc.
+ * tien_hoan (Admin chuyển trả) CỘNG DỒN với phần chuyển thừa trước đó và chỉ gồm tiền khách chuyển qua app;
+ * tiền mặt chủ sân tự thu thì chủ sân tự trả. da_thu còn lại = phần chủ sân đang giữ.
  */
 async function khiDongDon(c, don, hoanTatCa) {
   await c.query(`update thanh_toan set trang_thai = 'huy' where don_id = $1 and trang_thai = 'cho'`, [don.id]);
-  const hoan = hoanTatCa ? don.da_thu : Math.max(0, don.da_thu - don.tien_coc);
-  await c.query('update don_dat set tien_hoan = $2, da_hoan = false where id = $1', [don.id, hoan]);
-  return hoan;
+  const quaApp = await tienQuaApp(c, don);
+  const daThu = Math.max(don.da_thu, quaApp);
+  const tienMat = daThu - quaApp;
+  const phaiTra = hoanTatCa ? daThu : Math.max(0, daThu - don.tien_coc);
+  await hoanThem(c, don.id, Math.min(quaApp, Math.max(0, phaiTra - tienMat)), daThu);
+}
+
+/** Tiền khách chuyển qua app đang nằm trong đơn (đã trừ phần phải hoàn). */
+async function tienQuaApp(c, don) {
+  const { rows } = await c.query(
+    'select coalesce(sum(so_tien_nhan), 0)::int as online from thanh_toan where don_id = $1', [don.id]);
+  return Math.max(0, rows[0].online - don.tien_hoan);
+}
+
+/** Chuyển "hoan" đồng từ phần đã thu sang phần Admin phải hoàn cho khách. */
+async function hoanThem(c, donId, hoan, daThu) {
+  await c.query(
+    `update don_dat set tien_hoan = tien_hoan + $2, da_thu = $3,
+       da_hoan = (tien_hoan + $2 > 0 and tien_da_hoan >= tien_hoan + $2) where id = $1`, [donId, hoan, daThu - hoan]);
+}
+
+/**
+ * Chủ sân sửa đơn làm tổng tiền đổi: tiền app thừa ra thì đưa vào phần phải hoàn, cọc không quá tổng tiền mới,
+ * các lần chuyển khoản đang chờ tính lại số tiền.
+ */
+async function khiDoiTongTien(c, donId) {
+  const don = (await c.query('select * from don_dat where id = $1', [donId])).rows[0];
+  const hoan = Math.min(Math.max(0, don.da_thu - don.tong_tien), await tienQuaApp(c, don));
+  if (hoan > 0) await hoanThem(c, donId, hoan, don.da_thu);
+  const daThu = don.da_thu - hoan;
+  const coc = Math.min(don.tien_coc, don.tong_tien);
+  await c.query('update don_dat set tien_coc = $2 where id = $1', [donId, coc]);
+  const cho = await c.query(
+    `select id, loai, so_tien, coalesce(so_tien_nhan, 0) as nhan from thanh_toan where don_id = $1 and trang_thai = 'cho'`,
+    [donId]);
+  for (const t of cho.rows) {
+    const con = Math.max(0, (t.loai === 'coc' ? coc : don.tong_tien) - daThu);
+    if (con === 0) await c.query(`update thanh_toan set trang_thai = 'huy' where id = $1`, [t.id]);
+    else if (t.nhan + con !== t.so_tien) await c.query('update thanh_toan set so_tien = $2 where id = $1', [t.id, t.nhan + con]);
+  }
 }
 
 /** Còn ít nhất 24 giờ tới giờ chơi (giờ Việt Nam). */
@@ -181,5 +223,5 @@ async function ghiVaoDon(c, ttId, soTien, cach) {
 
 module.exports = {
   GIU_CHO_PHUT, MA_TIEN_TO, COT_TIEN_DON, tinhCoc, bamKhoa, taoKhoa,
-  donDepHetHan, taoThanhToan, ghiNhanTien, ghiVaoDon, khiDongDon, conDuHanHoan, ganWebhook,
+  donDepHetHan, taoThanhToan, ghiNhanTien, ghiVaoDon, khiDongDon, khiDoiTongTien, tienQuaApp, conDuHanHoan, ganWebhook,
 };

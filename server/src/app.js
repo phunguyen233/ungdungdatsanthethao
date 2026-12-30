@@ -30,7 +30,11 @@ const QUAN_TRI = 'quan_tri';
 const TRANG_THAI_SAN = ['hoat_dong', 'bao_tri', SAN_NGUNG];
 const MAT_KHAU_TOI_THIEU = 6;
 const NGAY = /^\d{4}-\d{2}-\d{2}$/;
-const GIO = /^([01]\d|2[0-4]):[0-5]\d$/;
+const GIO = /^(([01]\d|2[0-3]):[0-5]\d|24:00)$/;
+const SDT = /^0\d{9}$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const GIA_TOI_DA = 10_000_000;      // giá thuê tối đa 1 giờ
+const DAT_TOI_THIEU_PHUT = 60;      // giống Constants.THOI_LUONG_TOI_THIEU_PHUT của app
 const OTP_PHUT = 10;          // mã OTP hết hạn sau 10 phút
 const OTP_SAI_TOI_DA = 5;     // sai 5 lần thì mã bị huỷ
 const OTP_CACH_GIAY = 60;     // 60 giây mới được xin mã mới
@@ -169,6 +173,8 @@ function taoApp() {
     const laChuSan = chuoi(req.body.loaiTaiKhoan) === 'chu_san';
     const coSo = laChuSan ? docCoSoDau(req.body) : null;
     if (!hoTen || !sdt || !email) return sai(res, 'thieu_thong_tin');
+    if (!SDT.test(sdt)) return sai(res, 'sdt_khong_hop_le');
+    if (!EMAIL.test(email)) return sai(res, 'email_khong_hop_le');
     if (coSo === false) return sai(res, 'thieu_thong_tin_co_so');
     if (matKhau.length < MAT_KHAU_TOI_THIEU) return sai(res, 'mat_khau_qua_ngan');
 
@@ -293,6 +299,7 @@ function taoApp() {
     const hoTen = chuoi(req.body.hoTen);
     const email = chuoi(req.body.email);
     if (!hoTen || !email) return sai(res, 'thieu_thong_tin');
+    if (!EMAIL.test(email)) return sai(res, 'email_khong_hop_le');
     try {
       const { rows } = await pool.query(
         `update tai_khoan t set ho_ten = $2, email = $3 where t.id = $1 returning ${COT_TAI_KHOAN}`,
@@ -466,6 +473,7 @@ function taoApp() {
     };
     if (!s.tenSan || (!s.loaiSan && !s.danhMucId)
       || (s.danhMucId !== null && !Number.isInteger(s.danhMucId)) || !Number.isInteger(s.giaThue) || s.giaThue < 0
+      || s.giaThue > GIA_TOI_DA || (s.giaGioVang !== null && s.giaGioVang > GIA_TOI_DA)
       || !TRANG_THAI_SAN.includes(s.trangThai)
       || ![s.gioMoCua, s.gioDongCua, s.gioVangTu, s.gioVangDen].every((g) => GIO.test(g))
       || s.gioDongCua <= s.gioMoCua || s.gioVangDen <= s.gioVangTu
@@ -605,7 +613,8 @@ function taoApp() {
       gioKetThuc: chuoi(b.gioKetThuc),
     };
     if (!Number.isInteger(don.sanId) || !don.tenKhach || !don.sdtKhach || !ngayHopLe(don.ngayDat)
-      || !GIO.test(don.gioBatDau) || !GIO.test(don.gioKetThuc) || don.gioKetThuc <= don.gioBatDau) return null;
+      || !GIO.test(don.gioBatDau) || !GIO.test(don.gioKetThuc)
+      || phut(don.gioKetThuc) - phut(don.gioBatDau) < DAT_TOI_THIEU_PHUT) return null;
     return don;
   }
 
@@ -648,10 +657,21 @@ function taoApp() {
     if (!don) return sai(res, 'du_lieu_khong_hop_le');
     const kq = await giaoDich(async (c) => {
       const cu = await c.query(
-        `select d.id, d.trang_thai from don_dat d join san s on s.id = d.san_id
+        `select d.*, ${vi.DA_QUA_GIO} as da_qua_gio from don_dat d join san s on s.id = d.san_id
          where d.id = $1 and s.tai_khoan_id = $2 for update of d`, [req.params.id, req.taiKhoanId]);
       if (!cu.rows.length) return { loi: 'khong_tim_thay', status: 404 };
       if (!['cho_xac_nhan', 'da_xac_nhan'].includes(cu.rows[0].trang_thai)) return { loi: 'khong_the_sua', status: 409 };
+      // Đơn có tiền khách chuyển qua app: qua giờ chơi thì tiền vào ví, nên không dời đơn đã chơi
+      // và không dời đơn về quá khứ (tiền sẽ thành khả dụng ngay khi khách chưa chơi)
+      const x = cu.rows[0];
+      const doiLich = Number(x.san_id) !== don.sanId || x.ngay_dat !== don.ngayDat
+        || x.gio_bat_dau !== don.gioBatDau || x.gio_ket_thuc !== don.gioKetThuc;
+      const quaApp = await tt.tienQuaApp(c, x);
+      if (doiLich && quaApp > 0) {
+        if (x.da_qua_gio) return { loi: 'da_qua_gio_choi_co_tien', status: 409 };
+        const hn = homNay();
+        if (don.ngayDat < hn || (don.ngayDat === hn && don.gioBatDau <= gioBayGio())) return { loi: 'gio_da_qua', status: 400 };
+      }
       const san = await khoaSan(c, don.sanId, req.taiKhoanId);
       if (!san) return { loi: 'khong_tim_thay', status: 404 };
       if (!trongGioMoCua(san, don.gioBatDau, don.gioKetThuc)) return { loi: 'ngoai_gio_mo_cua', status: 400 };
@@ -663,6 +683,7 @@ function taoApp() {
            gio_bat_dau = $7, gio_ket_thuc = $8, don_gia = $9, tong_tien = $10 where id = $1`,
         [cu.rows[0].id, don.sanId, don.tenKhach, don.sdtKhach, don.ghiChu, don.ngayDat, don.gioBatDau,
           don.gioKetThuc, san.gia_thue, tinhTien(san, don.ngayDat, don.gioBatDau, don.gioKetThuc)]);
+      await tt.khiDoiTongTien(c, cu.rows[0].id);
       const moi = await c.query(`${CHON_DON} where d.id = $1`, [cu.rows[0].id]);
       return { don: moi.rows[0] };
     });
@@ -745,7 +766,7 @@ function taoApp() {
         const moi = chuoi(req.body.trangThai);
         if (!(CHUYEN_HOP_LE[d.trang_thai] || []).includes(moi)) return { loi: 'khong_the_chuyen', status: 409 };
         // Đơn đã qua giờ chơi có tiền khách chuyển qua app: tiền đã vào ví chủ sân, không huỷ được nữa
-        if (moi === DON_HUY) {
+        if ([DON_HUY, DON_TU_CHOI].includes(moi)) {
           const { rows: x } = await c.query(
             `select 1 from don_dat d ${vi.TIEN_DON} where d.id = $1 and o.online > 0 and ${vi.DA_QUA_GIO}`, [d.id]);
           if (x.length) return { loi: 'da_qua_gio_choi_co_tien', status: 409 };
@@ -754,8 +775,11 @@ function taoApp() {
       }
       let daThu = d.da_thu;
       if (coTien) {
+        if ([DON_HUY, DON_TU_CHOI].includes(d.trang_thai)) return { loi: 'khong_the_sua', status: 409 };
         daThu = Number(req.body.daThu);
         if (!Number.isInteger(daThu) || daThu < 0 || daThu > d.tong_tien) return { loi: 'tien_thu_khong_hop_le', status: 400 };
+        // Tiền khách đã chuyển qua app là tiền thật Admin đang giữ: không ghi thấp hơn được
+        if (daThu < await tt.tienQuaApp(c, d)) return { loi: 'thap_hon_tien_qua_app', status: 400 };
       }
       const lyDo = coTrangThai && chuoi(req.body.lyDo) ? chuoi(req.body.lyDo).slice(0, 200) : null;
       await c.query('update don_dat set trang_thai = $2, da_thu = $3, ly_do = coalesce($4, ly_do) where id = $1',
@@ -862,24 +886,25 @@ function taoApp() {
   app.get('/lich-co-dinh/:id', bat(async (req, res) => {
     const { rows } = await pool.query(
       `select ${COT_LICH},
-         (select count(*)::int from don_dat d where d.lich_co_dinh_id = l.id and d.ngay_dat >= $3
-            and d.trang_thai in ${DON_CON_HIEU_LUC}) as "soBuoiSapToi",
+         (select count(*)::int from don_dat d where d.lich_co_dinh_id = l.id
+            and (d.ngay_dat > $3 or (d.ngay_dat = $3 and d.gio_bat_dau > $4)) and d.trang_thai in ${DON_CON_HIEU_LUC}) as "soBuoiSapToi",
          (select count(*)::int from don_dat d where d.lich_co_dinh_id = l.id) as "tongBuoi"
        from lich_co_dinh l join san s on s.id = l.san_id where l.id = $1 and s.tai_khoan_id = $2`,
-      [req.params.id, req.taiKhoanId, homNay()]);
+      [req.params.id, req.taiKhoanId, homNay(), gioBayGio()]);
     if (!rows.length) return sai(res, 'khong_tim_thay', 404);
     res.json(rows[0]);
   }));
 
-  /** Dừng lịch cố định: huỷ mọi buổi từ hôm nay trở đi còn hiệu lực (buổi đã qua giữ nguyên). */
+  /** Dừng lịch cố định: huỷ mọi buổi chưa tới giờ chơi còn hiệu lực (buổi đã qua / đang chơi giữ nguyên). */
   app.delete('/lich-co-dinh/:id', bat(async (req, res) => {
     const coLich = await pool.query(
       'select 1 from lich_co_dinh l join san s on s.id = l.san_id where l.id = $1 and s.tai_khoan_id = $2',
       [req.params.id, req.taiKhoanId]);
     if (!coLich.rows.length) return sai(res, 'khong_tim_thay', 404);
     const kq = await pool.query(
-      `update don_dat set trang_thai = '${DON_HUY}' where lich_co_dinh_id = $1 and ngay_dat >= $2
-       and trang_thai in ${DON_CON_HIEU_LUC}`, [req.params.id, homNay()]);
+      `update don_dat set trang_thai = '${DON_HUY}' where lich_co_dinh_id = $1
+       and (ngay_dat > $2 or (ngay_dat = $2 and gio_bat_dau > $3))
+       and trang_thai in ${DON_CON_HIEU_LUC}`, [req.params.id, homNay(), gioBayGio()]);
     res.json({ soDonHuy: kq.rowCount });
   }));
 
@@ -951,10 +976,11 @@ function taoApp() {
        group by s.id order by 5 desc`, args);
 
     const tk = { tongDon: 0, soChoXacNhan: 0, soDaXacNhan: 0, soHoanThanh: 0, soDaHuy: 0, doanhThu: 0, daThu: 0 };
-    const truong = { cho_xac_nhan: 'soChoXacNhan', da_xac_nhan: 'soDaXacNhan', hoan_thanh: 'soHoanThanh', da_huy: 'soDaHuy' };
+    const truong = { cho_xac_nhan: 'soChoXacNhan', da_xac_nhan: 'soDaXacNhan', hoan_thanh: 'soHoanThanh',
+      da_huy: 'soDaHuy', tu_choi: 'soDaHuy' }; // đơn bị từ chối gộp vào ô "Đã huỷ"
     for (const r of theoTrangThai.rows) {
       tk.tongDon += r.so;
-      tk[truong[r.trang_thai]] = r.so;
+      tk[truong[r.trang_thai]] += r.so;
       if (r.trang_thai === 'da_xac_nhan' || r.trang_thai === 'hoan_thanh') {
         tk.doanhThu += r.tien;
         tk.daThu += r.thu;
@@ -1058,13 +1084,14 @@ function taoApp() {
     args.push(vt.viDo, vt.kinhDo);
     const a = `$${args.length - 1}`;
     const b = `$${args.length}`;
-    return `(6371 * 2 * asin(sqrt(power(sin(radians(c.vi_do - ${a}) / 2), 2)
-      + cos(radians(${a})) * cos(radians(c.vi_do)) * power(sin(radians(c.kinh_do - ${b}) / 2), 2))))`;
+    return `(case when c.vi_do is not null and c.kinh_do is not null then 6371 * 2 * asin(least(1, sqrt(power(sin(radians(c.vi_do - ${a}) / 2), 2)
+      + cos(radians(${a})) * cos(radians(c.vi_do)) * power(sin(radians(c.kinh_do - ${b}) / 2), 2)))) end)`;
   }
 
   const COT_SAN_KH = `${COT_SAN}, c.dia_chi as "diaChiCoSo", c.sdt as "sdtCoSo",
     c.vi_do as "viDo", c.kinh_do as "kinhDo", c.phan_tram_coc as "phanTramCoc",
-    (ct.ngan_hang is not null and ct.so_tai_khoan is not null) as "nhanChuyenKhoan",
+    (select ht.ngan_hang is not null and ht.so_tai_khoan is not null from cau_hinh_thanh_toan ht where ht.id = 1)
+      as "nhanChuyenKhoan",
     dm.bieu_tuong as "bieuTuong", dm.mau as "mauDanhMuc"`;
   const TU_SAN_KH = `${TU_SAN_CONG_KHAI} left join danh_muc_san dm on dm.id = s.danh_muc_id`;
 
@@ -1148,6 +1175,7 @@ function taoApp() {
     if (!Number.isInteger(sanId) || !ngayHopLe(ngay) || !GIO.test(bd) || !GIO.test(kt) || kt <= bd) {
       return sai(res, 'du_lieu_khong_hop_le');
     }
+    if (phut(kt) - phut(bd) < DAT_TOI_THIEU_PHUT) return sai(res, 'thoi_luong_qua_ngan');
     const homNayVN = homNay();
     if (ngay < homNayVN || (ngay === homNayVN && bd <= gioBayGio())) return sai(res, 'gio_da_qua');
     // traToanBo: khách chọn chuyển khoản toàn bộ thay vì chỉ cọc
@@ -1172,7 +1200,7 @@ function taoApp() {
            don_gia, tong_tien, tien_coc, trang_thai)
          values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'cho_xac_nhan') returning id`,
         [sanId, req.taiKhoanId, toi.ho_ten, toi.sdt, ghiChu, ngay, bd, kt, san.gia_thue, tong, tienCoc]);
-      if (san.nhan_ck && (traToanBo || tienCoc > 0)) {
+      if (san.nhan_ck && tong > 0 && (traToanBo || tienCoc > 0)) {
         await tt.taoThanhToan(c, rows[0].id, traToanBo ? 'toan_bo' : 'coc', traToanBo ? tong : tienCoc, true);
       }
       return { don: (await c.query(`${CHON_DON_KH} where d.id = $1`, [rows[0].id])).rows[0] };
@@ -1292,7 +1320,7 @@ function taoApp() {
            (select coalesce(sum(tong_tien), 0) from don_dat d where ${HOP_LE}
               and ${NGAY_TAO} >= ${DAU_THANG} - interval '1 month' and ${NGAY_TAO} < ${DAU_THANG}) as "doanhThuThangTruoc",
            (select count(*)::int from yeu_cau_rut where trang_thai = 'cho_xu_ly') as "soRutCho",
-           (select count(*)::int from don_dat d ${vi.TIEN_DON} where ${vi.HOAN_CK} > 0 and not d.da_hoan) as "soCanHoan",
+           (select count(*)::int from don_dat d ${vi.TIEN_DON} where ${vi.HOAN_CHO} > 0) as "soCanHoan",
            (select count(*)::int from giao_dich_sepay g
               where g.ket_qua in ('khong_khop_ma', 'sai_tai_khoan') and not g.da_xu_ly) as "soDoiSoat",
            (select (so_tai_khoan is not null and sepay_khoa is not null) from cau_hinh_thanh_toan where id = 1) as "daCauHinhThanhToan"`),
@@ -1324,8 +1352,7 @@ function taoApp() {
               from don_dat d ${vi.TIEN_DON}) as "daVeVi",
            (select coalesce(sum(so_tien) filter (where trang_thai = 'hoan_thanh'), 0)::bigint from yeu_cau_rut) as "daChiTra",
            (select coalesce(sum(so_tien) filter (where trang_thai = 'cho_xu_ly'), 0)::bigint from yeu_cau_rut) as "choChiTra",
-           (select coalesce(sum(${vi.HOAN_CK}), 0)::bigint from don_dat d ${vi.TIEN_DON}
-              where ${vi.HOAN_CK} > 0 and not d.da_hoan) as "canHoanKhach"`),
+           (select coalesce(sum(${vi.HOAN_CHO}), 0)::bigint from don_dat d ${vi.TIEN_DON}) as "canHoanKhach"`),
     ]);
     const t = tien.rows[0];
     res.json({
@@ -1451,7 +1478,7 @@ function taoApp() {
   // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => {
     if (err.type === 'entity.parse.failed') return sai(res, 'json_khong_hop_le');
-    if (err.code === '22P02') return sai(res, 'du_lieu_khong_hop_le'); // id không phải số
+    if (['22P02', '22003'].includes(err.code)) return sai(res, 'du_lieu_khong_hop_le'); // id không phải số / số quá lớn
     console.error(err);
     sai(res, 'loi_may_chu', 500);
   });

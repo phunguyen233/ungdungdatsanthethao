@@ -245,7 +245,7 @@ public class QtTaiChinhFragment extends BaseFragment {
         h.nutChinh("Đã hoàn tiền", R.color.xanh_chinh, () -> HopThoaiLyDo.nhap(requireContext(),
                 "Xác nhận đã hoàn " + FormatUtils.tien(soTien),
                 "Hỏi khách số tài khoản nhận (hoặc chuyển trả theo giao dịch gốc), chuyển xong mới xác nhận.",
-                "Mã giao dịch ngân hàng", "Xác nhận", ma -> chay(() -> dao.xacNhanHoan(donId, ma), "Đã ghi nhận hoàn tiền")));
+                "Mã giao dịch ngân hàng", "Xác nhận", ma -> chay(() -> dao.xacNhanHoan(donId, soTien, ma), "Đã ghi nhận hoàn tiền")));
     }
 
     // ===== Đối soát SePay =====

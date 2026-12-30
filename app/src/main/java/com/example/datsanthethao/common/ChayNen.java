@@ -1,6 +1,7 @@
 package com.example.datsanthethao.common;
 
 import android.content.Context;
+import android.content.Intent;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.Toast;
@@ -53,26 +54,46 @@ public final class ChayNen {
         LUONG_NEN.execute(() -> {
             T kq = null;
             String loi = null;
+            boolean hetPhien = false;
             try {
                 kq = viec.chay();
             } catch (ApiClient.ApiException e) {
                 loi = e.thongBao();
+                hetPhien = "phien_het_han".equals(e.loi) || "chua_dang_nhap".equals(e.loi)
+                        || "tai_khoan_bi_khoa".equals(e.loi);
             } catch (Exception e) {
                 loi = "Có lỗi xảy ra: " + e.getMessage();
             }
             final T ketQuaCuoi = kq;
             final String loiCuoi = loi;
+            final boolean canDangNhapLai = hetPhien;
             LUONG_GIAO_DIEN.post(() -> {
                 if (!conSong(chu)) return;
+                if (canDangNhapLai && app != null && PhienDangNhap.daDangNhap(app)) {
+                    veDangNhap(app, loiCuoi);
+                    return;
+                }
                 if (loiCuoi == null) {
                     if (ketQua != null) ketQua.nhan(ketQuaCuoi);
                 } else if (khiLoi != null) {
                     khiLoi.nhan(loiCuoi);
+                } else if (chu instanceof BaseActivity) {
+                    ((BaseActivity) chu).thongBao(loiCuoi);
+                } else if (chu instanceof BaseFragment) {
+                    ((BaseFragment) chu).thongBao(loiCuoi);
                 } else if (app != null) {
                     Toast.makeText(app, loiCuoi, Toast.LENGTH_LONG).show();
                 }
             });
         });
+    }
+
+    /** Phiên hết hạn hoặc tài khoản vừa bị khoá: đăng xuất, về màn Đăng nhập và báo lý do. */
+    private static void veDangNhap(Context app, String lyDo) {
+        PhienDangNhap.dangXuat(app);
+        app.startActivity(new Intent(app, com.example.datsanthethao.ui.taikhoan.DangNhapActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        Toast.makeText(app, lyDo, Toast.LENGTH_LONG).show();
     }
 
     private static boolean conSong(LifecycleOwner chu) {

@@ -97,7 +97,7 @@ Muốn app gọi server trên máy thì đổi `Constants.API_URL` thành `http:
 
 Giá thuê: mỗi sân có giờ mở/đóng cửa riêng và có thể có **giá giờ vàng** (khung giờ trong tuần + cả ngày T7/CN). Máy chủ tính tiền theo từng phút rơi vào giờ thường / giờ vàng (`tinhTien` trong `src/app.js`; app tính y hệt ở `San.tinhTien` để hiện trước).
 
-CSDL: chạy lần lượt `sql/01_schema.sql`, `02_du_lieu_mau.sql`, `03_chuc_nang_chu_san.sql`, `04_danh_muc_san.sql`, `05_booking_sport.sql`, `06_duyet_chu_san.sql` (06: duyệt theo tài khoản chủ sân + vị trí cơ sở; đưa cơ sở chờ duyệt / bị từ chối cũ về hoạt động), `07_thanh_toan.sql` (07: cọc / thanh toán SePay), `08_vi_chu_san.sql` (08: thu hộ vào tài khoản hệ thống, ví chủ sân, rút tiền, đối soát).
+CSDL: chạy lần lượt `sql/01_schema.sql`, `02_du_lieu_mau.sql`, `03_chuc_nang_chu_san.sql`, `04_danh_muc_san.sql`, `05_booking_sport.sql`, `06_duyet_chu_san.sql` (06: duyệt theo tài khoản chủ sân + vị trí cơ sở; đưa cơ sở chờ duyệt / bị từ chối cũ về hoạt động), `07_thanh_toan.sql` (07: cọc / thanh toán SePay), `08_vi_chu_san.sql` (08: thu hộ vào tài khoản hệ thống, ví chủ sân, rút tiền, đối soát), `09_sua_hoan_tien.sql` (09: ghi số tiền đã hoàn; chạy **trước** khi đưa bản máy chủ mới lên).
 
 ## Cọc và thanh toán (SePay, nền tảng thu hộ)
 - Khách chuyển khoản vào **một tài khoản của Booking Sport** (Super Admin khai trong app: Tài chính → Tài khoản nhận tiền & SePay). App tạo QR VietQR (ảnh của SePay `vietqr.app/img`) kèm số tiền + nội dung `BSP<mã>`.

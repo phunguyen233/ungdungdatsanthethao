@@ -39,6 +39,10 @@ public abstract class BaseFragment extends Fragment {
     }
 
     protected void thongBao(String noiDung) {
-        Toast.makeText(requireContext(), noiDung, Toast.LENGTH_SHORT).show();
+        if (getActivity() instanceof BaseActivity) {
+            ((BaseActivity) getActivity()).thongBao(noiDung);
+            return;
+        }
+        if (getContext() != null) Toast.makeText(getContext(), noiDung, Toast.LENGTH_LONG).show();
     }
 }

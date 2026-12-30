@@ -93,7 +93,8 @@ public class DonDatDAO {
         } catch (JSONException e) {
             throw new ApiException(0, "du_lieu_khong_hop_le");
         } catch (ApiException e) {
-            if (e.status == 404 || e.status == 409) return false;
+            // Lỗi 409 khác (vd đơn đã qua giờ chơi có tiền khách) thì báo đúng lý do
+            if (e.status == 404 || "khong_the_chuyen".equals(e.loi)) return false;
             throw e;
         }
     }

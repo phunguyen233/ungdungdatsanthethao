@@ -52,6 +52,8 @@ public final class Constants {
     public static final String GIO_MO_CUA = "06:00";
     public static final String GIO_DONG_CUA = "22:00";
     public static final int THOI_LUONG_TOI_THIEU_PHUT = 60;
+    /** Giá thuê tối đa 1 giờ (giống máy chủ). */
+    public static final int GIA_TOI_DA = 10_000_000;
     /** Giờ đặt phải tròn 30 phút: 07:00, 07:30, ... */
     public static final int BUOC_PHUT = 30;
 

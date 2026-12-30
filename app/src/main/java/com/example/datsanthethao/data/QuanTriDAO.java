@@ -104,9 +104,9 @@ public class QuanTriDAO {
         return docMang(api.getMang("/qt/hoan-tien?daHoan=" + daHoan));
     }
 
-    public void xacNhanHoan(long donId, String maGiaoDich) throws ApiException {
+    public void xacNhanHoan(long donId, long soTien, String maGiaoDich) throws ApiException {
         try {
-            api.patch("/qt/hoan-tien/" + donId, new JSONObject().put("maGiaoDich", maGiaoDich));
+            api.patch("/qt/hoan-tien/" + donId, new JSONObject().put("maGiaoDich", maGiaoDich).put("soTien", soTien));
         } catch (JSONException e) {
             throw new IllegalStateException(e);
         }

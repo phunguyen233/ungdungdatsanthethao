@@ -131,6 +131,12 @@ public class ApiClient {
             THONG_BAO.put("ma_sai_hoac_het_han", "Mã xác nhận sai hoặc đã hết hạn. Hãy xin mã mới.");
             THONG_BAO.put("chua_cau_hinh_email", "Máy chủ chưa bật gửi email, tạm thời chưa đặt lại mật khẩu được.");
             THONG_BAO.put("gui_email_that_bai", "Gửi email thất bại, thử lại sau ít phút.");
+            THONG_BAO.put("sdt_khong_hop_le", "SĐT gồm 10 chữ số, bắt đầu bằng 0.");
+            THONG_BAO.put("email_khong_hop_le", "Email không hợp lệ.");
+            THONG_BAO.put("thoi_luong_qua_ngan", "Thời lượng đặt tối thiểu là 60 phút.");
+            THONG_BAO.put("thap_hon_tien_qua_app", "Không ghi thấp hơn số tiền khách đã chuyển qua app. Tiền đó do Admin hoàn.");
+            THONG_BAO.put("so_tien_hoan_da_doi", "Số tiền cần hoàn của đơn này vừa thay đổi. Tải lại danh sách rồi kiểm tra trước khi xác nhận.");
+            THONG_BAO.put("du_lieu_khong_hop_le", "Thông tin gửi lên không hợp lệ. Kiểm tra lại rồi thử lại.");
             THONG_BAO.put("lich_qua_dai", "Lịch cố định dài tối đa 1 năm.");
             THONG_BAO.put("mat_khau_qua_ngan", "Mật khẩu tối thiểu 6 ký tự.");
             THONG_BAO.put("trung_danh_muc", "Đã có danh mục tên này.");
@@ -151,7 +157,7 @@ public class ApiClient {
             THONG_BAO.put("khong_co_tien_hoan", "Đơn này không còn tiền cần hoàn.");
             THONG_BAO.put("giao_dich_da_xu_ly", "Giao dịch này đã được xử lý.");
             THONG_BAO.put("khong_tim_thay_ma_thanh_toan", "Không có mã thanh toán này. Kiểm tra lại mã BSP….");
-            THONG_BAO.put("da_qua_gio_choi_co_tien", "Đơn đã qua giờ chơi và tiền khách chuyển đã vào ví, không huỷ được nữa.");
+            THONG_BAO.put("da_qua_gio_choi_co_tien", "Đơn đã qua giờ chơi và tiền khách chuyển đã vào ví, không huỷ hay dời lịch được nữa.");
             THONG_BAO.put("khong_the_thanh_toan", "Đơn này không còn thanh toán được.");
             THONG_BAO.put("da_thanh_toan_du", "Đơn đã được thanh toán đủ.");
             THONG_BAO.put("khong_can_coc", "Đơn này không cần đặt cọc nữa.");

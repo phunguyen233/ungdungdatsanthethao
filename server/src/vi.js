@@ -16,6 +16,8 @@ const SO_TK = /^[0-9A-Za-z]{4,25}$/;
 const TIEN_DON = `cross join lateral (
     select coalesce(sum(t.so_tien_nhan), 0)::bigint as online from thanh_toan t where t.don_id = d.id) o`;
 const HOAN_CK = 'least(d.tien_hoan, o.online)';
+/** Phần phải hoàn mà Admin chưa chuyển. */
+const HOAN_CHO = `greatest(0, ${HOAN_CK} - d.tien_da_hoan)`;
 const DA_QUA_GIO = `((d.ngay_dat || ' ' || d.gio_ket_thuc)::timestamp at time zone 'Asia/Ho_Chi_Minh' <= now())`;
 
 /** Từng đơn góp vào ví của chủ sân $1. */
@@ -171,10 +173,10 @@ function ganVi(app, { pool, giaoDich, bat, sai, chuoi, urlWebhook }) {
   }));
 
   /** Đơn cần Admin hoàn tiền cho khách: ?daHoan=true để xem đã hoàn. */
-  const CHON_HOAN = `select d.id as "donId", d.ten_khach as "tenKhach", d.sdt_khach as "sdtKhach",
+  const chonHoan = (daHoan) => `select d.id as "donId", d.ten_khach as "tenKhach", d.sdt_khach as "sdtKhach",
       s.ten_san as "tenSan", cs.ten as "tenCoSo", d.ngay_dat as "ngayDat", d.gio_bat_dau as "gioBatDau",
       d.gio_ket_thuc as "gioKetThuc", d.trang_thai as "trangThai", d.ly_do as "lyDo",
-      ${HOAN_CK}::bigint as "soTienHoan", d.da_hoan as "daHoan", d.hoan_ma_giao_dich as "maGiaoDich",
+      ${daHoan ? 'd.tien_da_hoan' : HOAN_CHO}::bigint as "soTienHoan", ${daHoan} as "daHoan", d.hoan_ma_giao_dich as "maGiaoDich",
       (select string_agg('${tt.MA_TIEN_TO}' || t.id, ', ' order by t.id) from thanh_toan t
         where t.don_id = d.id and t.so_tien_nhan > 0) as "maThanhToan"
     from don_dat d join san s on s.id = d.san_id left join co_so cs on cs.id = s.co_so_id ${TIEN_DON}`;
@@ -182,8 +184,8 @@ function ganVi(app, { pool, giaoDich, bat, sai, chuoi, urlWebhook }) {
   app.get('/qt/hoan-tien', bat(async (req, res) => {
     const daHoan = req.query.daHoan === 'true';
     const { rows } = await pool.query(
-      `${CHON_HOAN} where ${HOAN_CK} > 0 and d.da_hoan = $1
-       order by ${daHoan ? 'd.hoan_luc desc nulls last' : 'd.ngay_dat, d.gio_bat_dau'} limit 200`, [daHoan]);
+      `${chonHoan(daHoan)} where ${daHoan ? 'd.tien_da_hoan' : HOAN_CHO} > 0
+       order by ${daHoan ? 'd.hoan_luc desc nulls last' : 'd.ngay_dat, d.gio_bat_dau'} limit 200`);
     res.json(rows);
   }));
 
@@ -191,11 +193,22 @@ function ganVi(app, { pool, giaoDich, bat, sai, chuoi, urlWebhook }) {
   app.patch('/qt/hoan-tien/:donId', bat(async (req, res) => {
     const maGd = chuoi(req.body.maGiaoDich).slice(0, 60);
     if (!maGd) return sai(res, 'thieu_ma_giao_dich');
-    const { rows } = await pool.query(
-      `update don_dat d set da_hoan = true, hoan_ma_giao_dich = $2, hoan_boi = $3, hoan_luc = now()
-       where d.id = $1 and d.tien_hoan > 0 and not d.da_hoan returning d.id`, [req.params.donId, maGd, req.taiKhoanId]);
-    if (!rows.length) return sai(res, 'khong_co_tien_hoan', 409);
-    res.json((await pool.query(`${CHON_HOAN} where d.id = $1`, [rows[0].id])).rows[0]);
+    const kq = await giaoDich(async (c) => {
+      const co = await c.query('select id from don_dat where id = $1 for update', [req.params.donId]);
+      if (!co.rows.length) return { loi: 'khong_co_tien_hoan' };
+      const cho = Number((await c.query(`select ${HOAN_CHO} as cho from don_dat d ${TIEN_DON} where d.id = $1`,
+        [co.rows[0].id])).rows[0].cho);
+      if (cho <= 0) return { loi: 'khong_co_tien_hoan' };
+      // Số tiền Admin vừa chuyển phải đúng số đang cần hoàn (đơn có thể vừa bị huỷ thêm trong lúc chuyển)
+      if (req.body.soTien !== undefined && Number(req.body.soTien) !== cho) return { loi: 'so_tien_hoan_da_doi' };
+      await c.query(
+        `update don_dat set tien_da_hoan = tien_da_hoan + $4, da_hoan = true, hoan_boi = $3, hoan_luc = now(),
+           hoan_ma_giao_dich = case when hoan_ma_giao_dich is null then $2 else hoan_ma_giao_dich || ', ' || $2 end
+         where id = $1`, [co.rows[0].id, maGd, req.taiKhoanId, cho]);
+      return { don: (await c.query(`${chonHoan(true)} where d.id = $1`, [co.rows[0].id])).rows[0] };
+    });
+    if (kq.loi) return sai(res, kq.loi, 409);
+    res.json(kq.don);
   }));
 
   /** Giao dịch SePay không tự khớp được đơn: ?daXuLy=true để xem đã xử lý. */
@@ -255,7 +268,7 @@ function ganVi(app, { pool, giaoDich, bat, sai, chuoi, urlWebhook }) {
       `select
          (select count(*)::int from yeu_cau_rut where trang_thai = 'cho_xu_ly') as "soRutCho",
          (select coalesce(sum(so_tien), 0)::bigint from yeu_cau_rut where trang_thai = 'cho_xu_ly') as "tienRutCho",
-         (select count(*)::int from don_dat d ${TIEN_DON} where ${HOAN_CK} > 0 and not d.da_hoan) as "soCanHoan",
+         (select count(*)::int from don_dat d ${TIEN_DON} where ${HOAN_CHO} > 0) as "soCanHoan",
          (select count(*)::int from giao_dich_sepay g where ${CAN_DOI_SOAT} and not g.da_xu_ly) as "soDoiSoat",
          (select (so_tai_khoan is not null) from cau_hinh_thanh_toan where id = 1) as "daKhaiTaiKhoan",
          (select (sepay_khoa is not null) from cau_hinh_thanh_toan where id = 1) as "coKhoaSepay",
@@ -266,4 +279,4 @@ function ganVi(app, { pool, giaoDich, bat, sai, chuoi, urlWebhook }) {
 
 }
 
-module.exports = { ganVi, soDu, docTaiKhoanNganHang, TIEN_DON, HOAN_CK, DA_QUA_GIO, RUT_TOI_THIEU };
+module.exports = { ganVi, soDu, docTaiKhoanNganHang, TIEN_DON, HOAN_CK, HOAN_CHO, DA_QUA_GIO, RUT_TOI_THIEU };
