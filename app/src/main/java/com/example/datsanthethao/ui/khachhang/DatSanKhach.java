@@ -113,13 +113,19 @@ final class DatSanKhach {
         MaterialButton ok = v.findViewById(R.id.btnXacNhan);
         ok.setText(chuyenKhoan ? "Đặt & chuyển khoản" : "Gửi yêu cầu");
         // Cọc (mặc định) hay trả đủ; cơ sở đặt cọc 100% thì chỉ có trả đủ
-        boolean[] traHet = {coc >= tong};
+        boolean[] traHet = {chuyenKhoan && coc >= tong};
         if (chuyenKhoan) {
             v.findViewById(R.id.khungChonTra).setVisibility(View.VISIBLE);
             MaterialButtonToggleGroup nhom = v.findViewById(R.id.nhomTra);
             MaterialButton btnCoc = v.findViewById(R.id.btnTraCoc);
             MaterialButton btnHet = v.findViewById(R.id.btnTraHet);
             TextView ghiChu_ = v.findViewById(R.id.tvGhiChuTra);
+            // MaterialButtonToggleGroup ép nút con về 1 dòng: bật lại 2 dòng để thấy số tiền
+            for (MaterialButton b : new MaterialButton[]{btnCoc, btnHet}) {
+                b.setSingleLine(false);
+                b.setMaxLines(2);
+                b.setEllipsize(null);
+            }
             btnCoc.setText("Cọc " + san.getPhanTramCoc() + "%\n" + FormatUtils.tien(coc));
             btnHet.setText("Trả đủ\n" + FormatUtils.tien(tong));
             if (coc >= tong) btnCoc.setVisibility(View.GONE);

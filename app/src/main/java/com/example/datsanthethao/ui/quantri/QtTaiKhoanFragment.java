@@ -112,8 +112,8 @@ public class QtTaiKhoanFragment extends BaseFragment {
                 .show();
     }
 
-    /** Dùng lại item_co_so: tên, liên hệ, nhãn vai trò / bị khoá, nút khoá. */
-    private class Adapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+    /** 1 thẻ / tài khoản: ảnh chữ cái (chấm khoá đỏ nếu bị khoá), vai trò, liên hệ, số đơn / cơ sở, ngày tham gia. */
+    private class Adapter extends RecyclerView.Adapter<TheQt> {
         private final List<TaiKhoan> ds;
 
         Adapter(List<TaiKhoan> ds) {
@@ -122,30 +122,28 @@ public class QtTaiKhoanFragment extends BaseFragment {
 
         @NonNull
         @Override
-        public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup p, int t) {
-            return new RecyclerView.ViewHolder(LayoutInflater.from(p.getContext()).inflate(R.layout.item_co_so, p, false)) { };
+        public TheQt onCreateViewHolder(@NonNull ViewGroup p, int t) {
+            return TheQt.tao(p);
         }
 
         @Override
-        public void onBindViewHolder(@NonNull RecyclerView.ViewHolder h, int i) {
+        public void onBindViewHolder(@NonNull TheQt h, int i) {
             TaiKhoan t = ds.get(i);
-            View v = h.itemView;
             boolean khach = Constants.VAI_TRO_KHACH.equals(t.getVaiTro());
-            android.widget.ImageView iv = v.findViewById(R.id.ivIcon);
-            iv.setImageResource(khach ? R.drawable.ic_person : R.drawable.ic_shield);
-            UiUtils.toIcon(iv, t.isBiKhoa() ? R.color.mau_do : khach ? R.color.xanh_duong : R.color.tim);
-            ((TextView) v.findViewById(R.id.tvTen)).setText(t.getHoTen());
-            ((TextView) v.findViewById(R.id.tvDiaChi)).setText(t.getSdt() + (t.getEmail() == null ? "" : " · " + t.getEmail()));
-            UiUtils.toNhan(v.findViewById(R.id.tvTrangThai), t.isBiKhoa() ? "Bị khoá" : Constants.tenVaiTro(t.getVaiTro()),
-                    t.isBiKhoa() ? R.color.mau_do : khach ? R.color.xanh_duong : R.color.tim);
-            ((TextView) v.findViewById(R.id.tvPhu)).setText(khach ? t.getSoDonDat() + " đơn đã đặt qua app"
-                    : t.getSoCoSo() + " cơ sở");
-            v.findViewById(R.id.tvLyDo).setVisibility(View.GONE);
-            com.google.android.material.button.MaterialButton b = v.findViewById(R.id.btnChinh);
-            b.setVisibility(View.VISIBLE);
-            b.setText(t.isBiKhoa() ? "Mở khoá" : "Khoá tài khoản");
-            b.setTextColor(UiUtils.mau(requireContext(), t.isBiKhoa() ? R.color.xanh_chinh : R.color.mau_do));
-            b.setOnClickListener(x -> doiKhoa(t));
+            boolean admin = Constants.VAI_TRO_QUAN_TRI.equals(t.getVaiTro());
+            h.datLai();
+            h.anhChu(t.getHoTen());
+            h.ivKhoa.setVisibility(t.isBiKhoa() ? View.VISIBLE : View.GONE);
+            h.tieuDe(t.getHoTen(), t.getSdt());
+            h.trangThai(t.isBiKhoa() ? "Bị khoá" : Constants.tenVaiTro(t.getVaiTro()),
+                    t.isBiKhoa() ? R.color.mau_do : khach ? R.color.xanh_duong : admin ? R.color.xanh_chinh : R.color.tim);
+            if (khach) h.chip(R.drawable.ic_receipt, t.getSoDonDat() + " đơn đã đặt");
+            else if (!admin) h.chip(R.drawable.ic_san, t.getSoCoSo() + " cơ sở");
+            if (t.getEmail() != null && !t.getEmail().isEmpty()) h.chip(R.drawable.ic_mail, t.getEmail());
+            if (t.getNgayTao() != null) h.chan("Tham gia " + TheQt.ngay(t.getNgayTao()));
+            if (admin) return;
+            if (t.isBiKhoa()) h.nutChinh("Mở khoá tài khoản", R.color.xanh_chinh, () -> doiKhoa(t));
+            else h.nutPhu("Khoá tài khoản", R.color.mau_do, () -> doiKhoa(t));
         }
 
         @Override

@@ -54,6 +54,16 @@ public class DonDat {
         for (ThanhToan t : thanhToan) if (t.getId() == id) return t;
         return null;
     }
+    /** Tiền khách chuyển qua app đang nằm trong đơn (đã trừ phần Admin hoàn lại khách). */
+    public long tienQuaApp() {
+        long tong = 0;
+        for (ThanhToan t : thanhToan) tong += t.getSoTienNhan();
+        return Math.max(0, tong - tienHoan);
+    }
+    public boolean daHuyHoacTuChoi() {
+        return com.example.datsanthethao.common.Constants.DON_DA_HUY.equals(trangThai)
+                || com.example.datsanthethao.common.Constants.DON_TU_CHOI.equals(trangThai);
+    }
     /** Còn phải trả (tổng - đã thu). */
     public long conPhaiTra() { return Math.max(0, tongTien - daThu); }
     /** Đơn cần cọc mà chưa cọc đủ. */

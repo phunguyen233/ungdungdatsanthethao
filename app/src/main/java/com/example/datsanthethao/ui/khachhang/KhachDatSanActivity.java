@@ -104,7 +104,7 @@ public class KhachDatSanActivity extends BaseActivity {
         dong(R.id.dongDiaChi, R.drawable.ic_location, "Địa chỉ", dc);
         dong(R.id.dongLienHe, R.drawable.ic_phone, "Liên hệ", san.getSdtCoSo());
         dong(R.id.dongGioMo, R.drawable.ic_clock, "Giờ mở cửa", san.getGioMoCua() + " – " + san.getGioDongCua()
-                + (san.coGioVang() ? "\n" + san.moTaGioVang() : ""));
+                + (san.coGioVang() ? "\nGiờ vàng " + san.moTaGioVang() : ""));
         dong(R.id.dongMoTa, R.drawable.ic_notes, "Giới thiệu", san.getMoTa());
     }
 

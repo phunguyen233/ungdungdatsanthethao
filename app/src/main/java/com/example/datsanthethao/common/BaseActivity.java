@@ -26,6 +26,9 @@ import com.google.android.material.snackbar.Snackbar;
  */
 public abstract class BaseActivity extends AppCompatActivity {
 
+    /** Dài hơn mức này thì Toast (tối đa 2 dòng) không hiện hết câu. */
+    private static final int DAI_TOI_DA_TOAST = 70;
+
     /** false = màn hình tự vẽ phần đầu (không có Toolbar). */
     protected boolean coThanhTieuDe() {
         return true;
@@ -100,6 +103,10 @@ public abstract class BaseActivity extends AppCompatActivity {
     }
 
     public void thongBao(String noiDung) {
+        if (noiDung != null && noiDung.length() > DAI_TOI_DA_TOAST && !isFinishing()) {
+            thongBaoNhe(noiDung); // Android chỉ cho Toast 2 dòng, câu dài sẽ bị cắt
+            return;
+        }
         Toast.makeText(this, noiDung, Toast.LENGTH_SHORT).show();
     }
 
@@ -107,9 +114,10 @@ public abstract class BaseActivity extends AppCompatActivity {
     public void thongBaoNhe(String noiDung) {
         View goc = findViewById(android.R.id.content);
         if (goc == null) {
-            thongBao(noiDung);
+            Toast.makeText(this, noiDung, Toast.LENGTH_LONG).show();
             return;
         }
-        Snackbar.make(goc, noiDung, Snackbar.LENGTH_SHORT).show();
+        boolean dai = noiDung != null && noiDung.length() > DAI_TOI_DA_TOAST;
+        Snackbar.make(goc, noiDung, dai ? Snackbar.LENGTH_LONG : Snackbar.LENGTH_SHORT).setTextMaxLines(5).show();
     }
 }

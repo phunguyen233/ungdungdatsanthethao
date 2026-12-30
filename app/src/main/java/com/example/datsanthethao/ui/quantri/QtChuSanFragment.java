@@ -24,8 +24,6 @@ import com.example.datsanthethao.common.UiUtils;
 import com.example.datsanthethao.data.QuanTriDAO;
 import com.example.datsanthethao.model.CoSo;
 import com.example.datsanthethao.model.TaiKhoan;
-import com.example.datsanthethao.ui.coso.CoSoAdapter;
-import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -112,8 +110,8 @@ public class QtChuSanFragment extends BaseFragment {
         }, loi -> loiTai(keo, loi));
     }
 
-    /** 1 thẻ / chủ sân (dùng lại giao diện thẻ cơ sở): tên, liên hệ, các cơ sở, nút duyệt / từ chối. */
-    private class Adapter extends RecyclerView.Adapter<CoSoAdapter.VH> {
+    /** 1 thẻ / chủ sân: ảnh chữ cái, liên hệ, số cơ sở / sân, từng cơ sở và trạng thái, nút duyệt / từ chối. */
+    private class Adapter extends RecyclerView.Adapter<TheQt> {
         private final List<TaiKhoan> ds;
 
         Adapter(List<TaiKhoan> ds) {
@@ -122,36 +120,40 @@ public class QtChuSanFragment extends BaseFragment {
 
         @NonNull
         @Override
-        public CoSoAdapter.VH onCreateViewHolder(@NonNull ViewGroup p, int t) {
-            return new CoSoAdapter.VH(LayoutInflater.from(p.getContext()).inflate(R.layout.item_co_so, p, false));
+        public TheQt onCreateViewHolder(@NonNull ViewGroup p, int t) {
+            return TheQt.tao(p);
         }
 
         @Override
-        public void onBindViewHolder(@NonNull CoSoAdapter.VH h, int i) {
+        public void onBindViewHolder(@NonNull TheQt h, int i) {
             TaiKhoan t = ds.get(i);
             String tt = t.getTrangThaiChu();
-            h.tvTen.setText(t.getHoTen());
-            h.tvDiaChi.setText(t.getSdt() + (t.getEmail() == null ? "" : " · " + t.getEmail()));
-            UiUtils.toNhan(h.tvTrangThai, Constants.tenTrangThaiChu(tt), UiUtils.mauTrangThaiChu(tt));
-            h.ivIcon.setImageResource(R.drawable.ic_shield);
-            UiUtils.toIcon(h.ivIcon, UiUtils.mauTrangThaiChu(tt));
-            h.tvPhu.setText(moTaCoSo(t));
-            boolean coLyDo = Constants.CHU_TU_CHOI.equals(tt) && t.getLyDoChu() != null;
-            h.tvLyDo.setVisibility(coLyDo ? View.VISIBLE : View.GONE);
-            if (coLyDo) h.tvLyDo.setText("Lý do từ chối: " + t.getLyDoChu());
-            h.swTamNgung.setVisibility(View.GONE);
-            h.btnChinh.setVisibility(View.GONE);
-            h.btnPhu.setVisibility(View.GONE);
-            h.itemView.setOnClickListener(x -> moCoSo(t));
-            if (!Constants.CHU_DA_DUYET.equals(tt)) {
-                nut(h.btnChinh, "Duyệt", R.color.xanh_chinh, () -> xuLy(t, Constants.CHU_DA_DUYET, null));
+            h.datLai();
+            h.anhChu(t.getHoTen());
+            h.ivKhoa.setVisibility(t.isBiKhoa() ? View.VISIBLE : View.GONE);
+            h.tieuDe(t.getHoTen(), t.getSdt() + (t.getEmail() == null ? "" : " · " + t.getEmail()));
+            h.trangThai(Constants.tenTrangThaiChu(tt), UiUtils.mauTrangThaiChu(tt));
+            List<CoSo> cs = t.getDsCoSo();
+            h.chip(R.drawable.ic_san, cs.size() + " cơ sở");
+            h.chip(R.drawable.ic_bong, t.getSoSan() + " sân");
+            for (CoSo c : cs) {
+                boolean khoa = Constants.CO_SO_BI_KHOA.equals(c.getTrangThai());
+                h.thongTin(c.getTen(), c.getDiaChi(), khoa ? "Bị khoá" : c.isTamNgung() ? "Tạm ngừng"
+                        : c.getSoSan() + " sân", khoa ? R.color.mau_do : c.isTamNgung() ? R.color.cam : R.color.chu_phu, true);
             }
+            if (cs.isEmpty()) h.thongTin("Chưa có cơ sở nào", null);
+            if (Constants.CHU_TU_CHOI.equals(tt) && t.getLyDoChu() != null) h.lyDo("Lý do từ chối: " + t.getLyDoChu());
+            if (t.getNgayTao() != null) h.chan("Đăng ký " + TheQt.thoiGian(t.getNgayTao()).toLowerCase());
+            if (!cs.isEmpty()) h.itemView.setOnClickListener(x -> moCoSo(t));
             if (Constants.CHU_CHO_DUYET.equals(tt)) {
-                nut(h.btnPhu, "Từ chối", R.color.mau_do, () -> HopThoaiLyDo.hoi(requireContext(), "Từ chối " + t.getHoTen(),
+                h.nutPhu("Từ chối", R.color.mau_do, () -> HopThoaiLyDo.hoi(requireContext(), "Từ chối " + t.getHoTen(),
                         "Chủ sân sẽ thấy lý do. Khách không thấy sân của chủ sân này.", "Lý do từ chối", "Từ chối", true,
                         lyDo -> xuLy(t, Constants.CHU_TU_CHOI, lyDo)));
-            } else if (!t.getDsCoSo().isEmpty()) {
-                nut(h.btnPhu, "Cơ sở (" + t.getDsCoSo().size() + ")", R.color.xanh_duong, () -> moCoSo(t));
+                h.nutChinh("Duyệt", R.color.xanh_chinh, () -> xuLy(t, Constants.CHU_DA_DUYET, null));
+            } else if (Constants.CHU_TU_CHOI.equals(tt)) {
+                h.nutChinh("Duyệt lại", R.color.xanh_chinh, () -> xuLy(t, Constants.CHU_DA_DUYET, null));
+            } else if (!cs.isEmpty()) {
+                h.nutPhu("Khoá / mở khoá cơ sở", R.color.chu_chinh, () -> moCoSo(t));
             }
         }
 
@@ -159,19 +161,6 @@ public class QtChuSanFragment extends BaseFragment {
         public int getItemCount() {
             return ds.size();
         }
-    }
-
-    private static String moTaCoSo(TaiKhoan t) {
-        List<CoSo> cs = t.getDsCoSo();
-        if (cs.isEmpty()) return "Chưa có cơ sở nào";
-        StringBuilder sb = new StringBuilder(cs.size() + " cơ sở · " + t.getSoSan() + " sân");
-        for (CoSo c : cs) {
-            sb.append("\n• ").append(c.getTen()).append(" – ").append(c.getDiaChi())
-                    .append(" (").append(c.getSoSan()).append(" sân)");
-            if (Constants.CO_SO_BI_KHOA.equals(c.getTrangThai())) sb.append(" · BỊ KHOÁ");
-            else if (c.isTamNgung()) sb.append(" · tạm ngừng");
-        }
-        return sb.toString();
     }
 
     /** Danh sách cơ sở của 1 chủ sân: bấm 1 cơ sở để khoá / mở khoá. */
@@ -207,13 +196,6 @@ public class QtChuSanFragment extends BaseFragment {
                     "Sân của cơ sở sẽ ẩn với khách, khách không đặt mới được. Các cơ sở khác của chủ sân vẫn hoạt động.",
                     "Lý do khoá", "Khoá", true, lyDo -> xuLyCoSo(c, Constants.CO_SO_BI_KHOA, lyDo));
         }
-    }
-
-    private void nut(MaterialButton b, String chu, int mau, Runnable khiBam) {
-        b.setVisibility(View.VISIBLE);
-        b.setText(chu);
-        b.setTextColor(UiUtils.mau(requireContext(), mau));
-        b.setOnClickListener(x -> khiBam.run());
     }
 
     private void xuLy(TaiKhoan t, String trangThai, String lyDo) {

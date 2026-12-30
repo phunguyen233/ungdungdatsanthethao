@@ -53,7 +53,7 @@ public class ThanhToanActivity extends BaseActivity {
     private LinearLayout dsThongTin, khungTrangThai;
     private String qrDaTai;
     private long hetHanLuc; // mốc hết giữ chỗ theo đồng hồ máy (0 = không giới hạn)
-    private boolean xong, dangHoi;
+    private boolean xong, dangHoi, dangMo;
     private final Handler h = new Handler(Looper.getMainLooper());
 
     private final Runnable demNguoc = new Runnable() {
@@ -104,12 +104,15 @@ public class ThanhToanActivity extends BaseActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        dangMo = true;
         h.post(hoiLai);
+        if (hetHanLuc > 0) h.post(demNguoc); // quay lại từ app ngân hàng: đếm tiếp
     }
 
     @Override
     protected void onPause() {
         super.onPause();
+        dangMo = false;
         h.removeCallbacks(hoiLai);
         h.removeCallbacks(demNguoc);
     }
@@ -152,7 +155,7 @@ public class ThanhToanActivity extends BaseActivity {
         if (!moi.dangCho()) {
             ketThuc(false, ThanhToan.HET_HAN.equals(moi.getTrangThai())
                     ? "Hết " + DatSanKhach.GIU_CHO_PHUT + " phút giữ sân, đơn đã tự huỷ" : "Khoản thanh toán đã huỷ");
-            tvLuuY.setText("Nếu bạn đã lỡ chuyển tiền, chủ sân sẽ hoàn lại. Bạn có thể đặt lại khung giờ khác.");
+            tvLuuY.setText("Nếu bạn đã lỡ chuyển tiền, Booking Sport sẽ hoàn lại. Bạn có thể đặt lại khung giờ khác.");
             return;
         }
         // Đang chờ tiền về
@@ -165,7 +168,7 @@ public class ThanhToanActivity extends BaseActivity {
             boolean batDau = hetHanLuc == 0;
             hetHanLuc = moc;
             tvDemNguoc.setVisibility(View.VISIBLE);
-            if (batDau) h.post(demNguoc);
+            if (batDau && dangMo) h.post(demNguoc);
         } else {
             tvDemNguoc.setVisibility(View.GONE);
         }

@@ -93,7 +93,8 @@ public class DonDatDAO {
         } catch (JSONException e) {
             throw new ApiException(0, "du_lieu_khong_hop_le");
         } catch (ApiException e) {
-            if (e.status == 404 || e.status == 409) return false;
+            // Lỗi 409 khác (vd đơn đã qua giờ chơi có tiền khách) thì báo đúng lý do
+            if (e.status == 404 || "khong_the_chuyen".equals(e.loi)) return false;
             throw e;
         }
     }
@@ -110,24 +111,6 @@ public class DonDatDAO {
     }
 
     /** Các đơn của 1 khách (đúng SĐT). */
-    /** Chủ sân xác nhận đã nhận tiền của 1 lần chuyển khoản (khi SePay không tự khớp / chưa dùng SePay). */
-    public DonDat xacNhanDaNhan(long donId, long thanhToanId) throws ApiException {
-        try {
-            return DonDat.tuJson(api.patch("/don/" + donId + "/thanh-toan/" + thanhToanId, new JSONObject().put("daNhan", true)));
-        } catch (JSONException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    /** Đánh dấu đã hoàn tiền cho khách. */
-    public DonDat danhDauDaHoan(long donId, boolean daHoan) throws ApiException {
-        try {
-            return DonDat.tuJson(api.patch("/don/" + donId + "/hoan", new JSONObject().put("daHoan", daHoan)));
-        } catch (JSONException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
     public List<DonDat> layTheoSdt(String sdt) throws ApiException {
         return docMang(api.getMang("/don?sdt=" + ApiClient.ma(sdt)));
     }

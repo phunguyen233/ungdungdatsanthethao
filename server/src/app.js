@@ -5,6 +5,7 @@ const { pool, giaoDich } = require('./db');
 const { taoToken, canDangNhap } = require('./auth');
 const { coGuiEmail, guiEmail } = require('./mail');
 const tt = require('./thanh_toan');
+const vi = require('./vi');
 
 /*
  * API cho app Đặt Sân Thể Thao. Mỗi tài khoản là 1 chủ sân, chỉ thấy sân + đơn của mình:
@@ -29,7 +30,11 @@ const QUAN_TRI = 'quan_tri';
 const TRANG_THAI_SAN = ['hoat_dong', 'bao_tri', SAN_NGUNG];
 const MAT_KHAU_TOI_THIEU = 6;
 const NGAY = /^\d{4}-\d{2}-\d{2}$/;
-const GIO = /^([01]\d|2[0-4]):[0-5]\d$/;
+const GIO = /^(([01]\d|2[0-3]):[0-5]\d|24:00)$/;
+const SDT = /^0\d{9}$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const GIA_TOI_DA = 10_000_000;      // giá thuê tối đa 1 giờ
+const DAT_TOI_THIEU_PHUT = 60;      // giống Constants.THOI_LUONG_TOI_THIEU_PHUT của app
 const OTP_PHUT = 10;          // mã OTP hết hạn sau 10 phút
 const OTP_SAI_TOI_DA = 5;     // sai 5 lần thì mã bị huỷ
 const OTP_CACH_GIAY = 60;     // 60 giây mới được xin mã mới
@@ -168,6 +173,8 @@ function taoApp() {
     const laChuSan = chuoi(req.body.loaiTaiKhoan) === 'chu_san';
     const coSo = laChuSan ? docCoSoDau(req.body) : null;
     if (!hoTen || !sdt || !email) return sai(res, 'thieu_thong_tin');
+    if (!SDT.test(sdt)) return sai(res, 'sdt_khong_hop_le');
+    if (!EMAIL.test(email)) return sai(res, 'email_khong_hop_le');
     if (coSo === false) return sai(res, 'thieu_thong_tin_co_so');
     if (matKhau.length < MAT_KHAU_TOI_THIEU) return sai(res, 'mat_khau_qua_ngan');
 
@@ -278,7 +285,7 @@ function taoApp() {
   /** Chỉ cho các vai trò này; vai trò khác nhận 403 "khong_co_quyen" (kiểm tra ở backend, không tin app). */
   const chiCho = (...vaiTro) => (req, res, next) => (vaiTro.flat().includes(req.vaiTro)
     ? next() : sai(res, 'khong_co_quyen', 403));
-  app.use(['/san', '/don', '/lich-co-dinh', '/lich-tong', '/khach', '/thong-ke', '/co-so', '/nhan-tien'], chiCho(CHU_SAN));
+  app.use(['/san', '/don', '/lich-co-dinh', '/lich-tong', '/khach', '/thong-ke', '/co-so', '/nhan-tien', '/vi'], chiCho(CHU_SAN));
   app.use('/kh', chiCho(KHACH));
   app.use('/qt', chiCho(QUAN_TRI));
 
@@ -292,6 +299,7 @@ function taoApp() {
     const hoTen = chuoi(req.body.hoTen);
     const email = chuoi(req.body.email);
     if (!hoTen || !email) return sai(res, 'thieu_thong_tin');
+    if (!EMAIL.test(email)) return sai(res, 'email_khong_hop_le');
     try {
       const { rows } = await pool.query(
         `update tai_khoan t set ho_ten = $2, email = $3 where t.id = $1 returning ${COT_TAI_KHOAN}`,
@@ -465,6 +473,7 @@ function taoApp() {
     };
     if (!s.tenSan || (!s.loaiSan && !s.danhMucId)
       || (s.danhMucId !== null && !Number.isInteger(s.danhMucId)) || !Number.isInteger(s.giaThue) || s.giaThue < 0
+      || s.giaThue > GIA_TOI_DA || (s.giaGioVang !== null && s.giaGioVang > GIA_TOI_DA)
       || !TRANG_THAI_SAN.includes(s.trangThai)
       || ![s.gioMoCua, s.gioDongCua, s.gioVangTu, s.gioVangDen].every((g) => GIO.test(g))
       || s.gioDongCua <= s.gioMoCua || s.gioVangDen <= s.gioVangTu
@@ -604,7 +613,8 @@ function taoApp() {
       gioKetThuc: chuoi(b.gioKetThuc),
     };
     if (!Number.isInteger(don.sanId) || !don.tenKhach || !don.sdtKhach || !ngayHopLe(don.ngayDat)
-      || !GIO.test(don.gioBatDau) || !GIO.test(don.gioKetThuc) || don.gioKetThuc <= don.gioBatDau) return null;
+      || !GIO.test(don.gioBatDau) || !GIO.test(don.gioKetThuc)
+      || phut(don.gioKetThuc) - phut(don.gioBatDau) < DAT_TOI_THIEU_PHUT) return null;
     return don;
   }
 
@@ -647,10 +657,21 @@ function taoApp() {
     if (!don) return sai(res, 'du_lieu_khong_hop_le');
     const kq = await giaoDich(async (c) => {
       const cu = await c.query(
-        `select d.id, d.trang_thai from don_dat d join san s on s.id = d.san_id
+        `select d.*, ${vi.DA_QUA_GIO} as da_qua_gio from don_dat d join san s on s.id = d.san_id
          where d.id = $1 and s.tai_khoan_id = $2 for update of d`, [req.params.id, req.taiKhoanId]);
       if (!cu.rows.length) return { loi: 'khong_tim_thay', status: 404 };
       if (!['cho_xac_nhan', 'da_xac_nhan'].includes(cu.rows[0].trang_thai)) return { loi: 'khong_the_sua', status: 409 };
+      // Đơn có tiền khách chuyển qua app: qua giờ chơi thì tiền vào ví, nên không dời đơn đã chơi
+      // và không dời đơn về quá khứ (tiền sẽ thành khả dụng ngay khi khách chưa chơi)
+      const x = cu.rows[0];
+      const doiLich = Number(x.san_id) !== don.sanId || x.ngay_dat !== don.ngayDat
+        || x.gio_bat_dau !== don.gioBatDau || x.gio_ket_thuc !== don.gioKetThuc;
+      const quaApp = await tt.tienQuaApp(c, x);
+      if (doiLich && quaApp > 0) {
+        if (x.da_qua_gio) return { loi: 'da_qua_gio_choi_co_tien', status: 409 };
+        const hn = homNay();
+        if (don.ngayDat < hn || (don.ngayDat === hn && don.gioBatDau <= gioBayGio())) return { loi: 'gio_da_qua', status: 400 };
+      }
       const san = await khoaSan(c, don.sanId, req.taiKhoanId);
       if (!san) return { loi: 'khong_tim_thay', status: 404 };
       if (!trongGioMoCua(san, don.gioBatDau, don.gioKetThuc)) return { loi: 'ngoai_gio_mo_cua', status: 400 };
@@ -662,6 +683,7 @@ function taoApp() {
            gio_bat_dau = $7, gio_ket_thuc = $8, don_gia = $9, tong_tien = $10 where id = $1`,
         [cu.rows[0].id, don.sanId, don.tenKhach, don.sdtKhach, don.ghiChu, don.ngayDat, don.gioBatDau,
           don.gioKetThuc, san.gia_thue, tinhTien(san, don.ngayDat, don.gioBatDau, don.gioKetThuc)]);
+      await tt.khiDoiTongTien(c, cu.rows[0].id);
       const moi = await c.query(`${CHON_DON} where d.id = $1`, [cu.rows[0].id]);
       return { don: moi.rows[0] };
     });
@@ -743,12 +765,21 @@ function taoApp() {
       if (coTrangThai) {
         const moi = chuoi(req.body.trangThai);
         if (!(CHUYEN_HOP_LE[d.trang_thai] || []).includes(moi)) return { loi: 'khong_the_chuyen', status: 409 };
+        // Đơn đã qua giờ chơi có tiền khách chuyển qua app: tiền đã vào ví chủ sân, không huỷ được nữa
+        if ([DON_HUY, DON_TU_CHOI].includes(moi)) {
+          const { rows: x } = await c.query(
+            `select 1 from don_dat d ${vi.TIEN_DON} where d.id = $1 and o.online > 0 and ${vi.DA_QUA_GIO}`, [d.id]);
+          if (x.length) return { loi: 'da_qua_gio_choi_co_tien', status: 409 };
+        }
         trangThai = moi;
       }
       let daThu = d.da_thu;
       if (coTien) {
+        if ([DON_HUY, DON_TU_CHOI].includes(d.trang_thai)) return { loi: 'khong_the_sua', status: 409 };
         daThu = Number(req.body.daThu);
         if (!Number.isInteger(daThu) || daThu < 0 || daThu > d.tong_tien) return { loi: 'tien_thu_khong_hop_le', status: 400 };
+        // Tiền khách đã chuyển qua app là tiền thật Admin đang giữ: không ghi thấp hơn được
+        if (daThu < await tt.tienQuaApp(c, d)) return { loi: 'thap_hon_tien_qua_app', status: 400 };
       }
       const lyDo = coTrangThai && chuoi(req.body.lyDo) ? chuoi(req.body.lyDo).slice(0, 200) : null;
       await c.query('update don_dat set trang_thai = $2, da_thu = $3, ly_do = coalesce($4, ly_do) where id = $1',
@@ -764,72 +795,33 @@ function taoApp() {
     res.json(kq.don);
   }));
 
-  // ======================= THANH TOÁN (chủ sân) =======================
+  // ======================= NHẬN TIỀN (chủ sân) =======================
+  // Tiền khách chuyển vào tài khoản hệ thống (Admin) rồi vào ví chủ sân (vi.js). Xác nhận tay / hoàn tiền: Admin làm.
 
-  /** Chủ sân xác nhận đã nhận tiền của 1 lần chuyển khoản (khi chưa dùng SePay hoặc SePay không tự khớp). */
-  app.patch('/don/:id/thanh-toan/:ttId', bat(async (req, res) => {
-    if (req.body.daNhan !== true) return sai(res, 'du_lieu_khong_hop_le');
-    const kq = await giaoDich(async (c) => {
-      const don = (await c.query(
-        `select d.* from don_dat d join san s on s.id = d.san_id where d.id = $1 and s.tai_khoan_id = $2 for update of d`,
-        [req.params.id, req.taiKhoanId])).rows[0];
-      if (!don) return { loi: 'khong_tim_thay', status: 404 };
-      const t = (await c.query('select * from thanh_toan where id = $1 and don_id = $2 for update',
-        [req.params.ttId, don.id])).rows[0];
-      if (!t) return { loi: 'khong_tim_thay', status: 404 };
-      if (t.trang_thai === 'da_nhan') return { loi: 'da_nhan_roi', status: 409 };
-      await tt.ghiNhanTien(c, t, don, t.so_tien - (t.so_tien_nhan || 0), 'tay');
-      return { don: (await c.query(`${CHON_DON} where d.id = $1`, [don.id])).rows[0] };
-    });
-    if (kq.loi) return sai(res, kq.loi, kq.status);
-    res.json(kq.don);
-  }));
-
-  /** Chủ sân đánh dấu đã hoàn tiền cho khách. */
-  app.patch('/don/:id/hoan', bat(async (req, res) => {
-    if (typeof req.body.daHoan !== 'boolean') return sai(res, 'du_lieu_khong_hop_le');
-    const { rows } = await pool.query(
-      `update don_dat d set da_hoan = $3 from san s
-       where s.id = d.san_id and d.id = $1 and s.tai_khoan_id = $2 and d.tien_hoan > 0 returning d.id`,
-      [req.params.id, req.taiKhoanId, req.body.daHoan]);
-    if (!rows.length) return sai(res, 'khong_co_tien_hoan', 409);
-    res.json((await pool.query(`${CHON_DON} where d.id = $1`, [rows[0].id])).rows[0]);
-  }));
-
-  const COT_NHAN_TIEN = `ngan_hang as "nganHang", so_tai_khoan as "soTaiKhoan", chu_tai_khoan as "chuTaiKhoan",
-    (sepay_khoa is not null) as "coKhoaSepay"`;
-  /** Địa chỉ webhook để chủ sân dán vào SePay (đằng sau proxy của Render: dùng x-forwarded-proto). */
+  /** Địa chỉ webhook SePay của hệ thống (đằng sau proxy của Render: dùng x-forwarded-proto). */
   const urlWebhook = (req) => `${process.env.PUBLIC_URL
     || `${(req.get('x-forwarded-proto') || req.protocol).split(',')[0]}://${req.get('host')}`}/sepay/webhook`;
 
-  /** Tài khoản nhận tiền của chủ sân + trạng thái kết nối SePay. */
+  const COT_NHAN_TIEN = `ngan_hang as "nganHang", so_tai_khoan as "soTaiKhoan", chu_tai_khoan as "chuTaiKhoan"`;
+
+  /** Tài khoản ngân hàng chủ sân nhận tiền rút từ ví. */
   app.get('/nhan-tien', bat(async (req, res) => {
     const { rows } = await pool.query(`select ${COT_NHAN_TIEN} from tai_khoan where id = $1`, [req.taiKhoanId]);
-    res.json({ ...rows[0], webhookUrl: urlWebhook(req), tienToMa: tt.MA_TIEN_TO });
+    res.json(rows[0]);
   }));
 
-  /** Lưu tài khoản nhận tiền. Bỏ trống cả 3 = tắt thu cọc qua app (khách trả tại sân). */
+  /** Lưu tài khoản nhận tiền rút. Bỏ trống cả 3 = xoá. */
   app.put('/nhan-tien', bat(async (req, res) => {
-    const nganHang = chuoi(req.body.nganHang);
-    const soTaiKhoan = chuoi(req.body.soTaiKhoan).replace(/\s/g, '');
-    const chuTaiKhoan = chuoi(req.body.chuTaiKhoan).toUpperCase();
-    const tat = !nganHang && !soTaiKhoan && !chuTaiKhoan;
-    if (!tat && (!nganHang || nganHang.length > 40 || !/^[0-9A-Za-z]{4,25}$/.test(soTaiKhoan)
-      || !chuTaiKhoan || chuTaiKhoan.length > 60)) {
-      return sai(res, 'du_lieu_khong_hop_le');
-    }
+    const tk = vi.docTaiKhoanNganHang(req.body, chuoi);
+    if (!tk) return sai(res, 'du_lieu_khong_hop_le');
     const { rows } = await pool.query(
       `update tai_khoan set ngan_hang = $2, so_tai_khoan = $3, chu_tai_khoan = $4 where id = $1 returning ${COT_NHAN_TIEN}`,
-      [req.taiKhoanId, tat ? null : nganHang, tat ? null : soTaiKhoan, tat ? null : chuTaiKhoan]);
-    res.json({ ...rows[0], webhookUrl: urlWebhook(req), tienToMa: tt.MA_TIEN_TO });
+      [req.taiKhoanId, ...(tk.xoa ? [null, null, null] : [tk.nganHang, tk.soTaiKhoan, tk.chuTaiKhoan])]);
+    res.json(rows[0]);
   }));
 
-  /** Tạo khoá API mới cho webhook SePay. Khoá chỉ trả về 1 lần (máy chủ chỉ lưu bản băm). */
-  app.post('/nhan-tien/khoa-sepay', bat(async (req, res) => {
-    const khoa = tt.taoKhoa();
-    await pool.query('update tai_khoan set sepay_khoa = $2 where id = $1', [req.taiKhoanId, tt.bamKhoa(khoa)]);
-    res.json({ khoa, webhookUrl: urlWebhook(req), tienToMa: tt.MA_TIEN_TO });
-  }));
+  // Ví chủ sân + tài chính Super Admin (rút tiền, hoàn tiền, đối soát, tài khoản hệ thống)
+  vi.ganVi(app, { pool, giaoDich, bat, sai, chuoi, urlWebhook });
 
   // ======================= LỊCH CỐ ĐỊNH HẰNG TUẦN =======================
 
@@ -894,24 +886,25 @@ function taoApp() {
   app.get('/lich-co-dinh/:id', bat(async (req, res) => {
     const { rows } = await pool.query(
       `select ${COT_LICH},
-         (select count(*)::int from don_dat d where d.lich_co_dinh_id = l.id and d.ngay_dat >= $3
-            and d.trang_thai in ${DON_CON_HIEU_LUC}) as "soBuoiSapToi",
+         (select count(*)::int from don_dat d where d.lich_co_dinh_id = l.id
+            and (d.ngay_dat > $3 or (d.ngay_dat = $3 and d.gio_bat_dau > $4)) and d.trang_thai in ${DON_CON_HIEU_LUC}) as "soBuoiSapToi",
          (select count(*)::int from don_dat d where d.lich_co_dinh_id = l.id) as "tongBuoi"
        from lich_co_dinh l join san s on s.id = l.san_id where l.id = $1 and s.tai_khoan_id = $2`,
-      [req.params.id, req.taiKhoanId, homNay()]);
+      [req.params.id, req.taiKhoanId, homNay(), gioBayGio()]);
     if (!rows.length) return sai(res, 'khong_tim_thay', 404);
     res.json(rows[0]);
   }));
 
-  /** Dừng lịch cố định: huỷ mọi buổi từ hôm nay trở đi còn hiệu lực (buổi đã qua giữ nguyên). */
+  /** Dừng lịch cố định: huỷ mọi buổi chưa tới giờ chơi còn hiệu lực (buổi đã qua / đang chơi giữ nguyên). */
   app.delete('/lich-co-dinh/:id', bat(async (req, res) => {
     const coLich = await pool.query(
       'select 1 from lich_co_dinh l join san s on s.id = l.san_id where l.id = $1 and s.tai_khoan_id = $2',
       [req.params.id, req.taiKhoanId]);
     if (!coLich.rows.length) return sai(res, 'khong_tim_thay', 404);
     const kq = await pool.query(
-      `update don_dat set trang_thai = '${DON_HUY}' where lich_co_dinh_id = $1 and ngay_dat >= $2
-       and trang_thai in ${DON_CON_HIEU_LUC}`, [req.params.id, homNay()]);
+      `update don_dat set trang_thai = '${DON_HUY}' where lich_co_dinh_id = $1
+       and (ngay_dat > $2 or (ngay_dat = $2 and gio_bat_dau > $3))
+       and trang_thai in ${DON_CON_HIEU_LUC}`, [req.params.id, homNay(), gioBayGio()]);
     res.json({ soDonHuy: kq.rowCount });
   }));
 
@@ -983,10 +976,11 @@ function taoApp() {
        group by s.id order by 5 desc`, args);
 
     const tk = { tongDon: 0, soChoXacNhan: 0, soDaXacNhan: 0, soHoanThanh: 0, soDaHuy: 0, doanhThu: 0, daThu: 0 };
-    const truong = { cho_xac_nhan: 'soChoXacNhan', da_xac_nhan: 'soDaXacNhan', hoan_thanh: 'soHoanThanh', da_huy: 'soDaHuy' };
+    const truong = { cho_xac_nhan: 'soChoXacNhan', da_xac_nhan: 'soDaXacNhan', hoan_thanh: 'soHoanThanh',
+      da_huy: 'soDaHuy', tu_choi: 'soDaHuy' }; // đơn bị từ chối gộp vào ô "Đã huỷ"
     for (const r of theoTrangThai.rows) {
       tk.tongDon += r.so;
-      tk[truong[r.trang_thai]] = r.so;
+      tk[truong[r.trang_thai]] += r.so;
       if (r.trang_thai === 'da_xac_nhan' || r.trang_thai === 'hoan_thanh') {
         tk.doanhThu += r.tien;
         tk.daThu += r.thu;
@@ -1092,13 +1086,14 @@ function taoApp() {
     args.push(vt.viDo, vt.kinhDo);
     const a = `$${args.length - 1}`;
     const b = `$${args.length}`;
-    return `(6371 * 2 * asin(sqrt(power(sin(radians(c.vi_do - ${a}) / 2), 2)
-      + cos(radians(${a})) * cos(radians(c.vi_do)) * power(sin(radians(c.kinh_do - ${b}) / 2), 2))))`;
+    return `(case when c.vi_do is not null and c.kinh_do is not null then 6371 * 2 * asin(least(1, sqrt(power(sin(radians(c.vi_do - ${a}) / 2), 2)
+      + cos(radians(${a})) * cos(radians(c.vi_do)) * power(sin(radians(c.kinh_do - ${b}) / 2), 2)))) end)`;
   }
 
   const COT_SAN_KH = `${COT_SAN}, c.dia_chi as "diaChiCoSo", c.sdt as "sdtCoSo",
     c.vi_do as "viDo", c.kinh_do as "kinhDo", c.phan_tram_coc as "phanTramCoc",
-    (ct.ngan_hang is not null and ct.so_tai_khoan is not null) as "nhanChuyenKhoan",
+    (select ht.ngan_hang is not null and ht.so_tai_khoan is not null from cau_hinh_thanh_toan ht where ht.id = 1)
+      as "nhanChuyenKhoan",
     dm.bieu_tuong as "bieuTuong", dm.mau as "mauDanhMuc"`;
   const TU_SAN_KH = `${TU_SAN_CONG_KHAI} left join danh_muc_san dm on dm.id = s.danh_muc_id`;
 
@@ -1165,9 +1160,9 @@ function taoApp() {
     d.gio_bat_dau as "gioBatDau", d.gio_ket_thuc as "gioKetThuc", d.don_gia as "donGia",
     d.tong_tien as "tongTien", d.da_thu as "daThu", d.trang_thai as "trangThai", d.ly_do as "lyDo", ${NGAY_TAO('d')},
     ${tt.COT_TIEN_DON},
-    ct.ngan_hang as "nganHang", ct.so_tai_khoan as "soTaiKhoan", ct.chu_tai_khoan as "chuTaiKhoan"
+    ht.ngan_hang as "nganHang", ht.so_tai_khoan as "soTaiKhoan", ht.chu_tai_khoan as "chuTaiKhoan"
     from don_dat d join san s on s.id = d.san_id left join co_so c on c.id = s.co_so_id
-    left join tai_khoan ct on ct.id = c.chu_id`;
+    left join cau_hinh_thanh_toan ht on ht.id = 1`;
 
   /** Giờ hiện tại (Việt Nam) dạng HH:mm. */
   const gioBayGio = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(11, 16);
@@ -1182,6 +1177,7 @@ function taoApp() {
     if (!Number.isInteger(sanId) || !ngayHopLe(ngay) || !GIO.test(bd) || !GIO.test(kt) || kt <= bd) {
       return sai(res, 'du_lieu_khong_hop_le');
     }
+    if (phut(kt) - phut(bd) < DAT_TOI_THIEU_PHUT) return sai(res, 'thoi_luong_qua_ngan');
     const homNayVN = homNay();
     if (ngay < homNayVN || (ngay === homNayVN && bd <= gioBayGio())) return sai(res, 'gio_da_qua');
     // traToanBo: khách chọn chuyển khoản toàn bộ thay vì chỉ cọc
@@ -1189,7 +1185,9 @@ function taoApp() {
     await tt.donDepHetHan(pool);
     const kq = await giaoDich(async (c) => {
       const { rows: ds } = await c.query(
-        `select s.*, c.phan_tram_coc, (ct.ngan_hang is not null and ct.so_tai_khoan is not null) as nhan_ck
+        `select s.*, c.phan_tram_coc,
+           (select ht.ngan_hang is not null and ht.so_tai_khoan is not null from cau_hinh_thanh_toan ht where ht.id = 1)
+             as nhan_ck
          from ${TU_SAN_CONG_KHAI} where ${DK_CONG_KHAI} and s.id = $1 for update of s`, [sanId]);
       const san = ds[0];
       if (!san) return { loi: 'san_khong_nhan_dat', status: 409 };
@@ -1197,14 +1195,14 @@ function taoApp() {
       if (await trungLich(c, sanId, ngay, bd, kt)) return { loi: 'trung_lich', status: 409 };
       const toi = (await c.query('select ho_ten, sdt from tai_khoan where id = $1', [req.taiKhoanId])).rows[0];
       const tong = tinhTien(san, ngay, bd, kt);
-      // Chủ sân đã khai tài khoản nhận tiền: thu cọc theo % của cơ sở (giữ chỗ 15 phút); chưa khai: trả tại sân
+      // Hệ thống đã có tài khoản nhận tiền: thu cọc theo % của cơ sở (giữ chỗ 15 phút); chưa có: trả tại sân
       const tienCoc = san.nhan_ck ? tt.tinhCoc(tong, san.phan_tram_coc) : 0;
       const { rows } = await c.query(
         `insert into don_dat (san_id, khach_id, ten_khach, sdt_khach, ghi_chu, ngay_dat, gio_bat_dau, gio_ket_thuc,
            don_gia, tong_tien, tien_coc, trang_thai)
          values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'cho_xac_nhan') returning id`,
         [sanId, req.taiKhoanId, toi.ho_ten, toi.sdt, ghiChu, ngay, bd, kt, san.gia_thue, tong, tienCoc]);
-      if (san.nhan_ck && (traToanBo || tienCoc > 0)) {
+      if (san.nhan_ck && tong > 0 && (traToanBo || tienCoc > 0)) {
         await tt.taoThanhToan(c, rows[0].id, traToanBo ? 'toan_bo' : 'coc', traToanBo ? tong : tienCoc, true);
       }
       return { don: (await c.query(`${CHON_DON_KH} where d.id = $1`, [rows[0].id])).rows[0] };
@@ -1266,8 +1264,8 @@ function taoApp() {
     await tt.donDepHetHan(pool);
     const kq = await giaoDich(async (c) => {
       const d = (await c.query(
-        `select d.*, (ct.ngan_hang is not null and ct.so_tai_khoan is not null) as nhan_ck
-         from don_dat d join san s on s.id = d.san_id join co_so cs on cs.id = s.co_so_id join tai_khoan ct on ct.id = cs.chu_id
+        `select d.*, (ht.ngan_hang is not null and ht.so_tai_khoan is not null) as nhan_ck
+         from don_dat d left join cau_hinh_thanh_toan ht on ht.id = 1
          where d.id = $1 and d.khach_id = $2 for update of d`, [req.params.id, req.taiKhoanId])).rows[0];
       if (!d) return { loi: 'khong_tim_thay', status: 404 };
       if (!d.nhan_ck) return { loi: 'chu_san_chua_nhan_chuyen_khoan', status: 409 };
@@ -1291,21 +1289,89 @@ function taoApp() {
 
   // ======================= SUPER ADMIN (/qt) =======================
 
+  /**
+   * Tổng quan Super Admin: việc cần xử lý, số liệu tháng này so với tháng trước, biểu đồ 14 ngày,
+   * tiền thu hộ (đang giữ cho chủ sân, đã chi trả), trạng thái đơn tháng này và top cơ sở.
+   * Ngày tính theo giờ Việt Nam; "đơn trong tháng" = đơn tạo trong tháng.
+   */
   app.get('/qt/tong-quan', bat(async (req, res) => {
-    const { rows } = await pool.query(
-      `select
-         (select count(*)::int from tai_khoan where vai_tro = '${KHACH}') as "soKhach",
-         (select count(*)::int from tai_khoan where vai_tro in ('quan_ly', 'nhan_vien')) as "soChuSan",
-         (select count(*)::int from tai_khoan where bi_khoa) as "soBiKhoa",
-         (select count(*)::int from co_so) as "soCoSo",
-         (select count(*)::int from tai_khoan where vai_tro in ('quan_ly', 'nhan_vien') and trang_thai_chu = 'cho_duyet') as "soChoDuyet",
-         (select count(*)::int from tai_khoan where vai_tro in ('quan_ly', 'nhan_vien') and trang_thai_chu = 'da_duyet') as "soChuSanDaDuyet",
-         (select count(*)::int from co_so where trang_thai = 'bi_khoa') as "soCoSoBiKhoa",
-         (select count(*)::int from san where trang_thai <> '${SAN_NGUNG}') as "soSan",
-         (select count(*)::int from don_dat) as "soDon",
-         (select count(*)::int from don_dat where khach_id is not null) as "soDonQuaApp",
-         (select coalesce(sum(tong_tien), 0) from don_dat where trang_thai in ${DON_TINH_DOANH_THU}) as "doanhThu"`);
-    res.json(rows[0]);
+    const VN = `(now() at time zone 'Asia/Ho_Chi_Minh')`;
+    const NGAY_TAO = `(d.ngay_tao at time zone 'Asia/Ho_Chi_Minh')`;
+    const DAU_THANG = `date_trunc('month', ${VN})`;
+    const HOP_LE = `d.trang_thai in ${DON_TINH_DOANH_THU}`;
+    const [so, chuoi, trangThai, top, tien] = await Promise.all([
+      pool.query(
+        `select
+           (select count(*)::int from tai_khoan where vai_tro = '${KHACH}') as "soKhach",
+           (select count(*)::int from tai_khoan where vai_tro = '${KHACH}'
+              and ngay_tao >= now() - interval '7 days') as "khachMoi7Ngay",
+           (select count(*)::int from tai_khoan where vai_tro in ('quan_ly', 'nhan_vien')) as "soChuSan",
+           (select count(*)::int from tai_khoan where bi_khoa) as "soBiKhoa",
+           (select count(*)::int from co_so) as "soCoSo",
+           (select count(*)::int from tai_khoan where vai_tro in ('quan_ly', 'nhan_vien') and trang_thai_chu = 'cho_duyet') as "soChoDuyet",
+           (select count(*)::int from tai_khoan where vai_tro in ('quan_ly', 'nhan_vien') and trang_thai_chu = 'da_duyet') as "soChuSanDaDuyet",
+           (select count(*)::int from co_so where trang_thai = 'bi_khoa') as "soCoSoBiKhoa",
+           (select count(*)::int from san where trang_thai <> '${SAN_NGUNG}') as "soSan",
+           (select count(*)::int from don_dat) as "soDon",
+           (select count(*)::int from don_dat where khach_id is not null) as "soDonQuaApp",
+           (select coalesce(sum(tong_tien), 0) from don_dat d where ${HOP_LE}) as "doanhThu",
+           (select count(*)::int from don_dat d where ${NGAY_TAO} >= ${DAU_THANG}) as "donThang",
+           (select count(*)::int from don_dat d where ${NGAY_TAO} >= ${DAU_THANG} - interval '1 month'
+              and ${NGAY_TAO} < ${DAU_THANG}) as "donThangTruoc",
+           (select coalesce(sum(tong_tien), 0) from don_dat d where ${HOP_LE} and ${NGAY_TAO} >= ${DAU_THANG}) as "doanhThuThang",
+           (select coalesce(sum(tong_tien), 0) from don_dat d where ${HOP_LE}
+              and ${NGAY_TAO} >= ${DAU_THANG} - interval '1 month' and ${NGAY_TAO} < ${DAU_THANG}) as "doanhThuThangTruoc",
+           (select count(*)::int from yeu_cau_rut where trang_thai = 'cho_xu_ly') as "soRutCho",
+           (select count(*)::int from don_dat d ${vi.TIEN_DON} where ${vi.HOAN_CHO} > 0) as "soCanHoan",
+           (select count(*)::int from giao_dich_sepay g
+              where g.ket_qua in ('khong_khop_ma', 'sai_tai_khoan') and not g.da_xu_ly) as "soDoiSoat",
+           (select (so_tai_khoan is not null and sepay_khoa is not null) from cau_hinh_thanh_toan where id = 1) as "daCauHinhThanhToan"`),
+      // 14 ngày gần nhất (kể cả hôm nay): số đơn mới và giá trị đơn hợp lệ
+      pool.query(
+        `select to_char(n.ngay, 'YYYY-MM-DD') as ngay,
+           count(d.id)::int as "soDon",
+           coalesce(sum(d.tong_tien) filter (where ${HOP_LE}), 0)::bigint as "doanhThu"
+         from generate_series(date_trunc('day', ${VN}) - interval '13 days', date_trunc('day', ${VN}), interval '1 day') n(ngay)
+         left join don_dat d on date_trunc('day', ${NGAY_TAO}) = n.ngay
+         group by n.ngay order by n.ngay`),
+      pool.query(
+        `select d.trang_thai as "trangThai", count(*)::int as so from don_dat d
+         where ${NGAY_TAO} >= ${DAU_THANG} group by d.trang_thai`),
+      pool.query(
+        `select c.id, c.ten, t.ho_ten as "tenChu", count(d.id)::int as "soDon",
+           coalesce(sum(d.tong_tien), 0)::bigint as "doanhThu"
+         from don_dat d join san s on s.id = d.san_id join co_so c on c.id = s.co_so_id join tai_khoan t on t.id = c.chu_id
+         where ${HOP_LE} and ${NGAY_TAO} >= ${DAU_THANG}
+         group by c.id, c.ten, t.ho_ten order by "doanhThu" desc, "soDon" desc limit 5`),
+      // Tiền thu hộ: phần của chủ sân còn giữ (chờ giờ chơi / đã về ví chưa rút), đã chi trả, phải hoàn khách
+      pool.query(
+        `select
+           (select coalesce(sum(so_tien_nhan), 0)::bigint from thanh_toan
+              where trang_thai = 'da_nhan' and (nhan_luc at time zone 'Asia/Ho_Chi_Minh') >= ${DAU_THANG}) as "daThuThang",
+           (select coalesce(sum(o.online - ${vi.HOAN_CK}) filter (where not ${vi.DA_QUA_GIO}), 0)::bigint
+              from don_dat d ${vi.TIEN_DON}) as "choGioChoi",
+           (select coalesce(sum(o.online - ${vi.HOAN_CK}) filter (where ${vi.DA_QUA_GIO}), 0)::bigint
+              from don_dat d ${vi.TIEN_DON}) as "daVeVi",
+           (select coalesce(sum(so_tien) filter (where trang_thai = 'hoan_thanh'), 0)::bigint from yeu_cau_rut) as "daChiTra",
+           (select coalesce(sum(so_tien) filter (where trang_thai = 'cho_xu_ly'), 0)::bigint from yeu_cau_rut) as "choChiTra",
+           (select coalesce(sum(${vi.HOAN_CHO}), 0)::bigint from don_dat d ${vi.TIEN_DON}) as "canHoanKhach"`),
+    ]);
+    const t = tien.rows[0];
+    res.json({
+      ...so.rows[0],
+      chuoiNgay: chuoi.rows,
+      trangThaiThang: trangThai.rows,
+      topCoSo: top.rows,
+      tien: {
+        daThuThang: Number(t.daThuThang),
+        choGioChoi: Number(t.choGioChoi),
+        // Số dư ví chủ sân = đã về ví − đã chi trả (gồm cả phần đang chờ rút)
+        soDuChuSan: Number(t.daVeVi) - Number(t.daChiTra),
+        choChiTra: Number(t.choChiTra),
+        daChiTra: Number(t.daChiTra),
+        canHoanKhach: Number(t.canHoanKhach),
+      },
+    });
   }));
 
   /** Mọi cơ sở (kèm chủ sân): ?trangThai=&tuKhoa= ; chờ duyệt lên đầu. */
@@ -1414,7 +1480,7 @@ function taoApp() {
   // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => {
     if (err.type === 'entity.parse.failed') return sai(res, 'json_khong_hop_le');
-    if (err.code === '22P02') return sai(res, 'du_lieu_khong_hop_le'); // id không phải số
+    if (['22P02', '22003'].includes(err.code)) return sai(res, 'du_lieu_khong_hop_le'); // id không phải số / số quá lớn
     console.error(err);
     sai(res, 'loi_may_chu', 500);
   });
