@@ -1,4 +1,4 @@
-package com.example.datsanthethao.ui.khachhang;
+package com.example.datsanthethao.ui.khachhang.trangchu;
 
 import android.content.Intent;
 import android.content.res.ColorStateList;
@@ -34,6 +34,8 @@ import com.example.datsanthethao.model.DanhMucSan;
 import com.example.datsanthethao.model.San;
 import com.example.datsanthethao.model.TaiKhoan;
 import com.example.datsanthethao.ui.chung.adapter.SanAdapter;
+import com.example.datsanthethao.ui.khachhang.datsan.KhachCoSoActivity;
+import com.example.datsanthethao.ui.khachhang.datsan.KhachDatSanActivity;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;

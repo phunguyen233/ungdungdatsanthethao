@@ -1,4 +1,4 @@
-package com.example.datsanthethao.ui.khachhang;
+package com.example.datsanthethao.ui.khachhang.datsan;
 
 import android.content.res.ColorStateList;
 import android.os.Bundle;

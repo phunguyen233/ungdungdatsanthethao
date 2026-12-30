@@ -23,11 +23,11 @@ Chia việc **theo luồng nghiệp vụ trọn vẹn**. Mỗi người làm m�
 ### Người 2 – Nguyễn Chí Tâm (B24DCCC241): Phân hệ 2 – Đặt sân và quản lý đơn đặt
 | Chức năng (use case) | App Android | API / máy chủ |
 |---|---|---|
-| Khung app khách hàng | `ui/khachhang/KhachMainActivity` | |
-| UC13 Tìm cơ sở / sân gần nhất, lọc môn | `ui/khachhang/KhachTrangChuFragment`; `common/ViTri`; `data/KhachDAO` | `/kh/co-so`, `/kh/san` |
-| UC14 Trang cơ sở, giờ còn trống | `ui/khachhang/KhachCoSoActivity` | `/kh/san/:id`, `/kh/san/:id/lich` |
-| UC15 Đặt sân | `ui/khachhang/KhachDatSanActivity`, `DatSanKhach` | `POST /kh/don` |
-| UC17–18 Đơn của tôi, huỷ đơn (hoàn theo hạn 24 giờ) | `ui/khachhang/KhachDonFragment` | `GET /kh/don`, `/kh/don/:id/huy` |
+| Khung app khách hàng | `ui/khachhang/trangchu/KhachMainActivity` | |
+| UC13 Tìm cơ sở / sân gần nhất, lọc môn | `ui/khachhang/trangchu/KhachTrangChuFragment`; `common/ViTri`; `data/KhachDAO` | `/kh/co-so`, `/kh/san` |
+| UC14 Trang cơ sở, giờ còn trống | `ui/khachhang/datsan/KhachCoSoActivity` | `/kh/san/:id`, `/kh/san/:id/lich` |
+| UC15 Đặt sân | `ui/khachhang/datsan/KhachDatSanActivity`, `DatSanKhach` | `POST /kh/don` |
+| UC17–18 Đơn của tôi, huỷ đơn (hoàn theo hạn 24 giờ) | `ui/khachhang/dondat/KhachDonFragment` | `GET /kh/don`, `/kh/don/:id/huy` |
 | UC20–23 Danh sách đơn, xác nhận/từ chối, sửa/huỷ, thu tiền | `ui/chusan/dondat/DanhSachDonFragment`, `ChiTietDonActivity`; `ui/chung/adapter/DonDatAdapter`; `data/DonDatDAO` | `GET /don`, `/don/:id` (GET, PUT, PATCH) |
 | UC24 Khách quen | `ui/chusan/khachquen/KhachQuenActivity`; `data/KhachHangDAO` | `/khach` |
 | UC25 Thống kê doanh thu | `ui/chusan/dondat/ThongKeActivity`; `model/ThongKe` | `/thong-ke` |
@@ -36,13 +36,13 @@ Chia việc **theo luồng nghiệp vụ trọn vẹn**. Mỗi người làm m�
 ### Người 3 – Nguyễn Hoàng Phú (B24DCCC224), trưởng nhóm: Phân hệ 3 – Thanh toán, dòng tiền và quản trị hệ thống + tích hợp
 | Chức năng (use case) | App Android | API / máy chủ |
 |---|---|---|
-| UC16 Thanh toán cọc qua QR, SePay báo tiền tự xác nhận | `ui/khachhang/ThanhToanActivity`; `model/ThanhToan` | `/kh/don/:id/thanh-toan`, `/sepay/webhook` (`thanh_toan.js`) |
+| UC16 Thanh toán cọc qua QR, SePay báo tiền tự xác nhận | `ui/khachhang/thanhtoan/ThanhToanActivity`; `model/ThanhToan` | `/kh/don/:id/thanh-toan`, `/sepay/webhook` (`thanh_toan.js`) |
 | UC37 Tự huỷ đơn quá 15 phút chưa cọc | | `donDepHetHan` (chạy mỗi 60 giây) |
 | UC26–27 Ví chủ sân và ví khách hàng, rút tiền, tài khoản nhận tiền | `ui/chung/taikhoan/ViActivity`, `NhanTienActivity`; `data/ViDAO`, `NhanTienDAO` | `/vi`, `/vi/rut`, `/nhan-tien` (`vi.js`) |
-| UC28 Tổng quan hệ thống (biểu đồ, việc cần xử lý) | `ui/quantri/QuanTriActivity`, `QtTongQuanFragment`, `BieuDoCot`, `TheQt`, `ThanhPhan`; `data/QuanTriDAO` | `/qt/tong-quan` |
-| UC29–31 Duyệt chủ sân, khoá cơ sở, khoá tài khoản | `ui/quantri/QtChuSanFragment`, `QtTaiKhoanFragment` | `/qt/chu-san`, `/qt/co-so`, `/qt/tai-khoan` |
-| UC32–35 Rút tiền của chủ sân và khách, thống kê ví, đối soát, cấu hình SePay | `ui/quantri/QtTaiChinhFragment` | `/qt/rut-tien`, `/qt/doi-soat`, `/qt/thanh-toan`, `/qt/tai-chinh/dem` |
-| UC36 Danh mục sân dùng chung | `ui/quantri/DanhMucSanActivity`; `data/DanhMucDAO`; `model/DanhMucSan` | `/danh-muc` |
+| UC28 Tổng quan hệ thống (biểu đồ, việc cần xử lý) | `ui/quantri/trangchu/QuanTriActivity`, `QtTongQuanFragment`, `BieuDoCot`, `ThanhPhan`; `ui/quantri/adapter/TheQt`; `data/QuanTriDAO` | `/qt/tong-quan` |
+| UC29–31 Duyệt chủ sân, khoá cơ sở, khoá tài khoản | `ui/quantri/duyetchusan/QtChuSanFragment`, `ui/quantri/nguoidung/QtTaiKhoanFragment` | `/qt/chu-san`, `/qt/co-so`, `/qt/tai-khoan` |
+| UC32–35 Rút tiền của chủ sân và khách, thống kê ví, đối soát, cấu hình SePay | `ui/quantri/taichinh/QtTaiChinhFragment` | `/qt/rut-tien`, `/qt/doi-soat`, `/qt/thanh-toan`, `/qt/tai-chinh/dem` |
+| UC36 Danh mục sân dùng chung | `ui/quantri/danhmuc/DanhMucSanActivity`; `data/DanhMucDAO`; `model/DanhMucSan` | `/danh-muc` |
 | Tích hợp | File chung (mục 2), `data/ApiClient` | Khung `app.js`, JWT, phân quyền `chiCho`, SQL `server/sql/01–08`, triển khai Render + Supabase |
 | Bảng dữ liệu | | `thanh_toan`, `giao_dich_sepay`, `yeu_cau_rut`, `cau_hinh_thanh_toan`, `danh_muc_san` |
 

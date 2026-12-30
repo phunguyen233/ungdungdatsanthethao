@@ -1,4 +1,4 @@
-package com.example.datsanthethao.ui.khachhang;
+package com.example.datsanthethao.ui.khachhang.dondat;
 
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -29,6 +29,7 @@ import com.example.datsanthethao.common.UiUtils;
 import com.example.datsanthethao.data.KhachHangDAO;
 import com.example.datsanthethao.model.DonDat;
 import com.example.datsanthethao.ui.chung.adapter.DonDatAdapter;
+import com.example.datsanthethao.ui.khachhang.thanhtoan.ThanhToanActivity;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
 

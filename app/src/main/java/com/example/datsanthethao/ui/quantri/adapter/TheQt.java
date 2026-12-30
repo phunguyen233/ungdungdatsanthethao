@@ -1,4 +1,4 @@
-package com.example.datsanthethao.ui.quantri;
+package com.example.datsanthethao.ui.quantri.adapter;
 
 import android.content.res.ColorStateList;
 import android.view.Gravity;
@@ -38,7 +38,7 @@ public class TheQt extends RecyclerView.ViewHolder {
             R.color.xanh_ngoc, R.color.xanh_chinh};
 
     final TextView tvAnh, tvTen, tvPhu, tvTrangThai, tvSoTien, tvLyDo, tvChan;
-    final ImageView ivAnh, ivKhoa;
+    public final ImageView ivAnh, ivKhoa;
     final LinearLayout hangChip, khungThongTin, hangNut;
     final MaterialButton btnChinh, btnPhu;
     final Space khoangNut;
@@ -64,11 +64,11 @@ public class TheQt extends RecyclerView.ViewHolder {
         khoangNut = v.findViewById(R.id.khoangNut);
     }
 
-    static TheQt tao(ViewGroup p) {
+    public static TheQt tao(ViewGroup p) {
         return new TheQt(LayoutInflater.from(p.getContext()).inflate(R.layout.item_qt_the, p, false));
     }
 
-    void datLai() {
+    public void datLai() {
         tvAnh.setVisibility(View.VISIBLE);
         ivAnh.setVisibility(View.GONE);
         ivKhoa.setVisibility(View.GONE);
@@ -91,38 +91,38 @@ public class TheQt extends RecyclerView.ViewHolder {
     // ===== Đầu thẻ =====
 
     /** Ảnh đại diện = chữ cái đầu của tên; màu cố định theo tên (cùng người luôn cùng màu). */
-    void anhChu(String hoTen) {
+    public void anhChu(String hoTen) {
         int m = mau(MAU_ANH[Math.abs((hoTen == null ? "" : hoTen).hashCode()) % MAU_ANH.length]);
         tvAnh.setText(UiUtils.chuCaiDau(hoTen));
         tvAnh.setTextColor(m);
         tvAnh.setBackgroundTintList(ColorStateList.valueOf(UiUtils.mauNhat(m)));
     }
 
-    void anhIcon(@DrawableRes int icon, @ColorRes int mau) {
+    public void anhIcon(@DrawableRes int icon, @ColorRes int mau) {
         tvAnh.setVisibility(View.GONE);
         ivAnh.setVisibility(View.VISIBLE);
         ivAnh.setImageResource(icon);
         UiUtils.toIcon(ivAnh, mau);
     }
 
-    void tieuDe(String ten, @Nullable String phu) {
+    public void tieuDe(String ten, @Nullable String phu) {
         tvTen.setText(ten);
         tvPhu.setText(phu);
         tvPhu.setVisibility(phu == null || phu.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
-    void trangThai(String chu, @ColorRes int mau) {
+    public void trangThai(String chu, @ColorRes int mau) {
         UiUtils.toNhan(tvTrangThai, chu, mau);
     }
 
-    void soTien(String chu, @ColorRes int mau) {
+    public void soTien(String chu, @ColorRes int mau) {
         tvSoTien.setVisibility(View.VISIBLE);
         tvSoTien.setText(chu);
         tvSoTien.setTextColor(mau(mau));
     }
 
     /** Chip nhỏ có icon (vd "3 cơ sở", "12 đơn"). */
-    void chip(@DrawableRes int icon, String chu) {
+    public void chip(@DrawableRes int icon, String chu) {
         hangChip.setVisibility(View.VISIBLE);
         TextView c = new TextView(itemView.getContext());
         c.setText(chu);
@@ -150,7 +150,7 @@ public class TheQt extends RecyclerView.ViewHolder {
     // ===== Khối thông tin =====
 
     /** Hàng nhãn (trái, mờ) – giá trị (phải, đậm). */
-    View thongTin(String nhan, String giaTri) {
+    public View thongTin(String nhan, String giaTri) {
         return thongTin(nhan, null, giaTri, R.color.chu_chinh, false);
     }
 
@@ -158,7 +158,7 @@ public class TheQt extends RecyclerView.ViewHolder {
      * Hàng thông tin: bên trái tiêu đề (+ dòng dưới tuỳ chọn), bên phải giá trị màu mauPhai.
      * tieuDeDam = true: tiêu đề chữ đậm màu chính (dùng cho danh sách cơ sở); false: nhãn mờ.
      */
-    View thongTin(String trai, @Nullable String duoi, String phai, @ColorRes int mauPhai, boolean tieuDeDam) {
+    public View thongTin(String trai, @Nullable String duoi, String phai, @ColorRes int mauPhai, boolean tieuDeDam) {
         khungThongTin.setVisibility(View.VISIBLE);
         if (khungThongTin.getChildCount() > 0) {
             View vach = new View(itemView.getContext());
@@ -201,7 +201,7 @@ public class TheQt extends RecyclerView.ViewHolder {
     }
 
     /** Hàng thông tin có nút sao chép ở cuối. */
-    void thongTinChep(String nhan, String giaTri, Runnable chep) {
+    public void thongTinChep(String nhan, String giaTri, Runnable chep) {
         LinearLayout h = (LinearLayout) thongTin(nhan, giaTri);
         ImageView iv = new ImageView(itemView.getContext());
         iv.setImageResource(R.drawable.ic_copy);
@@ -218,12 +218,12 @@ public class TheQt extends RecyclerView.ViewHolder {
         h.addView(iv, lp);
     }
 
-    void lyDo(String chu) {
+    public void lyDo(String chu) {
         tvLyDo.setVisibility(View.VISIBLE);
         tvLyDo.setText(chu);
     }
 
-    void chan(String chu) {
+    public void chan(String chu) {
         tvChan.setVisibility(View.VISIBLE);
         tvChan.setText(chu);
     }
@@ -231,7 +231,7 @@ public class TheQt extends RecyclerView.ViewHolder {
     // ===== Nút =====
 
     /** Nút chính: nền đặc màu mau. */
-    void nutChinh(String chu, @ColorRes int mau, Runnable khiBam) {
+    public void nutChinh(String chu, @ColorRes int mau, Runnable khiBam) {
         hangNut.setVisibility(View.VISIBLE);
         btnChinh.setVisibility(View.VISIBLE);
         btnChinh.setText(chu);
@@ -242,7 +242,7 @@ public class TheQt extends RecyclerView.ViewHolder {
     }
 
     /** Nút phụ: viền, chữ màu mau. */
-    void nutPhu(String chu, @ColorRes int mau, Runnable khiBam) {
+    public void nutPhu(String chu, @ColorRes int mau, Runnable khiBam) {
         hangNut.setVisibility(View.VISIBLE);
         btnPhu.setVisibility(View.VISIBLE);
         btnPhu.setText(chu);
@@ -272,7 +272,7 @@ public class TheQt extends RecyclerView.ViewHolder {
 
     /** "2026-12-20 23:38:40" -> "3 giờ trước" / "Hôm qua 23:38" / "20/12/2026 23:38". */
     @NonNull
-    static String thoiGian(@Nullable String thoiDiem) {
+    public static String thoiGian(@Nullable String thoiDiem) {
         if (thoiDiem == null || thoiDiem.isEmpty()) return "";
         try {
             Date d = new SimpleDateFormat(FormatUtils.DINH_DANG_THOI_DIEM, Locale.US).parse(thoiDiem);
@@ -291,7 +291,7 @@ public class TheQt extends RecyclerView.ViewHolder {
 
     /** "2026-12-20 23:38:40" -> "20/12/2026". */
     @NonNull
-    static String ngay(@Nullable String thoiDiem) {
+    public static String ngay(@Nullable String thoiDiem) {
         if (thoiDiem == null || thoiDiem.length() < 10) return "";
         return FormatUtils.ngayDbSangVn(thoiDiem.substring(0, 10));
     }

@@ -1,4 +1,4 @@
-package com.example.datsanthethao.ui.khachhang;
+package com.example.datsanthethao.ui.khachhang.thanhtoan;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -25,6 +25,8 @@ import com.example.datsanthethao.common.UiUtils;
 import com.example.datsanthethao.data.KhachHangDAO;
 import com.example.datsanthethao.model.DonDat;
 import com.example.datsanthethao.model.ThanhToan;
+import com.example.datsanthethao.ui.khachhang.datsan.DatSanKhach;
+import com.example.datsanthethao.ui.khachhang.trangchu.KhachMainActivity;
 import com.google.android.material.button.MaterialButton;
 
 import java.io.InputStream;

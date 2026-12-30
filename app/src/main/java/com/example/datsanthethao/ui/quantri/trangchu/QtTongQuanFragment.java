@@ -1,4 +1,4 @@
-package com.example.datsanthethao.ui.quantri;
+package com.example.datsanthethao.ui.quantri.trangchu;
 
 import android.content.Intent;
 import android.content.res.ColorStateList;
@@ -27,6 +27,7 @@ import com.example.datsanthethao.common.UiUtils;
 import com.example.datsanthethao.data.QuanTriDAO;
 import com.example.datsanthethao.model.TaiKhoan;
 import com.example.datsanthethao.ui.chung.taikhoan.NhanTienActivity;
+import com.example.datsanthethao.ui.quantri.taichinh.QtTaiChinhFragment;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 
 import org.json.JSONArray;

@@ -1,10 +1,13 @@
-package com.example.datsanthethao.ui.quantri;
+package com.example.datsanthethao.ui.quantri.trangchu;
 
 import androidx.fragment.app.Fragment;
 
 import com.example.datsanthethao.R;
 import com.example.datsanthethao.common.TabActivity;
 import com.example.datsanthethao.ui.chung.taikhoan.TaiKhoanFragment;
+import com.example.datsanthethao.ui.quantri.duyetchusan.QtChuSanFragment;
+import com.example.datsanthethao.ui.quantri.nguoidung.QtTaiKhoanFragment;
+import com.example.datsanthethao.ui.quantri.taichinh.QtTaiChinhFragment;
 
 /** App SUPER ADMIN: Tổng quan · Chủ sân (duyệt tài khoản, khoá cơ sở) · Tài chính (rút tiền, hoàn tiền, đối soát) · Người dùng (khoá tài khoản) · Cá nhân (+ danh mục sân chung). */
 public class QuanTriActivity extends TabActivity {

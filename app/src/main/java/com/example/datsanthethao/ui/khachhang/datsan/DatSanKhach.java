@@ -1,4 +1,4 @@
-package com.example.datsanthethao.ui.khachhang;
+package com.example.datsanthethao.ui.khachhang.datsan;
 
 import android.app.DatePickerDialog;
 import android.content.Intent;
@@ -17,6 +17,8 @@ import com.example.datsanthethao.common.FormatUtils;
 import com.example.datsanthethao.common.UiUtils;
 import com.example.datsanthethao.data.KhachHangDAO;
 import com.example.datsanthethao.model.San;
+import com.example.datsanthethao.ui.khachhang.thanhtoan.ThanhToanActivity;
+import com.example.datsanthethao.ui.khachhang.trangchu.KhachMainActivity;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
@@ -26,7 +28,7 @@ import java.util.Calendar;
 import java.util.function.Consumer;
 
 /** Phần dùng chung của luồng đặt sân phía khách: dải chọn ngày, bảng xác nhận, gửi yêu cầu. */
-final class DatSanKhach {
+public final class DatSanKhach {
 
     static final int SO_NGAY_HIEN = 14;
 
@@ -34,7 +36,7 @@ final class DatSanKhach {
     }
 
     /** Dải ngày: 14 ngày tới + ô "Khác" mở lịch. */
-    static void veDaiNgay(BaseActivity a, LinearLayout ds, String ngayChon, Consumer<String> khiChon) {
+    public static void veDaiNgay(BaseActivity a, LinearLayout ds, String ngayChon, Consumer<String> khiChon) {
         ds.removeAllViews();
         LayoutInflater inf = a.getLayoutInflater();
         Calendar c = Calendar.getInstance();
@@ -78,14 +80,14 @@ final class DatSanKhach {
     }
 
     /** Thời gian giữ chỗ chờ cọc (giống máy chủ). */
-    static final int GIU_CHO_PHUT = 15;
+    public static final int GIU_CHO_PHUT = 15;
 
-    static String nhanNgay(String ngay) {
+    public static String nhanNgay(String ngay) {
         return UiUtils.thu(UiUtils.ngayDbSangLich(ngay)) + ", " + FormatUtils.ngayDbSangVn(ngay);
     }
 
     /** Bảng trượt tóm tắt → gửi yêu cầu đặt sân → mở "Đơn của tôi". khiLoi: tải lại lịch sau lỗi (trùng giờ…). */
-    static void hoiXacNhan(BaseActivity a, San san, String ngay, String bd, String kt, String ghiChu,
+    public static void hoiXacNhan(BaseActivity a, San san, String ngay, String bd, String kt, String ghiChu,
                            Runnable khiLoi) {
         BottomSheetDialog sheet = new BottomSheetDialog(a);
         View v = a.getLayoutInflater().inflate(R.layout.sheet_xac_nhan_dat_san, null);
@@ -176,7 +178,7 @@ final class DatSanKhach {
         ((TextView) dong.findViewById(R.id.tvGiaTri)).setText(giaTri);
     }
 
-    static boolean co(String s) {
+    public static boolean co(String s) {
         return s != null && !s.trim().isEmpty();
     }
 }

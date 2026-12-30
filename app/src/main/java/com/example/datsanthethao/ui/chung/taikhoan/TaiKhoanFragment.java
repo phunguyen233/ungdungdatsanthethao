@@ -71,7 +71,7 @@ public class TaiKhoanFragment extends BaseFragment {
             ganMuc(v.findViewById(R.id.mucDanhMuc), R.drawable.ic_san, R.color.xanh_ngoc,
                     "Danh mục sân", "Loại sân dùng chung cho mọi cơ sở",
                     x -> startActivity(new Intent(requireContext(),
-                            com.example.datsanthethao.ui.quantri.DanhMucSanActivity.class)));
+                            com.example.datsanthethao.ui.quantri.danhmuc.DanhMucSanActivity.class)));
             v.findViewById(R.id.mucThongKe).setVisibility(View.GONE);
             v.findViewById(R.id.vachThongKe).setVisibility(View.GONE);
             v.findViewById(R.id.mucNhanTien).setVisibility(View.GONE);

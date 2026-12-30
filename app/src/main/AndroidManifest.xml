@@ -50,14 +50,14 @@
         <activity android:name=".ui.chusan.coso.CoSoActivity" />
 
         <!-- Khách hàng (app đặt sân) -->
-        <activity android:name=".ui.khachhang.KhachMainActivity" android:launchMode="singleTop" android:windowSoftInputMode="adjustPan" />
-        <activity android:name=".ui.khachhang.KhachDatSanActivity" android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".ui.khachhang.KhachCoSoActivity" />
-        <activity android:name=".ui.khachhang.ThanhToanActivity" />
+        <activity android:name=".ui.khachhang.trangchu.KhachMainActivity" android:launchMode="singleTop" android:windowSoftInputMode="adjustPan" />
+        <activity android:name=".ui.khachhang.datsan.KhachDatSanActivity" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.khachhang.datsan.KhachCoSoActivity" />
+        <activity android:name=".ui.khachhang.thanhtoan.ThanhToanActivity" />
 
         <!-- Quản trị (Super Admin) -->
-        <activity android:name=".ui.quantri.QuanTriActivity" android:windowSoftInputMode="adjustPan" />
-        <activity android:name=".ui.quantri.DanhMucSanActivity" />
+        <activity android:name=".ui.quantri.trangchu.QuanTriActivity" android:windowSoftInputMode="adjustPan" />
+        <activity android:name=".ui.quantri.danhmuc.DanhMucSanActivity" />
 
         <!-- Dùng chung nhiều vai trò: ví, tài khoản nhận tiền -->
         <activity android:name=".ui.chung.taikhoan.NhanTienActivity" />

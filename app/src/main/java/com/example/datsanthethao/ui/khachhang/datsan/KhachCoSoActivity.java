@@ -1,4 +1,4 @@
-package com.example.datsanthethao.ui.khachhang;
+package com.example.datsanthethao.ui.khachhang.datsan;
 
 import android.content.ActivityNotFoundException;
 import android.content.Intent;

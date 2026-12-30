@@ -1,4 +1,4 @@
-package com.example.datsanthethao.ui.quantri;
+package com.example.datsanthethao.ui.quantri.taichinh;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -27,6 +27,7 @@ import com.example.datsanthethao.common.UiUtils;
 import com.example.datsanthethao.data.QuanTriDAO;
 import com.example.datsanthethao.data.ViDAO.YeuCauRut;
 import com.example.datsanthethao.ui.chung.taikhoan.NhanTienActivity;
+import com.example.datsanthethao.ui.quantri.adapter.TheQt;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 
