@@ -3,15 +3,12 @@ package com.example.datsanthethao.ui.datsan;
 import android.app.DatePickerDialog;
 import android.content.Intent;
 import android.content.res.ColorStateList;
-import android.graphics.Paint;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.EditText;
-import android.widget.GridLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -19,6 +16,7 @@ import android.widget.TextView;
 import com.example.datsanthethao.R;
 import com.example.datsanthethao.common.BaseActivity;
 import com.example.datsanthethao.common.ChayNen;
+import com.example.datsanthethao.common.ChonKhungGio;
 import com.example.datsanthethao.common.Constants;
 import com.example.datsanthethao.common.FormatUtils;
 import com.example.datsanthethao.common.KiemTra;
@@ -45,7 +43,7 @@ import java.util.List;
 
 /**
  * NGƯỜI 2 – TẠO LỊCH ĐẶT (chủ sân ghi lịch cho khách gọi điện / nhắn Zalo / đến sân).
- * Luồng: chọn sân (thẻ) -> chọn ngày (dải 14 ngày) -> chọn khung giờ (lưới ô 30 phút)
+ * Luồng: chọn sân (thẻ) -> chọn ngày (dải 14 ngày) -> chọn thời lượng + giờ bắt đầu
  *        -> nhập khách -> tiền cọc / giữ chỗ / lặp hằng tuần -> xác nhận -> mở ChiTietDonActivity.
  *
  * Lưới giờ: mỗi ô = 30 phút từ giờ mở cửa đến giờ đóng cửa CỦA SÂN ĐANG CHỌN.
@@ -64,8 +62,8 @@ public class DatSanActivity extends BaseActivity {
     private static final String[] TEN_THU = {"T2", "T3", "T4", "T5", "T6", "T7", "CN"};
 
     private LinearLayout dsChonSan, dsNgay;
-    private GridLayout luoiGio;
-    private TextView tvGiaSan, tvNgay, tvGioBatDau, tvGioKetThuc, tvLichDaDat, tvThoiLuong, tvTongTien;
+    private ChonKhungGio chonGio;
+    private TextView tvGiaSan, tvNgay, tvThoiLuong, tvTongTien;
     private TextInputLayout tilTenKhach, tilSdtKhach, tilGhiChu, tilDaThu;
     private MaterialSwitch swGiuCho, swLapLai;
     private ChipGroup cgThu;
@@ -90,13 +88,6 @@ public class DatSanActivity extends BaseActivity {
     private String gioKetThuc;      // HH:mm
     private String denNgayLap;      // yyyy-MM-dd – lặp lịch đến ngày này
 
-    // Lưới giờ
-    private final List<TextView> oGio = new ArrayList<>();
-    private int[] phutOGio = new int[0];  // phút bắt đầu của từng ô
-    private boolean[] oBiKhoa = new boolean[0];
-    private boolean[] oDaDat = new boolean[0];
-    private int chiSoBD = -1, chiSoKT = -1; // khoảng ô đang chọn (gồm cả 2 đầu)
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -111,12 +102,9 @@ public class DatSanActivity extends BaseActivity {
 
         dsChonSan = findViewById(R.id.dsChonSan);
         dsNgay = findViewById(R.id.dsNgay);
-        luoiGio = findViewById(R.id.luoiGio);
+        chonGio = findViewById(R.id.chonGio);
         tvGiaSan = findViewById(R.id.tvGiaSan);
         tvNgay = findViewById(R.id.tvNgay);
-        tvGioBatDau = findViewById(R.id.tvGioBatDau);
-        tvGioKetThuc = findViewById(R.id.tvGioKetThuc);
-        tvLichDaDat = findViewById(R.id.tvLichDaDat);
         tvThoiLuong = findViewById(R.id.tvThoiLuong);
         tvTongTien = findViewById(R.id.tvTongTien);
         tilTenKhach = findViewById(R.id.tilTenKhach);
@@ -130,6 +118,11 @@ public class DatSanActivity extends BaseActivity {
         btnXacNhanDat = findViewById(R.id.btnXacNhanDat);
         KiemTra.xoaLoiKhiGo(tilTenKhach, tilSdtKhach, tilDaThu);
 
+        chonGio.datKhiDoi(() -> {
+            gioBatDau = chonGio.gioBatDau();
+            gioKetThuc = chonGio.gioKetThuc();
+            capNhatTongTien();
+        });
         ganTuyChon();
         ganTuDienKhachQuen();
 
@@ -227,7 +220,6 @@ public class DatSanActivity extends BaseActivity {
     }
 
     private void chonSan(int viTri) {
-        San cu = sanDaChon;
         sanDaChon = dsSan.get(viTri);
         for (int i = 0; i < dsChonSan.getChildCount(); i++) {
             dsChonSan.getChildAt(i).setSelected(i == viTri);
@@ -236,12 +228,6 @@ public class DatSanActivity extends BaseActivity {
         the.post(() -> ((View) dsChonSan.getParent()).scrollTo(Math.max(0, the.getLeft() - UiUtils.dp(this, 16)), 0));
         tvGiaSan.setText(sanDaChon.getLoaiSan() + " · mở " + sanDaChon.getGioMoCua() + "–" + sanDaChon.getGioDongCua());
 
-        // Mỗi sân có giờ mở cửa riêng -> dựng lại lưới, cố giữ khoảng giờ đang chọn
-        if (cu != sanDaChon && gioBatDau != null && gioChoChonBD == null) {
-            gioChoChonBD = gioBatDau;
-            gioChoChonKT = gioKetThuc;
-        }
-        taoLuoiGio();
         capNhatLichDaDat();
     }
 
@@ -319,155 +305,23 @@ public class DatSanActivity extends BaseActivity {
 
     // ===================== 3. CHỌN KHUNG GIỜ =====================
 
-    /** Dựng các ô 30 phút theo giờ mở / đóng cửa của sân đang chọn. */
-    private void taoLuoiGio() {
-        luoiGio.removeAllViews();
-        oGio.clear();
-        int mo = FormatUtils.gioSangPhut(sanDaChon.getGioMoCua());
-        int dong = FormatUtils.gioSangPhut(sanDaChon.getGioDongCua());
-        int soO = Math.max(0, (dong - mo) / Constants.BUOC_PHUT);
-        phutOGio = new int[soO];
-        oBiKhoa = new boolean[soO];
-        oDaDat = new boolean[soO];
-        chiSoBD = chiSoKT = -1;
-
-        int le = UiUtils.dp(this, 3);
-        for (int i = 0; i < soO; i++) {
-            phutOGio[i] = mo + i * Constants.BUOC_PHUT;
-            TextView o = new TextView(this);
-            o.setText(FormatUtils.phutSangGio(phutOGio[i]));
-            o.setGravity(Gravity.CENTER);
-            o.setTextSize(14);
-            o.setBackgroundResource(R.drawable.bg_slot);
-            GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
-                    GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f));
-            lp.width = 0;
-            lp.height = UiUtils.dp(this, 40);
-            lp.setMargins(le, le, le, le);
-            final int chiSo = i;
-            o.setOnClickListener(v -> chamOGio(chiSo));
-            luoiGio.addView(o, lp);
-            oGio.add(o);
-        }
-        veLuaChonGio();
-    }
-
-    /** Tính lại ô nào bị khoá cho sân + ngày đang chọn, xoá lựa chọn cũ nếu không còn hợp lệ. */
+    /** Tải lịch của sân + ngày đang chọn rồi hiện các giờ còn trống. Giờ đang chọn được giữ nếu vẫn trống. */
     private void capNhatLichDaDat() {
         if (sanDaChon == null || ngayDaChon == null) return;
         long sanId = sanDaChon.getId();
         String ngay = ngayDaChon;
         int lan = ++lanTaiLich;
-        tvLichDaDat.setText("Đang tải lịch…");
-        ChayNen.chay(this, () -> datSanDAO.layLichDaDat(sanId, ngay), lich -> {
-            if (lan == lanTaiLich) apLichDaDat(lich);
-        });
-    }
-
-    private void apLichDaDat(List<DonDat> lichDaDat) {
-        int phutHienTai = -1;
-        if (ngayDaChon.equals(FormatUtils.homNay())) {
-            Calendar now = Calendar.getInstance();
-            phutHienTai = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
-        }
-        long boQua = donSua == null ? 0 : donSua.getId();
-
-        int soODaDat = 0, soOTrong = 0;
-        for (int i = 0; i < phutOGio.length; i++) {
-            int bd = phutOGio[i], kt = bd + Constants.BUOC_PHUT;
-            boolean daDat = false;
-            for (DonDat d : lichDaDat) {
-                if (d.getId() == boQua) continue; // đơn đang sửa không chặn chính nó
-                // Ô [bd, kt) chồng với đơn [BD, KT) khi bd < KT và kt > BD
-                if (bd < FormatUtils.gioSangPhut(d.getGioKetThuc()) && kt > FormatUtils.gioSangPhut(d.getGioBatDau())) {
-                    daDat = true;
-                    break;
-                }
-            }
-            boolean daQua = bd <= phutHienTai;
-            oDaDat[i] = daDat;
-            oBiKhoa[i] = daDat || daQua;
-            if (daDat) soODaDat++;
-            else if (!daQua) soOTrong++;
-
-            TextView o = oGio.get(i);
-            o.setEnabled(!oBiKhoa[i]);
-            o.setBackgroundResource(daDat ? R.drawable.bg_slot_da_dat : R.drawable.bg_slot);
-            o.setPaintFlags(daDat ? o.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG
-                    : o.getPaintFlags() & ~Paint.STRIKE_THRU_TEXT_FLAG);
-            boolean vang = sanDaChon.phutGioVang(ngayDaChon, FormatUtils.phutSangGio(bd), FormatUtils.phutSangGio(kt)) > 0;
-            o.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, vang ? R.drawable.cham_gio_vang : 0);
-        }
-        tvLichDaDat.setText((soOTrong == 0 ? "Hết khung trống"
-                : soODaDat == 0 ? "Cả ngày còn trống" : soOTrong + " ô trống")
-                + (sanDaChon.coGioVang() ? " · chấm vàng = giờ vàng" : ""));
-
-        // Chọn sẵn giờ được truyền vào (sửa đơn / Bảng lịch tổng) nếu còn trống
         if (gioChoChonBD != null) {
-            int bd = viTriO(gioChoChonBD);
-            int kt = gioChoChonKT == null ? (bd + 1 < phutOGio.length ? bd + 1 : bd) : viTriO(gioChoChonKT) - 1;
+            chonGio.chonSan(gioChoChonBD, gioChoChonKT);
             gioChoChonBD = gioChoChonKT = null;
-            if (bd >= 0 && kt >= bd && kt < phutOGio.length && khoangTrong(bd, kt)) {
-                chiSoBD = bd;
-                chiSoKT = kt;
-            }
-        } else if (chiSoBD != -1 && !khoangTrong(chiSoBD, chiSoKT)) {
-            chiSoBD = chiSoKT = -1; // lựa chọn cũ không còn hợp lệ
         }
-        veLuaChonGio();
-    }
-
-    private int viTriO(String gio) {
-        int p = FormatUtils.gioSangPhut(gio);
-        for (int i = 0; i < phutOGio.length; i++) if (phutOGio[i] == p) return i;
-        return p == (phutOGio.length == 0 ? -1 : phutOGio[phutOGio.length - 1] + Constants.BUOC_PHUT) ? phutOGio.length : -1;
-    }
-
-    private boolean khoangTrong(int tu, int den) {
-        for (int i = tu; i <= den; i++) if (oBiKhoa[i]) return false;
-        return true;
-    }
-
-    private void chamOGio(int i) {
-        if (oBiKhoa[i]) return;
-        if (chiSoBD == -1 || i <= chiSoKT) {
-            // Chọn mới: tự lấy luôn ô kế tiếp để đủ 60 phút nếu được
-            chiSoBD = i;
-            chiSoKT = (i + 1 < phutOGio.length && !oBiKhoa[i + 1]) ? i + 1 : i;
-        } else if (khoangTrong(chiSoKT + 1, i)) {
-            chiSoKT = i; // kéo dài
-        } else {
-            thongBaoNhe("Khoảng giờ này vướng lịch đã đặt, đã chọn lại từ " + FormatUtils.phutSangGio(phutOGio[i]));
-            chiSoBD = i;
-            chiSoKT = (i + 1 < phutOGio.length && !oBiKhoa[i + 1]) ? i + 1 : i;
-        }
-        veLuaChonGio();
-    }
-
-    private void veLuaChonGio() {
-        for (int i = 0; i < oGio.size(); i++) {
-            TextView o = oGio.get(i);
-            boolean chon = chiSoBD != -1 && i >= chiSoBD && i <= chiSoKT;
-            o.setSelected(chon);
-            int mau = chon ? R.color.white
-                    : oDaDat[i] ? R.color.mau_do
-                    : oBiKhoa[i] ? R.color.chu_mo
-                    : R.color.chu_chinh;
-            o.setTextColor(UiUtils.mau(this, mau));
-            o.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(this,
-                    chon ? R.font.be_vietnam_pro_bold : R.font.be_vietnam_pro_regular));
-        }
-        if (chiSoBD == -1) {
-            gioBatDau = gioKetThuc = null;
-            tvGioBatDau.setText("");
-            tvGioKetThuc.setText("");
-        } else {
-            gioBatDau = FormatUtils.phutSangGio(phutOGio[chiSoBD]);
-            gioKetThuc = FormatUtils.phutSangGio(phutOGio[chiSoKT] + Constants.BUOC_PHUT);
-            tvGioBatDau.setText(gioBatDau);
-            tvGioKetThuc.setText(gioKetThuc);
-        }
-        capNhatTongTien();
+        chonGio.dangTai(sanDaChon, ngay);
+        ChayNen.chay(this, () -> datSanDAO.layLichDaDat(sanId, ngay), lich -> {
+            if (lan == lanTaiLich) chonGio.datLich(lich, donSua == null ? 0 : donSua.getId());
+        }, loi -> {
+            if (lan == lanTaiLich) chonGio.loiTai(this::capNhatLichDaDat);
+            thongBao(loi);
+        });
     }
 
     /** Tổng tiền theo giá sân (giờ vàng tính giá vàng) – máy chủ tính lại y hệt khi lưu. */
@@ -606,7 +460,7 @@ public class DatSanActivity extends BaseActivity {
             return "Vui lòng chọn ngày đặt sân";
         }
         if (gioBatDau == null || gioKetThuc == null) {
-            return "Vui lòng chọn khung giờ trên lưới giờ";
+            return "Vui lòng chọn giờ bắt đầu";
         }
 
         int phutBD = FormatUtils.gioSangPhut(gioBatDau);
@@ -620,7 +474,7 @@ public class DatSanActivity extends BaseActivity {
         }
         if (phutKT - phutBD < Constants.THOI_LUONG_TOI_THIEU_PHUT) {
             return "Thời lượng đặt tối thiểu là " + Constants.THOI_LUONG_TOI_THIEU_PHUT
-                    + " phút – chạm thêm ô giờ phía sau để kéo dài";
+                    + " phút";
         }
         // Nếu đặt cho hôm nay thì giờ bắt đầu phải sau giờ hiện tại
         if (ngayDaChon.equals(FormatUtils.homNay())) {

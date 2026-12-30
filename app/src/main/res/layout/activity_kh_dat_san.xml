@@ -101,7 +101,6 @@
             <LinearLayout style="@style/HangBuoc">
                 <TextView style="@style/SoBuoc" android:text="2" />
                 <TextView style="@style/ChuTieuDeMuc" android:layout_width="0dp" android:layout_weight="1" android:text="Chọn khung giờ" />
-                <TextView android:id="@+id/tvLichDaDat" style="@style/SoLieuNhan" />
             </LinearLayout>
 
             <LinearLayout
@@ -111,41 +110,10 @@
                 android:layout_marginEnd="16dp"
                 android:padding="12dp">
 
-                <LinearLayout
+                <com.example.datsanthethao.common.ChonKhungGio
+                    android:id="@+id/chonGio"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="10dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <View android:layout_width="12dp" android:layout_height="12dp" android:background="@drawable/bg_slot" />
-                    <TextView style="@style/ChuChuThich" android:text="Còn trống" />
-                    <View android:layout_width="12dp" android:layout_height="12dp" android:layout_marginStart="14dp" android:background="@drawable/bg_slot_da_dat" />
-                    <TextView style="@style/ChuChuThich" android:text="Đã có người đặt" />
-                    <View android:layout_width="12dp" android:layout_height="12dp" android:layout_marginStart="14dp" android:background="@drawable/bg_bo_goc_12" android:backgroundTint="@color/xanh_chinh" />
-                    <TextView style="@style/ChuChuThich" android:text="Đang chọn" />
-                </LinearLayout>
-
-                <GridLayout
-                    android:id="@+id/luoiGio"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:columnCount="4"
-                    android:useDefaultMargins="false" />
-
-                <TextView
-                    android:id="@+id/tvGioChon"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_bo_goc_12"
-                    android:backgroundTint="@color/xam_nhat"
-                    android:drawablePadding="8dp"
-                    android:gravity="center_vertical"
-                    android:padding="12dp"
-                    android:text="Chạm 1 ô để chọn giờ bắt đầu, chạm ô sau để kéo dài"
-                    android:textColor="@color/chu_chinh"
-                    app:drawableStartCompat="@drawable/ic_clock" />
+                    android:layout_height="wrap_content" />
             </LinearLayout>
 
             <!-- 3. Ghi chú -->
