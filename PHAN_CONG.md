@@ -117,4 +117,4 @@ Chi tiết API và cấu hình SePay: xem [server/README.md](server/README.md).
 1. Mỗi người làm trên nhánh riêng, trước mỗi buổi chạy `git pull origin main` để lấy mã mới.
 2. Chỉ sửa file thuộc phân hệ của mình. File chung (mục 2) thì nhắn trưởng nhóm trước.
 3. Xong một chức năng thì mở **Pull Request vào `main`**. Trưởng nhóm xem lại, chạy thử rồi mới gộp.
-4. Không commit khoá bí mật (`DATABASE_URL`, `JWT_SECRET`, khoá Brevo, khoá SePay): chỉ đặt chúng trong biến môi trường trên Render.
+4. Không commit khoá bí mật (`DATABASE_URL`, `JWT_SECRET`, khoá gửi email, khoá SePay): chỉ đặt chúng trong biến môi trường trên Render.

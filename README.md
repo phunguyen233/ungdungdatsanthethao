@@ -7,7 +7,7 @@ Một ứng dụng Android cho ba vai trò:
 - **Chủ sân:** cơ sở, sân, lịch, đơn, thống kê, ví.
 - **Quản trị hệ thống:** duyệt chủ sân, rút tiền, hoàn tiền, đối soát.
 
-Android (Java, Material 3) ──HTTPS──> API Node.js/Express (Render) ──> PostgreSQL (Supabase); thanh toán qua SePay, gửi OTP qua Brevo.
+Android (Java, Material 3) ──HTTPS──> API Node.js/Express (Render) ──> PostgreSQL (Supabase); thanh toán qua SePay, gửi OTP qua Gmail (Google Apps Script) hoặc Brevo.
 
 | Thành viên | MSSV | Phụ trách |
 |---|---|---|

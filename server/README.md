@@ -44,9 +44,19 @@ node scripts/tao-quan-tri.js <email> <sdt> <mat-khau> ["Họ tên"]
 ## Biến môi trường (đặt trên Render, không commit)
 - `DATABASE_URL`: chuỗi kết nối Supabase qua pooler, user `datsan_api.<project-ref>`
 - `JWT_SECRET`: chuỗi bí mật để ký token
-- `BREVO_API_KEY`, `MAIL_FROM`: gửi mã OTP quên mật khẩu qua [Brevo](https://www.brevo.com) (gói miễn phí 300 email/ngày; Render gói miễn phí chặn SMTP nên gửi qua API HTTP). `MAIL_FROM` là email người gửi đã xác minh trong Brevo. Chưa đặt thì chức năng quên mật khẩu báo "máy chủ chưa bật gửi email".
+- Gửi mã OTP quên mật khẩu, chọn một trong hai cách (Render gói miễn phí chặn SMTP nên gửi qua HTTP). Chưa đặt cách nào thì app báo "máy chủ chưa bật gửi email":
+  - `APPS_SCRIPT_URL`, `APPS_SCRIPT_KEY`: gửi bằng Gmail qua Google Apps Script, xem mục dưới. Có cả hai cách thì ưu tiên cách này.
+  - `BREVO_API_KEY`, `MAIL_FROM`: gửi qua [Brevo](https://www.brevo.com). `MAIL_FROM` là email người gửi đã xác minh trong Brevo.
 - `OTP_LOG=1`: chỉ dùng khi chạy thử trên máy – không gửi email, in mã OTP ra log
 - `PUBLIC_URL` (tuỳ chọn): địa chỉ công khai của máy chủ, dùng để hiện URL webhook SePay cho chủ sân. Không đặt thì lấy từ request.
+
+## Bật gửi OTP bằng Gmail (Google Apps Script)
+1. Vào https://script.google.com, tạo dự án mới, dán nội dung `google-apps-script/GuiOtp.gs` rồi lưu.
+2. Chọn hàm `taoKhoa`, bấm **Chạy** và cấp quyền gửi thư. Khoá hiện trong Nhật ký thực thi. Chạy lại hàm này sẽ đổi khoá, khoá cũ hết tác dụng.
+3. **Triển khai > Tùy chọn triển khai mới > Ứng dụng web**: thực thi với tư cách "Tôi", người có quyền truy cập "Bất kỳ ai". Chép địa chỉ kết thúc bằng `/exec`.
+4. Trên Render đặt `APPS_SCRIPT_URL` là địa chỉ đó, `APPS_SCRIPT_KEY` là khoá ở bước 2.
+
+Ai có khoá đều gửi được thư từ Gmail này, nên chỉ đặt khoá trên Render, không commit. Sửa script thì phải triển khai phiên bản mới mới có hiệu lực.
 
 ## Chạy thử trên máy
 ```bash
